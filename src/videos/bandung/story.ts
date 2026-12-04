@@ -7,17 +7,19 @@
 // frame height). Shot 9 reuses the shot-1 close-up framing as a CALLBACK
 // (same face, now calm — expr relief vs nervous).
 //
-// ---- SATU TABEL BATAS SHOT (PROVISIONAL — VO Piper v1) ----
-// Batas shot = line starts VO Piper referensi (work/voice/words-bandung.json,
-// Whisper atas voice-bandung.wav):
-//   0 / 6.54 / 14.34 / 22.06 / 27.77 / 33.01 / 40.32 / 45.96 / 52.98 / 59.47 dtk
-//   (+ 67.5 akhir) = frame 0/196/430/662/833/990/1210/1379/1589/1784/2025.
-// VO v2 (Edge TTS, lines-bandung-v2/ 01-06 sudah ada saat file ini ditulis,
-// 07-10 belum) BELUM mendarat — batas di bawah ini yang dipakai sementara.
+// ---- SATU TABEL BATAS SHOT (EDGE v2 — TERVERIFIKASI, bukan provisional) ----
+// Batas shot = line starts Whisper atas VO Edge v2 (work/voice/words-bandung-v2.json,
+// 174 kata): 0 / 7.77 / 16.33 / 22.49 / 28.60 / 34.76 / 43.06 / 48.52 / 54.01 / 59.43 dtk
+// (+ 67.5 akhir) = frame 0/233/490/675/858/1043/1292/1456/1620/1784/2025.
+// Diverifikasi Fase 1 (5 Des 2026): Whisper "Marit" 7,768 / "Inggris" 16,329 /
+// "sekitar" 28,602 / "Halo" 59,428 — cocok persis dengan SHOT_STARTS_S (commit
+// 903a675 sudah me-retime). Header lama yang menulis "PROVISIONAL Piper v1"
+// KEDALUWARSA. words_est_bandung_v2.json (184 token, spasi rata sintetis) BUKAN
+// acuan batas — starts kumulatifnya menyimpang s.d. 1,6 dtk dari Whisper.
 //
-// ---- RETIME (saat VO final Edge TTS v2 + Whisper words-bandung-v2.json datang) ----
-//   1. Ganti SATU array SHOT_STARTS_S di bawah dengan line starts Whisper v2
-//      (detik, 10 angka + 67.5 di ujung). SHOTS, CAMS, DOF, fireAt, blastAt,
+// ---- RETIME (saat VO final Tigor + Whisper words-bandung-tigor.json datang) ----
+//   1. Ganti SATU array SHOT_STARTS_S di bawah dengan line starts Whisper Tigor
+//      (detik, 10 angka + total di ujung). SHOTS, CAMS, DOF, fireAt, blastAt,
 //      darmaEvacZ, dan cast.ts case 5 SEMUA diturunkan dari array ini —
 //      tidak ada lagi frame absolut yang ditulis tangan di story/cast.
 //   2. Sinkronkan JUGA (di luar file ini, lane audio): BANDUNG_SHOTS di
@@ -25,7 +27,7 @@
 //   3. BATAS: key kamera kedua tiap shot = shot-start + offset (S1 +100,
 //      S2 +120, S3 +115, S4 +88, S5 +77, S6 +110, S7 +90, S8 +101, S9 +95,
 //      S10 +146 frame). K() menjepit offset itu ke panjang shot (min. 24 f
-//      push-in tersisa) — bila VO v2 memendekkan sebuah shot di bawah
+//      push-in tersisa) — bila VO Tigor memendekkan sebuah shot di bawah
 //      offsetnya, key kedua menempel di akhir shot: framing akhir tetap
 //      benar, transisi tengah yang hilang. Bila memanjang, key bergeser
 //      bersama shot-start (piecewise, benar).
@@ -52,13 +54,26 @@ export const FPS = 30;
 export const TOTAL = 2025;
 export type V3 = [number, number, number];
 
-/** Batas awal tiap shot dalam detik — PROVISIONAL Piper v1, lihat header. */
+/** Batas awal tiap shot dalam detik — Edge v2 Whisper (terverifikasi, lihat header). */
 export const SHOT_STARTS_S = [0, 7.77, 16.33, 22.49, 28.6, 34.76, 43.06, 48.52, 54.01, 59.43, 67.5];
 /** Batas awal tiap shot dalam frame, diturunkan dari SHOT_STARTS_S. */
 export const SHOT_STARTS_F = SHOT_STARTS_S.map((s) => Math.round(s * FPS));
 
 export const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 export const smooth = (x: number) => { const u = clamp01(x); return u * u * (3 - 2 * u); };
+/** P0-2 (PANDUAN-MIRIP-REFERENSI §3.2, port p7-titanic): SNAP — gerakan
+ * lengan/menunjuk/angkat selesai dalam 5 frame (~0,17 dtk) lalu HOLD di pose
+ * akhir sampai beat berikut. Pola: pose = snap(clamp01((f - f0) / 5)) — BUKAN
+ * easeOut atas durasi penuh. Kurva: naik cepat (x^0.6) + overshoot ~5% di ujung
+ * (sinus kecil, puncak x≈0,95, ~1 frame) lalu kembali ke 1 = HOLD. Ekspresi
+ * wajah TIDAK memakai snap — wajah berubah per beat lewat ramp lambat (smooth)
+ * agar tidak berkedip. */
+export const snap = (u: number) => {
+  const x = clamp01(u);
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  return Math.pow(x, 0.6) * (1 + 0.08 * Math.sin(x * Math.PI * 0.5));
+};
 export const easeOut = (u: number) => 1 - (1 - clamp01(u)) ** 4;
 const lin = (pts: [number, number][], x: number) => {
   if (x <= pts[0][0]) return pts[0][1];
@@ -81,6 +96,13 @@ export const DARMA_HILL_POS: V3 = [0, 5, 64];
 export const darmaEvacZ = (t: number) => 30 + (t - SHOT_STARTS_S[4]) * 0.55;
 /** Darma's x in the evacuation column. */
 export const DARMA_EVAC_X = 0.8;
+/** Evacuation column slot i (shot 5): [x, z] of walker i at time t — single source
+ * of truth shared by cast.ts (people) and world.ts (the cart, H5). Slot 4 is the
+ * cart slot: the parent walks 1.6 m ahead of it, the kid sits IN the cart. */
+export const evacSlot = (i: number, t: number): [number, number] => {
+  const h = Math.sin(i * 127.1) * 43758.5453, hh = h - Math.floor(h);
+  return [-1.5 + (i % 3) * 1.6 + (hh - 0.5), 24 + ((t - SHOT_STARTS_S[4]) * 1.1 + i * 4.5) % 34];
+};
 
 // ---------------- fire + blast envelopes (tau = story time in seconds) ----------------
 // Fire starts with the 21.00 torch (shot 6), peaks across the sea-of-fire aerial
@@ -149,6 +171,12 @@ const pushK = (f: number, f0: number, rate: number, punch = 0, n = 35) => {
   if (punch > rate) for (let i = 0; i < Math.min(x, n); i++) s += (punch - rate) * Math.max(0, Math.min(1, (i + 0.5) / 8, (n - i - 0.5) / 8));
   return Math.exp(-s);
 };
+/** P8 (port p7-titanic H4): getar kamera — jitter roll kecil yang deterministik
+ * (sin), aktif hanya di jendela [f0, f1] (saat ledakan gudang S8). Di luar
+ * jendela = 0. Dipakai lewat `roll:` di dolly().
+ * Catatan jujur: shakeK hanya menggoyang ROLL, bukan pos/look. */
+const shakeK = (f: number, f0: number, f1: number, amp: number, freq: number) =>
+  f >= f0 && f <= f1 ? amp * Math.sin((f - f0) * freq) : 0;
 const dolly = (pos: V3, look: V3, k: number, rest: Partial<Cam> = {}): Shot =>
   ({ pos: [look[0] + (pos[0] - look[0]) * k, look[1] + (pos[1] - look[1]) * k, look[2] + (pos[2] - look[2]) * k], look, ...rest });
 
@@ -158,7 +186,7 @@ const dolly = (pos: V3, look: V3, k: number, rest: Partial<Cam> = {}): Shot =>
 // shot 1: Darma CLOSE-UP in front of his shop (camera ~3.9 m, fov 36, scale 1.5 —
 // head + shoulders, face >= ~20% frame height, pola Krakatau v3 S1a), then a
 // medium of the shop + torch + 1946 street. Torch flame is a cast Fx billboard.
-const S1a = (f: number) => dolly([2.5, 2.8, 1.6], [0.5, 2.55, 5.0], pushK(f, SHOT_STARTS_F[0], 0.002), { fov: 36 });
+const S1a = (f: number) => { const u = easeOut(clamp01((f - SHOT_STARTS_F[0]) / 100)); return dolly([2.5, 2.8, 1.6], [0.5 + 0.5 * u, 2.55, 5.0], pushK(f, SHOT_STARTS_F[0], 0.002), { fov: 36 }); }; // P8 P0-1 (pelajaran P21 #7): pan look.x +0,5 easeOut front-loaded — Darma geser ke kiri, ruang pandang ke arah obor; push 0,002 tetap (naikkan push saja REGRESI framing di #7 iter-1)
 const S1b = (f: number) => dolly([7, 3.2, 14], [0, 2.5, 6], pushK(f, K(1, 100), 0.002), { fov: 46 });
 // shot 2: divided-city aerial (map-like), slow push-in, then a lower oblique
 // so the GLOWING boundary line reads from a second angle
@@ -189,7 +217,7 @@ const S7a = (f: number) => dolly([0, 80, 62], [0, 0, 10], pushK(f, SHOT_STARTS_F
 const S7b = (f: number) => dolly([40, 45, 55], [0, 0, 15], pushK(f, K(7, 90), 0.0015), { fov: 46 });
 // shot 8: depot at [-18, 34] — approach on the doorway (youths + crates outside),
 // then wide on the blast
-const S8a = (f: number) => dolly([-8, 3, 44], [-18, 2.5, 37], pushK(f, SHOT_STARTS_F[7], 0.002), { fov: 46 });
+const S8a = (f: number) => dolly([-8, 3, 44], [-18, 2.5, 37], pushK(f, SHOT_STARTS_F[7], 0.002), { fov: 46, roll: shakeK(f, SHOT_STARTS_F[7], SHOT_STARTS_F[7] + 76, 0.02, 1.2) }); // P8 H6: getar saat blast f1456-1532 (blastAt 2,54 dtk)
 const S8b = (f: number) => dolly([-2, 6, 52], [-18, 4, 34], pushK(f, K(8, 101), 0.0015), { fov: 50 });
 // shot 9: dawn hill — from behind-above the survivors toward the smoking city,
 // then the CALLBACK close-up: same framing as S1a, Darma calm (relief)
@@ -244,28 +272,31 @@ const CAMS: Record<number, Key[]> = {
 export const camAt = (id: number, f: number): Cam => run(CAMS[id], f);
 
 // ---------------- lens: depth of field ----------------
+// Blur OFF TOTAL (perintah L, Fase 1 #8): SEMUA entri DOF cInf 0 — DOF
+// dimatikan total; entri + focus dipertahankan sebagai struktur (cInf 0 =
+// LensBlur no-op). JANGAN kembalikan nilai 5-12 tanpa perintah L.
 export type Dof = { f: number; dur?: number; cInf: number; focus?: (f: number) => V3 };
 export const DOF: Dof[] = [
-  { f: SHOT_STARTS_F[0], cInf: 10, focus: () => [0.5, 2.55, 5.0] }, // Darma close-up, shop soft behind
-  { f: K(1, 100), dur: 40, cInf: 12, focus: () => [0, 2.5, 6] },
+  { f: SHOT_STARTS_F[0], cInf: 0, focus: () => [0.5, 2.55, 5.0] }, // Darma close-up, shop soft behind
+  { f: K(1, 100), dur: 40, cInf: 0, focus: () => [0, 2.5, 6] },
   { f: SHOT_STARTS_F[1], cInf: 0 }, // divided-city aerial, sharp
   { f: K(2, 120), cInf: 0 },
-  { f: SHOT_STARTS_F[2], cInf: 10, focus: () => [-13.5, 1.5, -13] }, // ultimatum close-up
-  { f: K(3, 115), cInf: 12, focus: () => [-10.8, 3.0, -11.8] }, // wall clock
-  { f: SHOT_STARTS_F[3], cInf: 8, focus: () => [14, 1.5, 18] }, // council pavilion
-  { f: K(4, 88), cInf: 10, focus: () => [14, 1.8, 17] },
-  { f: SHOT_STARTS_F[4], cInf: 8, focus: () => [2, 2, 55] }, // evacuation crowd
-  { f: K(5, 77), cInf: 12, focus: (f) => [DARMA_EVAC_X, 2.3, darmaEvacZ(f / FPS)] }, // Darma looks back
-  { f: SHOT_STARTS_F[5], cInf: 8, focus: () => [0.6, 1.8, 6.0] }, // torch / shop wall
-  { f: K(6, 110), cInf: 10, focus: () => [0, 3, 8] },
+  { f: SHOT_STARTS_F[2], cInf: 0, focus: () => [-13.5, 1.5, -13] }, // ultimatum close-up
+  { f: K(3, 115), cInf: 0, focus: () => [-10.8, 3.0, -11.8] }, // wall clock
+  { f: SHOT_STARTS_F[3], cInf: 0, focus: () => [14, 1.5, 18] }, // council pavilion
+  { f: K(4, 88), cInf: 0, focus: () => [14, 1.8, 17] },
+  { f: SHOT_STARTS_F[4], cInf: 0, focus: () => [2, 2, 55] }, // evacuation crowd
+  { f: K(5, 77), cInf: 0, focus: (f) => [DARMA_EVAC_X, 2.3, darmaEvacZ(f / FPS)] }, // Darma looks back
+  { f: SHOT_STARTS_F[5], cInf: 0, focus: () => [0.6, 1.8, 6.0] }, // torch / shop wall
+  { f: K(6, 110), cInf: 0, focus: () => [0, 3, 8] },
   { f: SHOT_STARTS_F[6], cInf: 0 }, // sea-of-fire aerial, sharp
   { f: K(7, 90), cInf: 0 },
-  { f: SHOT_STARTS_F[7], cInf: 8, focus: () => [-18, 2.5, 37] }, // depot doorway
-  { f: K(8, 101), cInf: 5, focus: () => [-18, 4, 34] }, // blast wide
-  { f: SHOT_STARTS_F[8], cInf: 5, focus: () => [0, 3, 30] }, // dawn hill, city behind soft
-  { f: K(9, 95), cInf: 12, focus: () => [0, 7.55, 64] }, // Darma callback close-up
-  { f: SHOT_STARTS_F[9], cInf: 10, focus: () => [0, 4, 2] }, // modern street close
-  { f: K(10, 146), dur: 40, cInf: 5, focus: () => [0, 6, 0] },
+  { f: SHOT_STARTS_F[7], cInf: 0, focus: () => [-18, 2.5, 37] }, // depot doorway
+  { f: K(8, 101), cInf: 0, focus: () => [-18, 4, 34] }, // blast wide
+  { f: SHOT_STARTS_F[8], cInf: 0, focus: () => [0, 3, 30] }, // dawn hill, city behind soft
+  { f: K(9, 95), cInf: 0, focus: () => [0, 7.55, 64] }, // Darma callback close-up
+  { f: SHOT_STARTS_F[9], cInf: 0, focus: () => [0, 4, 2] }, // modern street close
+  { f: K(10, 146), dur: 40, cInf: 0, focus: () => [0, 6, 0] },
 ];
 export const dofAt = (f: number) => {
   let i = 0; while (i + 1 < DOF.length && f >= DOF[i + 1].f) i++;

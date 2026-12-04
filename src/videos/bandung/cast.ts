@@ -15,12 +15,17 @@
 // different things (format baru — no repeated subject).
 // CAPTION-SAFE: faces stay in the upper 2/3 of frame; the bottom ~25% is ground
 // and legs only, reserved for the synchronised caption layer (Pisa v2 pattern).
-// Torch flame (shots 1/6) = small flickering fxBurst billboard beside Darma's
-// hand — the kit has no torch prop (Prop = icecream | shako | hammer only).
+// Torch (shots 1/6) = Prop "torch" BARU di toon.ts (P8 H12): tangkai kayu +
+// api digambar DI TANGAN Darma (jalur lengan liftK) — bukan lagi billboard
+// fxBurst di samping tangan. Billboard lama DIHAPUS.
+// Kid in the evacuation (shot 5) = anak DUDUK DI GEROBAK (P8 H5): gerobak Kenney
+// `cart` di world.ts pada evacSlot(4, t); orang tua berjalan 1,6 m di depannya.
+// Kompromi lama ("kid walks beside a parent") DIHAPUS.
 import * as THREE from "three";
-import { Pen, bodyFront, townsfolk, soldier, RIFLEMAN, OFFICER, KID, PARENT, fxContact, fxPuff, fxBurst, Outfit, Expr, FrontOpts } from "../bridge/toon";
+import { Pen, bodyFront, townsfolk, soldier, RIFLEMAN, OFFICER, KID, PARENT, fxContact, fxPuff, fxBurst, Outfit, Expr, FrontOpts, type MouthK } from "../bridge/toon";
 import { Pool, Actor, Fx, type Place, type FxPlace, type Stage, type CamInfo } from "../bridge/cast";
-import { FPS, SHOTS, SHOT_STARTS_S, DARMA_SHOP_POS, DARMA_HILL_POS, DARMA_EVAC_X, darmaEvacZ, blastAt } from "./story";
+import { FPS, SHOTS, SHOT_STARTS_S, DARMA_SHOP_POS, DARMA_HILL_POS, DARMA_EVAC_X, darmaEvacZ, evacSlot, blastAt, snap, smooth, clamp01 as clamp01s } from "./story";
+import { WORDS_BANDUNG_V2 } from "./words-bandung-v2";
 
 export { Pool, Actor, Fx };
 export type { Place, FxPlace, Stage, CamInfo };
@@ -65,23 +70,47 @@ const blob = (out: Stage, x: number, y: number, z: number, sc = 1) => {
   const cc = hexOf(CONTACT, 1);
   out.fx.push({ key: `blob|contact|${cc}`, cw: 128, ch: 128, draw: (p: Pen) => fxContact(p, cc), x, y: y + 0.022, z, w: 0.52 * sc, h: 0.4 * sc, flat: true, rot: 0 });
 };
-/** flickering torch flame billboard beside a hand (shots 1/6). */
-const torch = (out: Stage, t: number, x: number, y: number, z: number, w = 1.6) => {
-  const fl = q(0.55 + 0.3 * Math.sin(t * 9) + 0.15 * Math.sin(t * 23), 20);
-  out.fx.push({ key: `torch|${fl}`, cw: 300, ch: 300, draw: (p: Pen) => fxBurst(p, fl, "#ff9a2a", 8, 30, 120), x, y, z, w, h: w * 1.3, soft: true });
+/** P0-2 (PANDUAN-MIRIP-REFERENSI §3.2, port p7-titanic): MOUTH CYCLE — mulut
+ * bersiklus 5–6 bentuk/detik saat VO aktif (putar mouth kinds tiap 6 frame
+ * mengikuti kata). Kill-switch: MOUTH_CYCLE = false mematikan siklus
+ * (mulut = FACE[expr].mouth).
+ * LINGKUP: HANYA Pak Darma (S1/S5b/S6a/S9b) — dia figur pencerita di layar
+ * (VO #8 murni narasi, bukan dialog — tidak ada pembicara di layar).
+ * Menerapkan siklus ke semua karakter akan menciptakan lip-sync palsu.
+ * KINDS TRAGIS (P6): ["o", "O", "dash", "frown", "wave"] — TANPA "grin"
+ * (pelajaran #7: kind "grin" muncul di S4 tragedi). Kata AKTIF
+ * (t di dalam [s, e] sebuah kata): mulut bersiklus tiap 6 frame; 2 frame
+ * terakhir tiap kata + antar-kata = mulut ekspresi (bentuk akhir kata =
+ * mulut ekspresi). Timing kata = WORDS_BANDUNG_V2 (Whisper Edge v2, 174 kata;
+ * RETIME Tigor = ganti file words di fase audio). */
+export const MOUTH_CYCLE = true;
+const MOUTH_KINDS: MouthK[] = ["o", "O", "dash", "frown", "wave"];
+const FACE_MOUTH: Partial<Record<Expr, MouthK>> = { neutral: "dash", shock: "O", nervous: "wave", sad: "frown", relief: "smileWide" };
+const mouthFor = (t: number, f: number, expr: Expr): MouthK | undefined => {
+  if (!MOUTH_CYCLE) return undefined;
+  const w = WORDS_BANDUNG_V2.find((x) => t >= x.s && t < x.e);
+  if (!w) return undefined; // antar-kata: mulut ekspresi
+  if (w.e - t < 2 / 30) return FACE_MOUTH[expr] ?? "dash"; // 2 frame terakhir kata: mulut ekspresi
+  return MOUTH_KINDS[Math.floor(f / 6) % MOUTH_KINDS.length];
 };
 
 /** everyone with a face in shot `id` at time t (t = seconds within the video) */
 export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
   const out: Stage = { places: [], fx: [] };
+  const f = Math.round(t * FPS);
   const put = (who: Who, x: number, y: number, z: number, fo: FrontOpts, scale = 1) => {
     out.places.push(person(cam, who, x, y, z, fo, scale));
     blob(out, x, y, z, scale);
   };
   switch (id) {
     case 1: { // hook: Darma CLOSE-UP in front of his shop, torch in hand, dusk
-      put({ i: 11, o: DARMA, okey: "darma" }, ...DARMA_SHOP_POS, { mode: "stand", expr: "nervous", headTilt: -0.25 }, 1.5);
-      torch(out, t, DARMA_SHOP_POS[0] + 0.9, 1.5, DARMA_SHOP_POS[2] - 0.3);
+      // P8 A1/A2/P0-2: obor TERANGKAT dalam 5 frame pertama (liftK snap f0-5,
+      // lalu HOLD) + kepala menoleh + nervous -> sad (ramp lambat, wajah tidak
+      // snap). Hook BERGERAK sejak frame 0 (pelajaran P21 #7).
+      const lift1 = snap(clamp01s(f / 5));
+      const uSad1 = smooth(clamp01s((f - 60) / 60));
+      const expr1: Expr = uSad1 > 0.5 ? "sad" : "nervous";
+      put({ i: 11, o: DARMA, okey: "darma" }, ...DARMA_SHOP_POS, { mode: "stand", expr: expr1, headTilt: -0.25 + 0.15 * uSad1, prop: "torch", liftK: lift1, mouth: mouthFor(t, f, expr1) }, 1.5);
       // one neighbour far behind on the street + thin smoke in the distance
       put({ i: 12, o: FOLK[3], okey: "f3" }, -4, 0, 10, { mode: "stroll", phase: q(((t * 0.7) % 1), 120), expr: "neutral" });
       out.fx.push({ key: `puff-far`, cw: 300, ch: 300, draw: (p: Pen) => fxPuff(p, 0.4), x: 0, y: 8, z: -20, w: 6, h: 6, soft: true });
@@ -95,43 +124,62 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
       break;
     }
     case 3: { // ultimatum post: British officer hands the letter to the TRI officer
-      put({ i: 31, o: BRITISH, okey: "bri" }, -13, 0, -13, { mode: "stand", expr: "stern" });
-      put({ i: 32, o: NASUTION, okey: "nas" }, -15.5, 0, -15, { mode: "stand", expr: "stern", headTilt: 0.1 });
-      put({ i: 33, o: TRI[2], okey: "tri2" }, -11, 0, -16, { mode: "stand", expr: "nervous" });
+      // P8 A1: pemberi MELANGKAH ke arah Nasution (posisi lerp S3a) dengan surat
+      // di tangan (prop "letter", cabang lengan letter); penerima MERENTANGKAN
+      // kedua lengan (reachK snap f520-525) lalu HOLD. reach + prop TIDAK
+      // digabung — reach menggambar prop di KEDUA tangan (surat ganda, salah).
+      const uStep3 = smooth(clamp01s((f - 490) / 60));
+      put({ i: 31, o: BRITISH, okey: "bri" }, -12.6 - 0.8 * uStep3, 0, -12.6 - 0.8 * uStep3, { mode: "stand", expr: "stern", prop: "letter" });
+      put({ i: 32, o: NASUTION, okey: "nas" }, -15.5, 0, -15, { mode: "stand", expr: "stern", headTilt: 0.1 - 0.1 * uStep3, reach: true, reachK: snap(clamp01s((f - 520) / 5)) });
+      put({ i: 33, o: TRI[2], okey: "tri2" }, -11, 0, -16, { mode: "stand", expr: "nervous", headTilt: -0.2 });
       break;
     }
     case 4: { // MP3 council in the pavilion: seated circle, Nasution standing to decide
+      // P8 A1/A2: di cut S4b (f763) lingkaran BERDIRI + Nasution MENUNJUK peta
+      // (pointK snap f773-778, lalu HOLD); anggota-1 nervous -> stern.
+      const decided = f >= 763;
       for (let i = 0; i < 4; i++) {
         const a = (i / 4) * Math.PI * 2 + 0.4;
         put({ i: 40 + i, o: i % 2 ? FOLK[i] : TRI[i], okey: i % 2 ? `f${i}` : `tri${i}` },
           14 + Math.sin(a) * 2.2, 0, 18 + Math.cos(a) * 2.2,
-          { mode: "sit", expr: i === 1 ? "nervous" : "stern" });
+          { mode: decided ? "stand" : "sit", expr: decided || i !== 1 ? "stern" : "nervous" });
       }
-      put({ i: 45, o: NASUTION, okey: "nas" }, 14, 0, 14.5, { mode: "stand", expr: "stern" });
+      put({ i: 45, o: NASUTION, okey: "nas" }, 14, 0, 14.5, { mode: "stand", expr: "stern", point: true, pointK: decided ? snap(clamp01s((f - 773) / 5)) : 0 });
       break;
     }
     case 5: { // evacuation road: a column of civilians walking south — Darma in the
       // column, looking back north toward the city (close-up, heavy face)
       for (let i = 0; i < 6; i++) {
-        const kid = i === 4;
-        const z = 24 + ((t - SHOT_STARTS_S[4]) * 1.1 + i * 4.5) % 34;
-        put({ i: 50 + i, o: kid ? KID : FOLK[i % 6], okey: kid ? "kid" : `f${i % 6}` },
-          -1.5 + (i % 3) * 1.6 + (hh(i) - 0.5), 0, z,
-          { mode: "stroll", phase: q(((t * 0.8 + i * 0.31) % 1), 120), expr: kid ? "nervous" : i === 0 ? "stern" : "neutral" },
-          kid ? 0.72 : 1);
+        // P8 H5: slot 4 = GEROBAK — orang tua berjalan 1,6 m di depan gerobak
+        // (menariknya), anak DUDUK di bak gerobak (y 0,85 = tinggi bak; gerobak
+        // 3D di world.ts pada evacSlot(4, t) yang sama). Bukan lagi kompromi
+        // "anak jalan di samping orang tua".
+        const [sx, sz] = evacSlot(i, t);
+        if (i === 4) {
+          put({ i: 54, o: PARENT, okey: "par" }, sx, 0, sz + 1.6,
+            { mode: "stroll", phase: q(((t * 0.8 + i * 0.31) % 1), 120), expr: "sad" });
+          put({ i: 50 + i, o: KID, okey: "kid" }, sx, 0.85, sz,
+            { mode: "sit", expr: "sad" }, 0.72);
+          continue;
+        }
+        put({ i: 50 + i, o: FOLK[i % 6], okey: `f${i % 6}` },
+          sx, 0, sz,
+          { mode: "stroll", phase: q(((t * 0.8 + i * 0.31) % 1), 120), expr: i === 0 ? "stern" : "neutral" });
       }
       // Darma walks with the column (same pace formula as the camera tracks);
-      // he stays till the end, then looks back. Kid is carried in-story — the
-      // kit has no carry pose, so the kid walks beside a parent (kompromi).
+      // he stays till the end, then looks back. P8 P6: expr "sad" (muram),
+      // bukan "nervous"; mouth-cycle di S5b (close-up).
       put({ i: 11, o: DARMA, okey: "darma" }, DARMA_EVAC_X, 0, darmaEvacZ(t),
-        { mode: "stroll", phase: q(((t * 0.8) % 1), 120), expr: "nervous", headTilt: -0.3, look: -0.6 }, 1.5);
+        { mode: "stroll", phase: q(((t * 0.8) % 1), 120), expr: "sad", headTilt: -0.3, look: -0.6, mouth: mouthFor(t, f, "sad") }, 1.5);
       // one TRI rifleman at the rear, urging the column on
       put({ i: 56, o: TRI[3], okey: "tri3" }, 3.5, 0, 24 + ((t - SHOT_STARTS_S[4]) * 1.1) % 34, { mode: "march", phase: q(((t * 0.9) % 1), 120), expr: "stern" });
       break;
     }
     case 6: { // first torch: Darma touches the torch to his wooden shop, 21.00
-      put({ i: 11, o: DARMA, okey: "darma" }, ...DARMA_SHOP_POS, { mode: "stand", expr: "shock", headTilt: -0.2 }, 1.5);
-      torch(out, t, DARMA_SHOP_POS[0] + 0.8, 1.6, 6.4, 2.2);
+      // P8 H12/A1: obor DI TANGAN (prop "torch" + liftK snap f1043-1048 —
+      // lengan naik ke dinding toko lalu HOLD = gestur penyulutan); api
+      // menyala lewat fireAt + bara + fireLight di world.ts. Billboard lama dihapus.
+      put({ i: 11, o: DARMA, okey: "darma" }, ...DARMA_SHOP_POS, { mode: "stand", expr: "shock", headTilt: -0.2, prop: "torch", liftK: snap(clamp01s((f - 1043) / 5)), mouth: mouthFor(t, f, "shock") }, 1.5);
       put({ i: 62, o: FOLK[3], okey: "f3" }, -2, 0, 12, { mode: "stroll", phase: q(((t * 1.1) % 1), 120), expr: "shock" });
       put({ i: 63, o: KID, okey: "kid" }, 0, 0, 14, { mode: "stroll", phase: q(((t * 1.1 + 0.5) % 1), 120), expr: "shock" }, 0.72);
       for (let n = 0; n < 2; n++) {
@@ -143,9 +191,15 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
     case 7: break; // sea of fire aerial: no people — the burning city itself
     case 8: { // Dayeuhkolot depot: Toha and Ramdan slip in through the DOORWAY —
       // v1 placed them INSIDE the solid hall box (occluded by its walls); v2
-      // stages them outside at the door, crates beside them — then the blast
-      put({ i: 81, o: TRI[0], okey: "tri0" }, -16.5, 0, 38.5, { mode: "stand", expr: "nervous" });
-      put({ i: 82, o: TRI[1], okey: "tri1" }, -19.5, 0, 38.8, { mode: "stand", expr: "nervous" });
+      // stages them outside at the door, crates beside them — then the blast.
+      // P8 A1: selama S8a mereka MELANGKAH ke pintu (posisi lerp ke ambang);
+      // di cut S8b (f1557) mereka SUDAH DI DALAM gudang (tidak terlihat — gugur
+      // di dalam, sesuai narasi) dan yang tersisa hanya ledakan.
+      if (f < 1557) {
+        const uIn = smooth(clamp01s((f - 1456) / 60));
+        put({ i: 81, o: TRI[0], okey: "tri0" }, -16.5 - 1.0 * uIn, 0, 38.5 - 1.3 * uIn, { mode: "stand", expr: "nervous" });
+        put({ i: 82, o: TRI[1], okey: "tri1" }, -19.5 + 1.0 * uIn, 0, 38.8 - 1.6 * uIn, { mode: "stand", expr: "nervous" });
+      }
       const b = blastAt(t);
       if (b > 0.02) {
         out.fx.push({ key: `blast${q(b, 20)}`, cw: 512, ch: 512, draw: (p: Pen) => fxBurst(p, q(b, 20), "#ffd27a", 12, 40, 260), x: -18, y: 4, z: 34, w: 16, h: 16, soft: true });
@@ -158,7 +212,7 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
     }
     case 9: { // dawn hill: survivors look back at the smoking city — quiet hope.
       // Darma CALLBACK: same outfit/seed/scale/framing as shot 1, now calm.
-      put({ i: 11, o: DARMA, okey: "darma" }, ...DARMA_HILL_POS, { mode: "stand", expr: "relief", headTilt: -0.15 }, 1.5);
+      put({ i: 11, o: DARMA, okey: "darma" }, ...DARMA_HILL_POS, { mode: "stand", expr: "relief", headTilt: -0.15, mouth: mouthFor(t, f, "relief") }, 1.5);
       put({ i: 92, o: FOLK[4], okey: "f4" }, 2, 5, 66, { mode: "stand", expr: "relief_open", headTilt: -0.15 });
       put({ i: 93, o: KID, okey: "kid" }, 0, 5, 62, { mode: "stand", expr: "smile", wave: 0.5 + 0.5 * Math.sin(t * 6) }, 0.72);
       put({ i: 94, o: PARENT, okey: "par" }, 4, 5, 64, { mode: "stand", expr: "smile", headTilt: -0.15 });

@@ -231,9 +231,11 @@ const DEF_LIGHT = rad(-120);
 
 // ---------------- faces ----------------
 export type Expr = "neutral" | "stern" | "grin" | "laugh" | "whistle" | "nervous" | "shock" | "relief" | "relief_open" | "dazed"
-  | "pained" | "smile" | "smile_closed" | "lick";
+  | "pained" | "smile" | "smile_closed" | "lick" | "sad";
 type EyeK = "dot" | "small" | "lid" | "slit" | "happy" | "dash" | "squeeze" | "shock" | "shockHalf" | "spiral";
-type MouthK = "dash" | "frown" | "smirk" | "smile" | "smileWide" | "grin" | "laugh" | "o" | "O" | "wave" | "teeth" | "lick";
+/** P0-2 (PANDUAN-MIRIP-REFERENSI §3.2): jenis mulut untuk mouth cycle.
+ * Diekspor (dulu lokal) agar cast.ts bisa meng-override mulut per frame. */
+export type MouthK = "dash" | "frown" | "smirk" | "smile" | "smileWide" | "grin" | "laugh" | "o" | "O" | "wave" | "teeth" | "lick";
 /** eyes [back, front], brows [inner, outer] offsets in u (+ = down), mouth kind */
 const FACE: Record<Expr, { eye: [EyeK, EyeK]; brow: [number, number]; mouth: MouthK }> = {
   neutral: { eye: ["lid", "lid"], brow: [0, -1], mouth: "dash" },
@@ -247,6 +249,11 @@ const FACE: Record<Expr, { eye: [EyeK, EyeK]; brow: [number, number]; mouth: Mou
   relief_open: { eye: ["happy", "happy"], brow: [-2, 1], mouth: "grin" },
   dazed: { eye: ["spiral", "spiral"], brow: [-3, 2], mouth: "wave" },
   pained: { eye: ["squeeze", "lid"], brow: [-3, 2], mouth: "teeth" },
+  // P7 (port p5-pompeii-v3 H3): "sad" (muram/sedih — duka tenang, BUKAN
+  // kesakitan/panik). Mata setengah tiang (lid, menunduk) + alis dalam NAIK
+  // [-2,1] (lereng sedih: kebalikan stern yang alis dalamnya TURUN [3,-2])
+  // + mulut frown (turun). Dipakai Titanic S6/S7 (penyintas muram).
+  sad: { eye: ["lid", "lid"], brow: [-2, 1], mouth: "frown" },
   smile: { eye: ["dot", "dot"], brow: [0, -1], mouth: "smirk" },
   smile_closed: { eye: ["happy", "happy"], brow: [0, -1], mouth: "smile" },
   lick: { eye: ["dot", "dot"], brow: [0, -1], mouth: "lick" },
@@ -310,7 +317,7 @@ const mouth = (p: Pen, kind: MouthK, mx: number, my: number, u: number, k = 1) =
 /** face v2 (front / 3-4). u = 1 % of the head path width W. Eyes 26u apart on the centre line, brows 20u up, mouth 20u
  *  down, everything slid toward the facing side. No blush, no catchlights. */
 const faceFront = (p: Pen, cx: number, cy: number, W: number, expr: Expr, facing: number, look: number, lid: number, brim: boolean,
-  skin: string, moustache?: string, stout = false) => {
+  skin: string, moustache?: string, stout = false, mouthK?: MouthK) => {
   const u = W / 100, F = FACE[expr], fx = cx + 7 * u * facing;
   const ex = (F.eye[0] === "shock" ? 12 : 13) * u, ey = cy;
   for (const side of [-1, 1]) {
@@ -322,7 +329,7 @@ const faceFront = (p: Pen, cx: number, cy: number, W: number, expr: Expr, facing
     else taper(p, [x - side * 8.5 * u, by + dI * u], [x + side * 8.5 * u, by + dO * u], 5 * u, 2.5 * u);
   }
   const mx = cx + 8 * u * facing, my = cy + 20 * u;
-  mouth(p, F.mouth, mx, my, u);
+  mouth(p, mouthK ?? F.mouth, mx, my, u);
   if (moustache) for (const s of [-1, 1])
     taper(p, [mx + s * 1.5 * u, cy + 12.5 * u], [mx + s * (stout ? 19 : 15) * u, cy + (stout ? 10.5 : 15) * u], stout ? 5.5 * u : 4.5 * u, 1.6 * u, moustache);
   if (expr === "nervous") p.ell(cx + 40 * u * (facing || 1), cy - 22 * u, 3 * u, 5 * u, "#9fd4ff", 2 * u);
@@ -434,7 +441,7 @@ export type Arms = [P2[], P2[]];
  *  "rope" = the warning-bell rope (hand stays near the body's midline so it tracks the
  *  vertical rope; the left hand joins it for a two-handed pull),
  *  "lever" = the lamp-room lever (a short handle + pivot, pulled down to light the lamp). */
-export type Prop = null | "icecream" | "shako" | "letter" | "jug" | "palm" | "loaf" | "quill" | "brush" | "shard" | ["hammer" | "rope" | "lever" | "pick", number];
+export type Prop = null | "icecream" | "shako" | "letter" | "jug" | "palm" | "loaf" | "quill" | "brush" | "shard" | "torch" | ["hammer" | "rope" | "lever" | "pick", number];
 
 const BUILD: Record<Build, { a: number; torso: number; legs: number; tw: number }> = {
   adult: { a: 118, torso: 1.1, legs: 1.4, tw: 0.8 },
@@ -487,6 +494,10 @@ export type FrontOpts = {
    *  melambai (wave = fase ayun). */
   pointK?: number; shieldK?: number; coverK?: number; tornK?: number; reachK?: number;
   liftK?: number; waveK?: number; sweepK?: number;
+  /** P0-2 (PANDUAN-MIRIP-REFERENSI §3.2): mouth = override bentuk mulut per frame
+   * (mouth cycle — mulut bersiklus 5–6 bentuk/detik saat VO aktif). Bila tidak
+   * diisi, mulut = FACE[expr].mouth (perilaku lama persis, tidak ada yang berubah). */
+  mouth?: MouthK;
   /** canvas angle the key light comes FROM (painted crescent + thick outline side) */
   light?: number; facing?: -1 | 0 | 1; seed?: number;
 };
@@ -499,7 +510,7 @@ const footStroke = (p: Pen, a: P2, b: P2, w: number, col: string) => {
 export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   const { phase = 0, expr = "neutral", mode = "march", look = 0, blink = false, lift = 60, prop = null, tilt = 0, headTilt = 0, wave,
     reach = false, cup = false, point = false, drink = false, touch = false, shield = false, cover = false, torn = false,
-    pointK, shieldK, coverK, tornK, reachK, liftK, waveK, sweepK = 0,
+    pointK, shieldK, coverK, tornK, reachK, liftK, waveK, sweepK = 0, mouth,
     light = DEF_LIGHT, facing = 0, seed = 1 } = opts;
   const Bd = BUILD[o.build ?? "adult"], skin = o.skin ?? SKIN, two = Math.PI * 2, lid = lidOf(blink);
   const H = headBlob(seed, Bd.a, facing), W = 2 * H.a, HH = 2 * H.b, u = W / 100;
@@ -685,13 +696,16 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       // survivor drinks from it at face height in the last beat of S6b.
       const S = sh(1);
       arms.push({ pts: [S, [tcx + 1.1 * T.a + 10 * u + 3 * u, S[1] - 0.22 * HH], [tcx + 1.18 * T.a + 16 * u + 12 * u, S[1] - 0.6 * HH]], front: true });
-    } else if (prop === "jug" || prop === "loaf" || prop === "shard") {
+    } else if (prop === "jug" || prop === "loaf" || prop === "shard" || prop === "torch") {
       // D9: offering water needs the jug HELD OUT at chest height, far from the
       // torso — D8's 1.28*T.a hand left the jug hanging at the waist ("pot on his
       // belt"). Hand now at 1.6*T.a (~62u outside the torso) at chest height.
       // P5: the same held-out arm serves a fresh loaf to a customer (S1b) and
       // holds a pottery shard up for the camera (S10b) — the object is drawn
       // at this hand in the prop pass below (loaf/shard get their own shape).
+      // P8 (Bandung H12): the same arm carries a TORCH — stick + flame drawn
+      // at this hand in the prop pass below; liftK raises it from waist to
+      // above the head (S1 hook: torch raised; S6: torch touches the shop wall).
       // P5v2: liftK 0..1 — tangan prop dari RENDAH (dekat slab/pinggang,
       // S[1]+0.55*HH) ke TERANGKAT di atas kepala (S[1]-0.9*HH): roti/cetakan
       // DIANGKAT, bukan sudah terangkat. Tanpa liftK = posisi dada lama
@@ -823,6 +837,18 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       p.poly([[hx - 12 * u, hy - 4 * u], [hx - 6 * u, hy - 26 * u], [hx + 8 * u, hy - 28 * u], [hx + 13 * u, hy - 6 * u]], "#b0563a", 2 * u);
       p.band([[hx - 8 * u, hy - 16 * u], [hx + 9 * u, hy - 18 * u]], "#7d3a24", 2.5 * u, 1 * u, "round");
       p.dot(hx, hy, 5.5 * u);
+    } else if (prop === "torch") {
+      // P8 (Bandung H12): a hand torch — wooden stick gripped in the hand +
+      // a flame ABOVE the stick (outer orange teardrop, inner yellow core, 2
+      // tongue strokes). Drawn AFTER the head so the flame reads against the
+      // sky, never covered by the face. The hand is at the BOTTOM of the stick
+      // (hx, hy) so the contact hand-grip-flame is visible in one look.
+      p.band([[hx, hy + 8 * u], [hx + 2 * u, hy - 26 * u]], "#6a4a26", 4.5 * u, 1.5 * u, "round");
+      p.ell(hx + 1 * u, hy - 36 * u, 10 * u, 14 * u, "#ff7a1a", 2 * u);
+      p.ell(hx + 1 * u, hy - 33 * u, 6 * u, 9 * u, "#ffd27a", 1.5 * u);
+      p.band([[hx - 4 * u, hy - 46 * u], [hx + 1 * u, hy - 38 * u]], "#ff9a2a", 2 * u, 1 * u, "round");
+      p.band([[hx + 6 * u, hy - 46 * u], [hx + 1 * u, hy - 38 * u]], "#ff9a2a", 2 * u, 1 * u, "round");
+      p.dot(hx, hy, 5.5 * u);
     } else if (prop === "palm") {
       // D9: open palm held out to catch falling ash — BIG flat hand (20x8u) with
       // 4-5 ash flakes PILED ON it (5u, on the palm, not floating 20-30u above).
@@ -901,7 +927,7 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   p.inkRing(hp, ow, thick);
   hatOn(p, o, hp, H, 300, hc, light, seed, facing, false);
   const brim = !!o.hat && o.hat !== "hair" && o.hat !== "bonnet" && o.hat !== "cap";
-  faceFront(p, 300, hc, W, expr, facing, look, lid, brim, skin, o.moustache, o.build === "stout");
+  faceFront(p, 300, hc, W, expr, facing, look, lid, brim, skin, o.moustache, o.build === "stout", mouth);
   // D9: the pointing finger + cupped-hand disc are drawn AFTER the head (in the
   // body frame, p.rot = A) so the head can never cover them — D8 drew them before
   // the head and the head covered the cup disc / point finger.

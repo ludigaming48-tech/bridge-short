@@ -10,8 +10,11 @@
 // 10 DIFFERENT sets (format baru 2 Des 14:40) — per-shot visibility switches the
 // dressing; 1946 houses + shop hide in shot 10, modern blocks only appear in shot 10.
 // update(id, f, camera) poses everything for shot `id` at frame f (pure function).
-// Fire is emissive additive planes + a blast sprite (no extra point lights — the
-// golden grade already warms shots 6-8); smoke columns rise in shots 7 and 9.
+// Fire is emissive additive planes + a blast sprite + (P8 H9) a flickering
+// orange PointLight at the active fire (S6 shop / S7 city / S8 depot); smoke
+// columns rise in shots 7 and 9. P8 H6/H7: shockwave ring (S8) + ember streaks
+// (S6/S8). P8 P18/P7: diegetic text plates (makeTextPlate, port p7-titanic) +
+// glowing evacuation route line (S2/S5).
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { staticFile } from "remotion";
@@ -21,7 +24,7 @@ import { LIGHTS, LOOK, LightPreset } from "../bridge/lights";
 import { TONE, CHAR, untone } from "../bridge/shade";
 import { NOINK, noInkFallback } from "../bridge/ink";
 import { Pool, Actor, Fx, bandungStage } from "./cast";
-import { FPS, SHOTS, SHOP_POS, camAt, fireAt, blastAt, smooth, V3, ShotDef } from "./story";
+import { FPS, SHOTS, SHOP_POS, camAt, fireAt, blastAt, smooth, evacSlot, V3, ShotDef } from "./story";
 
 const KENNEY = ["tree_oak", "tree_default", "tree_detailed", "tree_cone", "tree_fat", "plant_bushDetailed", "plant_bush", "lantern", "cart", "stall-green", "stall-red"];
 let kitP: Promise<Kit> | null = null;
@@ -50,6 +53,26 @@ const haloTex = () => ctex("sunHalo", 256, 256, (g) => {
   g.putImageData(im, 0, 0);
 });
 
+// P8 (port p7-titanic H10): pelat teks diegetik — tekstur canvas 512x256
+// (rasio 2:1), bg krem + fg hijau gelap, huruf kapital tebal yang mengecil
+// otomatis bila terlalu lebar. Teks yang hidup di dunia, BUKAN overlay —
+// sintesis studi Cashiers/Katanya (P7). Spec K7 terkoreksi: kotak krem
+// ~(240,240,208), teks hijau gelap.
+const makeTextPlate = (key: string, lines: string[], w: number, h: number, bg = "#f0ead0", fg = "#1f4d2e") => {
+  const tex = ctex(key, 512, 256, (g) => {
+    g.fillStyle = bg; g.fillRect(0, 0, 512, 256);
+    g.strokeStyle = fg; g.lineWidth = 8; g.strokeRect(14, 14, 484, 228);
+    g.fillStyle = fg; g.textAlign = "center"; g.textBaseline = "middle";
+    const n = lines.length;
+    const size = n === 1 ? 76 : 58;
+    g.font = `bold ${size}px sans-serif`;
+    const tw = Math.max(...lines.map((s) => g.measureText(s).width));
+    if (tw > 440) g.font = `bold ${Math.floor(size * 440 / tw)}px sans-serif`;
+    lines.forEach((s, i) => g.fillText(s, 256, n === 1 ? 128 : 82 + i * 92));
+  });
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex }));
+};
+
 type Mats = Record<string, THREE.Material>;
 
 export class BandungWorld {
@@ -75,6 +98,15 @@ export class BandungWorld {
   private boundaryMat: THREE.MeshBasicMaterial;
   private fireLineMesh: THREE.Mesh;
   private fireLineMat: THREE.MeshBasicMaterial;
+  private labels: { obj: THREE.Object3D; shots: number[] }[] = [];
+  private routeMesh: THREE.Mesh;
+  private routeMat: THREE.MeshBasicMaterial;
+  private shockRing: THREE.Mesh;
+  private shockMat: THREE.MeshBasicMaterial;
+  private embers6: THREE.LineSegments;
+  private embers8: THREE.LineSegments;
+  private fireLight: THREE.PointLight;
+  private cart: THREE.Object3D | null = null;
   private fireGlow = new THREE.Group();
   private fireMat: THREE.MeshBasicMaterial;
   private smoke = new THREE.Group();
@@ -330,6 +362,77 @@ export class BandungWorld {
     this.fireLineMesh = new THREE.Mesh(flGeo, this.fireLineMat);
     this.fireLineMesh.position.set(0, 1.2, 20); this.fireLineMesh.layers.set(NOINK); R.add(this.fireLineMesh);
 
+    // ---- P8 P7/P18: diegetic text plates (makeTextPlate) ----
+    // Standing plates get a group (plate + 2 posts); flat plates lie on the
+    // ground (aerial-readable). Visibility per shot is set in update().
+    const standingPlate = (key: string, lines: string[], w: number, h: number, x: number, y: number, z: number, rotY: number, shots: number[]) => {
+      const g = new THREE.Group();
+      const plate = makeTextPlate(key, lines, w, h);
+      plate.position.set(0, y, 0); g.add(plate);
+      const postMat = M.dark;
+      for (const dx of [-w / 2 + 0.3, w / 2 - 0.3]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, y, 0.12), postMat);
+        post.position.set(dx, y / 2, 0); g.add(post);
+      }
+      g.position.set(x, 0, z); g.rotation.y = rotY;
+      R.add(g);
+      this.labels.push({ obj: g, shots });
+    };
+    const flatPlate = (key: string, lines: string[], w: number, h: number, x: number, y: number, z: number, shots: number[]) => {
+      const plate = makeTextPlate(key, lines, w, h);
+      plate.rotation.x = -Math.PI / 2;
+      plate.position.set(x, y, z);
+      R.add(plate);
+      this.labels.push({ obj: plate, shots });
+    };
+    flatPlate("plateBoundary", ["GARIS BATAS"], 14, 3.5, 18, 0.35, 5, [2]);
+    flatPlate("plate1946", ["1946"], 8, 2, -18, 0.35, 5, [2]);
+    standingPlate("plateUltimatum", ["11 KM", "24 MARET"], 2.6, 1.3, -10.5, 1.6, -13.5, 0.2, [3]);
+    standingPlate("plateEvac", ["SELATAN", "200.000"], 3.0, 1.5, 4, 1.9, 40, 3.65, [5]);
+    flatPlate("plate12km", ["12 KM"], 16, 4, 0, 1.5, 20, [7]);
+    standingPlate("plateTimeline", ["24 MAR 1946", "→ 10 JUL 1946"], 3.6, 1.8, -13, 2.2, 39.5, 0.83, [8]);
+    standingPlate("plateBandung", ["BANDUNG"], 3.0, 1.0, 6, 3.2, 6, 0.1, [10]);
+
+    // ---- P8 P18a: glowing evacuation route line (road south, S2 aerial + S5) ----
+    this.routeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffa02a"), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const rGeo = new THREE.PlaneGeometry(2.2, 60); rGeo.rotateX(-Math.PI / 2);
+    this.routeMesh = new THREE.Mesh(rGeo, this.routeMat);
+    this.routeMesh.position.set(0, 0.3, 50); this.routeMesh.layers.set(NOINK); R.add(this.routeMesh);
+
+    // ---- P8 H6: shockwave ring (S8 depot blast) — flat additive ring on the ground ----
+    this.shockMat = new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffb347"), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const shGeo = new THREE.RingGeometry(0.82, 1, 48); shGeo.rotateX(-Math.PI / 2);
+    this.shockRing = new THREE.Mesh(shGeo, this.shockMat);
+    this.shockRing.position.set(-18, 0.5, 34); this.shockRing.layers.set(NOINK); R.add(this.shockRing);
+
+    // ---- P8 H7: ember streaks (S6 shop wall + S8 depot door) — 12 line
+    // streaks each, positions recomputed per frame in update() (pure function
+    // of f: burst ~0,5 dtk berulang dari titik kontak, pola referensi §3.5).
+    const emberGeo = (n: number) => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 2 * 3), 3));
+      return g;
+    };
+    const emberMat = new THREE.LineBasicMaterial({ color: new THREE.Color("#ffcf5a"), transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending });
+    this.embers6 = new THREE.LineSegments(emberGeo(12), emberMat);
+    this.embers6.frustumCulled = false; R.add(this.embers6);
+    this.embers8 = new THREE.LineSegments(emberGeo(12), emberMat);
+    this.embers8.frustumCulled = false; R.add(this.embers8);
+
+    // ---- P8 H9: fire point light (flickering orange, no shadow) ----
+    this.fireLight = new THREE.PointLight("#ff7a1a", 0, 60, 1.5);
+    R.add(this.fireLight);
+
+    // ---- P8 H5: evacuation cart (Kenney `cart`) — position per frame in update() ----
+    const cartObj = kitClone(kit, "cart", 2.2);
+    if (cartObj) {
+      this.cart = cartObj;
+      const sh = new THREE.Mesh(new THREE.CircleGeometry(1.3, 20), new THREE.MeshBasicMaterial({ color: "#1a1512", transparent: true, opacity: 0.35, depthWrite: false }));
+      sh.rotation.x = -Math.PI / 2; sh.position.y = 0.04;
+      cartObj.add(sh);
+      R.add(cartObj);
+    }
+
     // ---- smoke columns (shots 7 + 9) ----
     const smokeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color("#5a5650"), transparent: true, opacity: 0.32, depthWrite: false });
     for (const [x, z, r] of [[-20, 20, 1.6], [5, 26, 2.0], [18, 16, 1.4], [-8, 32, 1.8]] as const) {
@@ -449,6 +552,45 @@ export class BandungWorld {
     if (this.fireLineMesh.visible) this.fireLineMat.opacity = 0.75 * fire;
     this.blastMat.opacity = blast;
     this.blastSprite.scale.setScalar(4 + blast * 34);
+    // ---- P8 labels / route / shockwave / embers / fire light / cart ----
+    for (const l of this.labels) l.obj.visible = l.shots.includes(id);
+    const routeOn = id === 2 || id === 5;
+    this.routeMesh.visible = routeOn;
+    if (routeOn) this.routeMat.opacity = 0.45 + 0.2 * Math.sin(t * 3);
+    this.shockRing.visible = blast > 0.02;
+    if (this.shockRing.visible) {
+      this.shockRing.scale.setScalar(4 + blast * 34);
+      this.shockMat.opacity = Math.min(1, blast * 1.4);
+    }
+    const emberPose = (lines: THREE.LineSegments, ox: number, oy: number, oz: number, on: boolean) => {
+      lines.visible = on;
+      if (!on) return;
+      const pos = (lines.geometry.getAttribute("position") as THREE.BufferAttribute).array as Float32Array;
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2 + 0.7, sp = 2.5 + (i % 4);
+        const age = ((t * 2 + i * 0.13) % 0.5) / 0.5; // burst ~0,5 dtk berulang
+        const dx = Math.cos(a) * sp * age, dy = 2.2 * age - 1.1 * age * age, dz = Math.sin(a) * sp * age;
+        pos[i * 6] = ox + dx; pos[i * 6 + 1] = oy + dy; pos[i * 6 + 2] = oz + dz;
+        pos[i * 6 + 3] = ox + dx * 1.25; pos[i * 6 + 4] = oy + dy * 1.25 + 0.12; pos[i * 6 + 5] = oz + dz * 1.25;
+      }
+      (lines.geometry.getAttribute("position") as THREE.BufferAttribute).needsUpdate = true;
+    };
+    emberPose(this.embers6, 0.5, 2.2, 6.5, id === 6 && fire > 0.05);
+    emberPose(this.embers8, -18, 2.5, 37, id === 8 && blast > 0.02);
+    // fire light: shop (S6) / city centre (S7) / depot (S8); flicker pola obor
+    const flick = 0.8 + 0.2 * Math.sin(t * 9) + 0.1 * Math.sin(t * 23);
+    if (id === 6) { this.fireLight.position.set(0.5, 3, 7); this.fireLight.intensity = 60 * fire * flick; }
+    else if (id === 7) { this.fireLight.position.set(0, 6, 20); this.fireLight.intensity = 80 * fire * flick; }
+    else if (id === 8) { this.fireLight.position.set(-18, 4, 35); this.fireLight.intensity = 90 * Math.max(fire, blast) * flick; }
+    else this.fireLight.intensity = 0;
+    if (this.cart) {
+      this.cart.visible = id === 5;
+      if (this.cart.visible) {
+        const [cx, cz] = evacSlot(4, t);
+        this.cart.position.set(cx, 0, cz);
+        this.cart.rotation.y = Math.PI; // cart faces south (direction of travel)
+      }
+    }
     // ---- per-shot set dressing (10 different sets) ----
     this.houses46.visible = id !== 10;
     this.shop.visible = id !== 10;

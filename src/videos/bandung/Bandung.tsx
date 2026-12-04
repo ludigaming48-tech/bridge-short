@@ -4,9 +4,9 @@
 // Story-first: Pak Darma the shopkeeper (TOKOH FIKSI) carries the short —
 // close-ups in shots 1/5/6/9, shot 9 a callback to shot 1 (same framing,
 // now calm). One three.js world (world.ts) posed per frame from the story
-// timeline (story.ts). Shot boundaries are PROVISIONAL (VO Piper v1 line
-// starts) — retime = edit SHOT_STARTS_S in story.ts when the Edge TTS v2
-// VO + Whisper land.
+// timeline (story.ts). Shot boundaries are Edge v2 Whisper (terverifikasi
+// Fase 1, 5 Des 2026) — retime ke Tigor = edit SHOT_STARTS_S in story.ts
+// saat VO Tigor + Whisper datang (fase audio).
 // Post chain (same as BridgeShort): InkPass -> lens blur pre + main (thin-lens DOF
 // per shot from dofAt) -> [bloom (emissive only) + NEUTRAL tone mapping + colour
 // grade] (one merged EffectPass), MSAA 4. No text/caption/label anywhere in the
