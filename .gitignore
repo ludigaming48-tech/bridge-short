@@ -3,3 +3,4 @@ remotion-tmp/
 out/
 .DS_Store
 *.log
+node_modules
