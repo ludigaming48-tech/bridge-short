@@ -22,7 +22,7 @@
 // `cart` di world.ts pada evacSlot(4, t); orang tua berjalan 1,6 m di depannya.
 // Kompromi lama ("kid walks beside a parent") DIHAPUS.
 import * as THREE from "three";
-import { Pen, bodyFront, townsfolk, soldier, RIFLEMAN, OFFICER, KID, PARENT, fxContact, fxPuff, fxBurst, Outfit, Expr, FrontOpts, type MouthK } from "../bridge/toon";
+import { Pen, bodyFront, townsfolk, soldier, RIFLEMAN, OFFICER, KID, PARENT, fxContact, fxPuff, fxBurst, kCurve, fx, fxSmear, Outfit, Expr, FrontOpts, type MouthK } from "../bridge/toon";
 import { Pool, Actor, Fx, type Place, type FxPlace, type Stage, type CamInfo } from "../bridge/cast";
 import { FPS, SHOTS, SHOT_STARTS_S, DARMA_SHOP_POS, DARMA_HILL_POS, DARMA_EVAC_X, darmaEvacZ, evacSlot, blastAt, snap, smooth, clamp01 as clamp01s } from "./story";
 import { WORDS_BANDUNG_V2 } from "./words-bandung-v2";
@@ -104,10 +104,11 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
   };
   switch (id) {
     case 1: { // hook: Darma CLOSE-UP in front of his shop, torch in hand, dusk
-      // P8 A1/A2/P0-2: obor TERANGKAT dalam 5 frame pertama (liftK snap f0-5,
-      // lalu HOLD) + kepala menoleh + nervous -> sad (ramp lambat, wajah tidak
-      // snap). Hook BERGERAK sejak frame 0 (pelajaran P21 #7).
-      const lift1 = snap(clamp01s(f / 5));
+      // P8 A1/A2/P0-2: obor TERANGKAT dalam 12 frame pertama (liftK kCurve
+      // f0-12: wind-up f0-4, strike f4-9, settle f9-12, lalu HOLD) + kepala
+      // menoleh + nervous -> sad (ramp lambat, wajah tidak snap). Hook
+      // BERGERAK sejak frame 0 (pelajaran P21 #7).
+      const lift1 = kCurve(f, 0);
       const uSad1 = smooth(clamp01s((f - 60) / 60));
       const expr1: Expr = uSad1 > 0.5 ? "sad" : "nervous";
       put({ i: 11, o: DARMA, okey: "darma" }, ...DARMA_SHOP_POS, { mode: "stand", expr: expr1, headTilt: -0.25 + 0.15 * uSad1, prop: "torch", liftK: lift1, mouth: mouthFor(t, f, expr1) }, 1.5);
@@ -134,7 +135,7 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
       // digabung — reach menggambar prop di KEDUA tangan (surat ganda, salah).
       const uStep3 = smooth(clamp01s((f - 490) / 60));
       put({ i: 31, o: BRITISH, okey: "bri" }, -12.6 - 0.8 * uStep3, 0, -12.6 - 0.8 * uStep3, { mode: "stand", expr: "stern", prop: "letter" });
-      put({ i: 32, o: NASUTION, okey: "nas" }, -15.5, 0, -15, { mode: "stand", expr: "stern", headTilt: 0.1 - 0.1 * uStep3, reach: true, reachK: snap(clamp01s((f - 520) / 5)) });
+      put({ i: 32, o: NASUTION, okey: "nas" }, -15.5, 0, -15, { mode: "stand", expr: "stern", headTilt: 0.1 - 0.1 * uStep3, reach: true, reachK: kCurve(f, 520) });
       // P8 QA-P31: TRI[2] berdiri di samping jam dinding sambil MENENGADAH
       // membacanya (headTilt -0,35) — S3b (cut jam, 2,33 dtk) TIDAK jadi shot
       // objek tanpa karakter.
@@ -153,7 +154,7 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
           14 + Math.sin(a) * 2.2, 0, 18 + Math.cos(a) * 2.2,
           { mode: decided ? "stand" : "sit", expr: decided || i !== 1 ? "stern" : "nervous" });
       }
-      put({ i: 45, o: NASUTION, okey: "nas" }, 14, 0, 14.5, { mode: "stand", expr: "stern", point: true, pointK: decided ? snap(clamp01s((f - 773) / 5)) : 0.7 });
+      put({ i: 45, o: NASUTION, okey: "nas" }, 14, 0, 14.5, { mode: "stand", expr: "stern", point: true, pointK: decided ? kCurve(f, 773) : 0.7 });
       break;
     }
     case 5: { // evacuation road: a column of civilians walking south — Darma in the
@@ -171,6 +172,16 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
             { mode: "sit", expr: "sad" }, 0.72);
           continue;
         }
+        if (i === 2) {
+          // P8 H5 (checklist butir 10): slot 2 = MENGGENDONG — orang tua
+          // membawa anak di punggung (carry overlay di toon.ts bodyFront:
+          // kepala anak mengintip di bahu + kaki menjuntai di pinggul +
+          // lengan pembawa menekuk ke belakang), di samping slot 4 gerobak
+          // (anak duduk di bak). Dua cara membawa anak dalam satu kolom.
+          put({ i: 52, o: PARENT, okey: "par2" }, sx, 0, sz,
+            { mode: "stroll", phase: q(((t * 0.8 + i * 0.31) % 1), 120), expr: "sad", carry: true });
+          continue;
+        }
         put({ i: 50 + i, o: FOLK[i % 6], okey: `f${i % 6}` },
           sx, 0, sz,
           { mode: "stroll", phase: q(((t * 0.8 + i * 0.31) % 1), 120), expr: i === 0 ? "stern" : "neutral" });
@@ -186,16 +197,26 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
     }
     case 6: { // first torch: Darma touches the torch to his wooden shop, 21.00
       // P8 H12/A1 + 6 prioritas #2: obor DI TANGAN (prop "torch") — wind-up +
-      // strike + follow-through, BUKAN pose satu tangan terangkat: f1043-1048
-      // lengan MENUKIK dulu (antisipasi, liftK -0,15), f1048-1053 STRIKE ke
-      // dinding (snap, overshoot ~5% = lanjutan), lalu HOLD. Api menyala lewat
-      // fireAt + bara + fireLight di world.ts. Billboard lama dihapus.
-      const uWind6 = smooth(clamp01s((f - 1043) / 5));
-      const uStrike6 = snap(clamp01s((f - 1048) / 5));
-      const lift6 = uStrike6 - 0.15 * uWind6 * (1 - uStrike6);
+      // strike + follow-through, BUKAN pose satu tangan terangkat: kCurve
+      // f1043-1047 wind-up (lengan menukik, -0,15), f1047-1052 STRIKE ke
+      // dinding (overshoot 1,1 = lanjutan), f1052-1055 settle, lalu HOLD.
+      // Api menyala lewat fireAt + bara + fireLight di world.ts.
+      const lift6 = kCurve(f, 1043);
       put({ i: 11, o: DARMA, okey: "darma" }, ...DARMA_SHOP_POS, { mode: "stand", expr: "shock", headTilt: -0.2, prop: "torch", liftK: lift6, mouth: mouthFor(t, f, "shock") }, 1.5);
-      put({ i: 62, o: FOLK[3], okey: "f3" }, -2, 0, 12, { mode: "stroll", phase: q(((t * 1.1) % 1), 120), expr: "shock" });
-      put({ i: 63, o: KID, okey: "kid" }, 0, 0, 14, { mode: "stroll", phase: q(((t * 1.1 + 0.5) % 1), 120), expr: "shock" }, 0.72);
+      // P8 restudy P2c.5 (checklist butir 10): warga LARI — mode "run"
+      // (frekuensi 2x stroll, phase t*2,2), bukan jalan santai saat toko terbakar.
+      put({ i: 62, o: FOLK[3], okey: "f3" }, -2, 0, 12, { mode: "run", phase: q(((t * 2.2) % 1), 120), expr: "shock" });
+      put({ i: 63, o: KID, okey: "kid" }, 0, 0, 14, { mode: "run", phase: q(((t * 2.2 + 0.5) % 1), 120), expr: "shock" }, 0.72);
+      // P8 restudy P3 (checklist butir 5): keringat Darma — tetes di kepala
+      // saat obor menyentuh toko (pola Jagung t=14,6), f>=1060.
+      if (f >= 1060) {
+        out.fx.push({ key: `sweat${q(clamp01s((f - 1060) / 45), 12)}`, cw: 200, ch: 200, draw: (p: Pen) => fx(p, "sweat", q(clamp01s((f - 1060) / 45), 12), 1), x: 1.2, y: 2.8, z: 5.0, w: 1.2, h: 1.2, soft: true });
+      }
+      // P8 restudy P2 (checklist butir 12): fxSmear HANYA selama glide whip
+      // S6a->S6b1 (f1153-1165, 12f) — streak gerak kamera, bukan gerak normal.
+      if (f >= 1153 && f < 1165) {
+        out.fx.push({ key: `smear${f}`, cw: 400, ch: 200, draw: (p: Pen) => fxSmear(p, (f - 1153) / 12, 0, 300), x: 0, y: 3, z: 8, w: 12, h: 3, soft: true });
+      }
       for (let n = 0; n < 2; n++) {
         const u = q(((t * 0.4 + n * 0.5) % 1), 30);
         out.fx.push({ key: `puff${u}`, cw: 300, ch: 300, draw: (p: Pen) => fxPuff(p, u), x: -3 + n * 7, y: 2.5, z: 15, w: 3.5, h: 3.5, soft: true });
@@ -211,6 +232,9 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
         put({ i: 70 + i, o: FOLK[i % 6], okey: `f${i % 6}` }, -2 + i * 2, 0, z7,
           { mode: "stroll", phase: q(((t * 0.8 + i * 0.31) % 1), 120), expr: i === 0 ? "sad" : "neutral" });
       }
+      // P8 restudy P3 (checklist butir 5): asap/uap bergelombang dari garis
+      // api (fxLines "steam", intensitas 2) — efek menempel sumber (0,3,20).
+      out.fx.push({ key: `steam${q(((t * 0.3) % 1), 30)}`, cw: 400, ch: 400, draw: (p: Pen) => fx(p, "lines", q(((t * 0.3) % 1), 30), 2, "steam"), x: 0, y: 3, z: 20, w: 10, h: 6, soft: true });
       break;
     }
     case 8: { // Dayeuhkolot depot: Toha and Ramdan slip in through the DOORWAY —
@@ -224,7 +248,7 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
       if (f < 1557) {
         const uIn = smooth(clamp01s((f - 1456) / 60));
         put({ i: 81, o: TRI[0], okey: "tri0" }, -16.5 - 1.0 * uIn, 0, 38.5 - 1.3 * uIn, { mode: "stand", expr: "nervous" });
-        put({ i: 82, o: TRI[1], okey: "tri1" }, -19.5 + 1.0 * uIn, 0, 38.8 - 1.6 * uIn, { mode: "stand", expr: "nervous", point: true, pointK: snap(clamp01s((f - 1520) / 5)) });
+        put({ i: 82, o: TRI[1], okey: "tri1" }, -19.5 + 1.0 * uIn, 0, 38.8 - 1.6 * uIn, { mode: "stand", expr: "nervous", point: true, pointK: kCurve(f, 1520) });
       }
       // fuse spark at the doorway, f1520-1557 (just before the S8b blast cut)
       if (f >= 1520 && f < 1557) {
@@ -232,7 +256,11 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
       }
       const b = blastAt(t);
       if (b > 0.02) {
-        out.fx.push({ key: `blast${q(b, 20)}`, cw: 512, ch: 512, draw: (p: Pen) => fxBurst(p, q(b, 20), "#ffd27a", 12, 40, 260), x: -18, y: 4, z: 34, w: 16, h: 16, soft: true });
+        // P8 restudy P3 (checklist butir 5): fx() ber-intensitas menggantikan
+        // fxBurst mentah — flash BESAR (12+ elemen, bola api + spike rays) +
+        // debris SEDANG (poligon tak beraturan, bukan lingkaran/gelembung).
+        out.fx.push({ key: `flash${q(b, 20)}`, cw: 512, ch: 512, draw: (p: Pen) => fx(p, "flash", q(b, 20), 3), x: -18, y: 4, z: 34, w: 16, h: 16, soft: true });
+        out.fx.push({ key: `debris${q(b, 20)}`, cw: 512, ch: 512, draw: (p: Pen) => fx(p, "debris", q(b, 20), 2), x: -18, y: 3, z: 36, w: 8, h: 8, soft: true });
       }
       for (let n = 0; n < 2; n++) {
         const u = q(((t * 0.35 + n * 0.5) % 1), 30);
@@ -248,6 +276,9 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
       put({ i: 94, o: PARENT, okey: "par" }, 4, 5, 64, { mode: "stand", expr: "smile", headTilt: -0.15 });
       // a youth humming the song (expr "whistle" = the closest the kit has)
       put({ i: 95, o: FOLK[1], okey: "f1" }, -2, 5, 64, { mode: "stand", expr: "whistle", headTilt: -0.15 });
+      // P8 restudy P3 (checklist butir 5): kilau pagi (fxSparkle, intensitas 1)
+      // — cahaya pagi menembus asap di bukit (0,7,64).
+      out.fx.push({ key: `sparkle${q(((t * 0.2) % 1), 30)}`, cw: 300, ch: 300, draw: (p: Pen) => fx(p, "sparkle", q(((t * 0.2) % 1), 30), 1), x: 0, y: 7, z: 64, w: 6, h: 4, soft: true });
       break;
     }
     case 10: { // Bandung today: modern street, a waving kid + strolling visitors (CTA, no text)

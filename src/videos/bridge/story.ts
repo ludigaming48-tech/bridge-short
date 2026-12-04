@@ -94,9 +94,30 @@ export const bridgeState = (id: number, t: number): BridgeState => {
 // over >= 18 f on emphasis beats, held tilt <= 0.07 rad.
 export type Cam = { pos: V3; look: V3; fov: number; roll: number };
 type Shot = Partial<Cam> & { pos: V3; look: V3 };
-type Key = { f: number; dur?: number; cut?: boolean; s: (f: number) => Shot };
+type Key = { f: number; dur?: number; cut?: boolean; whip?: boolean; s: (f: number) => Shot };
 /** reference camera ease: symmetric smootherstep (attack = release, ~10 f each on a 23 f move) */
 export const glide = (u: number) => { const x = clamp01(u); return x * x * x * (x * (6 * x - 15) + 10); };
+/** P8 restudy P1 (checklist butir 3): whipEase — ease CURAM untuk whip pan:
+ *  tahan di 0 sampai u=0,35, sapu 0,35–0,65, tahan di 1 sesudahnya. Dipakai
+ *  lewat Key.whip di run() (bukan glide smootherstep yang simetris/lambat).
+ *  Bukti referensi: whip Cheese t=4,5, Jagung t=16,5, Bambu t=19,5. */
+export const whipEase = (u: number) => { const x = clamp01((u - 0.35) / 0.3); return x * x * x * (x * (6 * x - 15) + 10); };
+/** P8 restudy P1 (checklist butir 2): SNAP — gerakan selesai dalam 5 frame
+ *  lalu HOLD (port p7-titanic, P0-2). Kurva: naik cepat (x^0.6) + overshoot
+ *  ~5% lalu kembali ke 1. Versi kanonik bersama; bandung/story.ts punya
+ *  salinan lokal identik (ronde 1) — merge nanti hapus salinan lokal. */
+export const snap = (u: number) => {
+  const x = clamp01(u);
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  return Math.pow(x, 0.6) * (1 + 0.08 * Math.sin(x * Math.PI * 0.5));
+};
+/** P8 restudy P1 (checklist butir 3): shakeK — getar kamera (roll)
+ *  deterministik selama [f0, f1] (port p7-titanic). Dipakai lewat `roll:`
+ *  di dolly() (ledakan/lari/badai). Versi kanonik bersama; bandung/story.ts
+ *  punya salinan lokal identik (ronde 1). */
+export const shakeK = (f: number, f0: number, f1: number, amp: number, freq: number) =>
+  f >= f0 && f <= f1 ? amp * Math.sin((f - f0) * freq) : 0;
 const mix = (a: Cam, b: Cam, k: number): Cam => ({
   pos: a.pos.map((v, i) => v + (b.pos[i] - v) * k) as V3, look: a.look.map((v, i) => v + (b.look[i] - v) * k) as V3,
   fov: a.fov + (b.fov - a.fov) * k, roll: a.roll + (b.roll - a.roll) * k,
@@ -107,7 +128,8 @@ const run = (keys: Key[], f: number) => {
   for (let i = 1; i < keys.length; i++) {
     const k = keys[i];
     if (f < k.f) break;
-    cur = k.cut ? full(k.s(f)) : mix(cur, full(k.s(f)), glide((f - k.f) / (k.dur ?? 24)));
+    // whip: ease curam (tahan–sapu–tahan), bukan glide simetris (restudy P1)
+    cur = k.cut ? full(k.s(f)) : mix(cur, full(k.s(f)), (k.whip ? whipEase : glide)((f - k.f) / (k.dur ?? 24)));
   }
   return cur;
 };
@@ -126,6 +148,30 @@ const dolly = (pos: V3, look: V3, k: number, rest: Partial<Cam> = {}): Shot =>
 /** zoom push (camera stays put, for lenses next to towers / houses): tan(fov/2) shrinks by k */
 const zoom = (pos: V3, look: V3, fov: number, k: number, rest: Partial<Cam> = {}): Shot =>
   ({ pos, look, fov: (360 / Math.PI) * Math.atan(Math.tan((fov * Math.PI) / 360) * k), ...rest });
+/** P8 restudy P1 (checklist butir 3): orbit — kamera mengelilingi subjek:
+ *  posisi di lingkaran (sudut a0→a1 selama dur), look ke subjek, + push-in
+ *  ringan. Dipakai ≥1× per video di beat aksi utama (Cheese t=51–53:
+ *  kamera mengorbit peti sambil 3 pelaut mengangkat keju). */
+export const orbit = (center: V3, radius: number, a0: number, a1: number, y: number, fov: number, f0: number, dur: number, pushRate = 0.0025) => (f: number): Shot => {
+  const u = easeOut(clamp01((f - f0) / dur));
+  const a = a0 + (a1 - a0) * u;
+  return dolly([center[0] + radius * Math.cos(a), y, center[2] + radius * Math.sin(a)], center, pushK(f, f0, pushRate), { fov });
+};
+/** P8 restudy P4 (checklist butir 6): insertCU — pola standar insert close-up:
+ *  kamera dolly dari eye0 ke subjek sampai subjek = targetPctH% tinggi frame,
+ *  lalu hold. subject = titik dunia (wajah/objek), charH = tinggi subjek (m):
+ *  dist = charH / (2·tan(fov/2)·targetPctH). Dipakai sebagai CAMS entry CUT
+ *  (bukan glide): potong ke insert, dolly-in cepat (≤12f, pola rush-in Bambu
+ *  t=18–19) di dalamnya, lalu cut kembali ke sudut sebelumnya. */
+export const insertCU = (subject: V3, targetPctH: number, charH: number, fov: number, eye0: V3, f0: number, dur: number, pushRate = 0.0025) => (f: number): Shot => {
+  const dist = charH / (2 * Math.tan((fov * Math.PI) / 360) * targetPctH);
+  const d: V3 = [eye0[0] - subject[0], eye0[1] - subject[1], eye0[2] - subject[2]];
+  const L = Math.hypot(...d) || 1;
+  const eye1: V3 = [subject[0] + (d[0] / L) * dist, subject[1] + (d[1] / L) * dist, subject[2] + (d[2] / L) * dist];
+  const u = easeOut(clamp01((f - f0) / Math.min(dur, 12)));
+  const eye: V3 = [eye0[0] + (eye1[0] - eye0[0]) * u, eye0[1] + (eye1[1] - eye0[1]) * u, eye0[2] + (eye1[2] - eye0[2]) * u];
+  return dolly(eye, subject, pushK(f, f0, pushRate), { fov });
+};
 /** a roll-only move on top of an existing framing */
 const rolled = (s: (f: number) => Shot, roll: number) => (f: number): Shot => ({ ...s(f), roll });
 

@@ -179,9 +179,18 @@ export const GRADES: Record<"day" | "golden", GradeParams> = { day: GRADE_DAY2, 
  *  presets overshot (day median Y' .59-.67 vs target .571, golden .58 vs .52); day 0.65 / golden 0.45 land at
  *  .54-.62 / ~.52. Re-fit the presets (grade.md 5.C) after the merge and raise these again. */
 export const GRADE_STRENGTH: Record<"day" | "golden", number> = { day: 1, golden: 1 };
+/** P8 restudy P5 (checklist butir 7): pemetaan grade untuk preset cahaya baru.
+ *  Grade HANYA ada day/golden (fitted) — preset baru memakai grade terdekat
+ *  (APPROXIMATION, bukan fit baru; verifikasi di stills R2, re-fit bila perlu):
+ *  dusk/indoor → golden (hangat), night/storm → day (netral/dingin — grade
+ *  golden akan menghangatkan malam dan melawan preset night yang dingin). */
+export type GradeLight = "day" | "golden" | "dusk" | "indoor" | "night" | "storm";
+export const gradeOf = (light: GradeLight): "day" | "golden" =>
+  light === "dusk" || light === "indoor" ? "golden" : "day";
 /** Apply the preset of a light to the effect (only touches uniforms when the light changes). */
-export function gradeFor(fx: GradeEffect, light: "day" | "golden") {
+export function gradeFor(fx: GradeEffect, light: GradeLight) {
+  const g = gradeOf(light);
   const tag = fx as unknown as { _light?: string };
-  if (tag._light !== light) { fx.set(GRADES[light]); tag._light = light; }
-  fx.amount = GRADE_STRENGTH[light];
+  if (tag._light !== g) { fx.set(GRADES[g]); tag._light = g; }
+  fx.amount = GRADE_STRENGTH[g];
 }

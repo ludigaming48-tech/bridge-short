@@ -450,8 +450,13 @@ const BUILD: Record<Build, { a: number; torso: number; legs: number; tw: number 
 };
 
 export type FrontOpts = {
-  phase?: number; expr?: Expr; mode?: "march" | "stroll" | "stand" | "sit" | "fall"; look?: number; blink?: boolean | number; lift?: number;
+  phase?: number; expr?: Expr; mode?: "march" | "stroll" | "stand" | "sit" | "fall" | "run"; look?: number; blink?: boolean | number; lift?: number;
   prop?: Prop; tilt?: number; headTilt?: number; wave?: number;
+  /** P8 restudy P2c.5 (checklist butir 10, H5 Bandung): carry = MENGGENDONG —
+   *  anak di punggung (kepala mengintip di atas bahu + kaki menjuntai di sisi
+   *  pinggul + lengan pembawa menekuk ke belakang memegang kaki anak).
+   *  Digambar sebagai overlay setelah pembawa (lihat akhir bodyFront). */
+  carry?: boolean;
   /** D8: reach = both arms forward-down (bend over a survivor / push a boat / touch new ground) */
   reach?: boolean;
   /** D8: cup = right hand cupped at the ear (listening); left arm hangs */
@@ -507,16 +512,31 @@ const footStroke = (p: Pen, a: P2, b: P2, w: number, col: string) => {
   p.stroke([a, b], w, col);
 };
 
+/** kCurve — kurva K universal untuk SEMUA gestur (restudy P2, checklist
+ *  butir 4; generalisasi hammerK() cast.ts:374): wind-up 4f (K → −0,15,
+ *  counter-pose) → snap 5f (K → 1,1, overshoot) → settle 3f (K → 1,0).
+ *  Total 12f. Dipakai: kCurve(f, f0) sebagai pengganti snap()/prog() mentah
+ *  untuk reach/point/lift/wave — SEMUA gestur punya antisipasi + lanjutan.
+ *  JANGAN bangun deformasi mesh squash/stretch (tidak ada di referensi). */
+export const kCurve = (f: number, f0: number) => {
+  const d = f - f0;
+  if (d <= 0) return 0;
+  if (d < 4) return -0.15 * (d / 4); // wind-up: counter-pose
+  if (d < 9) return -0.15 + 1.25 * Math.pow((d - 4) / 5, 0.6); // snap ke overshoot 1,1
+  if (d < 12) return 1.1 - 0.1 * ((d - 9) / 3); // settle ke 1,0
+  return 1;
+};
+
 export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   const { phase = 0, expr = "neutral", mode = "march", look = 0, blink = false, lift = 60, prop = null, tilt = 0, headTilt = 0, wave,
     reach = false, cup = false, point = false, drink = false, touch = false, shield = false, cover = false, torn = false,
-    pointK, shieldK, coverK, tornK, reachK, liftK, waveK, sweepK = 0, mouth,
+    pointK, shieldK, coverK, tornK, reachK, liftK, waveK, sweepK = 0, mouth, carry = false,
     light = DEF_LIGHT, facing = 0, seed = 1 } = opts;
   const Bd = BUILD[o.build ?? "adult"], skin = o.skin ?? SKIN, two = Math.PI * 2, lid = lidOf(blink);
   const H = headBlob(seed, Bd.a, facing), W = 2 * H.a, HH = 2 * H.b, u = W / 100;
   const tall = (1 + Bd.torso + Bd.legs) * HH, sole = 975;
-  // body bob 5 % (march) / 3 % (stroll) of the height, lowest at contact (phase 0 and 0.5)
-  const bob = mode === "march" ? 0.025 * tall * Math.cos(2 * two * phase) : mode === "stroll" ? 0.015 * tall * Math.cos(2 * two * phase) : 0;
+  // body bob 5 % (march) / 3 % (stroll) / 8 % (run) of the height, lowest at contact (phase 0 and 0.5)
+  const bob = mode === "march" ? 0.025 * tall * Math.cos(2 * two * phase) : mode === "stroll" ? 0.015 * tall * Math.cos(2 * two * phase) : mode === "run" ? 0.04 * tall * Math.cos(2 * two * phase) : 0;
   const torsoBot = mode === "sit" ? sole - 0.2 * HH : sole - Bd.legs * HH + bob;
   const chin = torsoBot - Bd.torso * HH, hc = chin - H.b, crown = hc - H.b, hipY = torsoBot - 0.12 * HH;
   const thick = thickAngle(light), ow = 5 * u;
@@ -546,7 +566,7 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       footStroke(p, [fx - side * 3 * u, fy], [fx + side * 12 * u, fy + u], footW, footCol);
     }
   } else {
-    const L = mode === "march" ? lift * 1.25 : mode === "stroll" ? lift * 0.55 : 0;
+    const L = mode === "march" ? lift * 1.25 : mode === "stroll" ? lift * 0.55 : mode === "run" ? lift * 1.6 : 0; // run: kaki terangkat lebih tinggi
     for (const [side, ph] of [[-1, 0], [1, 0.5]] as const) {
       const up = Math.max(0, Math.sin(two * (phase + ph))) * L;
       const hx = 300 + side * 15 * u, fx = 300 + side * 22 * u, fy = sole - 4 * u - up;
@@ -556,7 +576,10 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     }
   }
   // ---- upper body: rotates about the hips (tilt + a small weight-shift sway on every step) ----
-  const sway = mode === "march" ? 1.6 * Math.sin(two * phase) : mode === "stroll" ? 1.0 * Math.sin(two * phase) : 0;
+  // run: sway 2,2° (memompa) — condong ke depan 10-12° adalah properti
+  // TAMPAK SAMPING (bodySide run: lean 12° sustained); di tampak depan
+  // condong dibaca lewat bob 8% + angkat kaki 1,6x + ayun lengan 1,8x.
+  const sway = mode === "march" ? 1.6 * Math.sin(two * phase) : mode === "stroll" ? 1.0 * Math.sin(two * phase) : mode === "run" ? 2.2 * Math.sin(two * phase) : 0;
   const A = tilt + sway;
   p.rot = A ? [rad(A), 300, hipY] : null;
   const dress = !!o.dress && mode !== "sit" && mode !== "fall";
@@ -569,7 +592,7 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     const hx = ex + side * 3 * u - side * 6 * u * Math.max(0, fwd) + side * 4 * u * Math.max(0, -fwd);
     return [S, [ex, S[1] + 0.48 * HH], [hx, chin + 1.04 * HH - Math.abs(fwd) * 9 * u]];
   };
-  const sw = mode === "march" || mode === "stroll" ? Math.sin(two * phase) : 0;
+  const sw = mode === "march" || mode === "stroll" ? Math.sin(two * phase) : mode === "run" ? 1.8 * Math.sin(two * phase) : 0; // run: lengan memompa (ayun 1,8x)
   // rifle at the order: butt by the right hip, held by the hanging right hand, muzzle past the crown
   const R0: P2 = [300 + 47 * u, torsoBot + 0.12 * HH], R1: P2 = [300 + 64 * u, crown - 0.32 * HH];
   const rifle = !!o.rifle && (mode === "march" || mode === "stand" || mode === "stroll");
@@ -654,7 +677,11 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     arms.push({ pts: [SL, lerp2(hgL[1], [tcx - 1.35 * T.a, SL[1] + 0.25 * HH], k), lerp2(hgL[2], [tcx - 1.7 * T.a, SL[1] + 0.55 * HH], k)], front: true });
     arms.push({ pts: [SR, lerp2(hgR[1], [tcx + 1.35 * T.a, SR[1] - 0.25 * HH], k), lerp2(hgR[2], [tcx + 1.7 * T.a, SR[1] - 0.6 * HH], k)], front: true });
   } else {
-    arms.push({ pts: prop === "shako" ? hang(-1, 0) : hang(-1, -sw), front: false });
+    // P8 carry (H5 Bandung): lengan KIRI menekuk ke belakang memegang kaki
+    // anak yang digendong (tangan di pinggul kiri, bukan menggantung).
+    arms.push(carry
+      ? { pts: [sh(-1), [tcx - 1.1 * T.a, sh(-1)[1] + 0.3 * HH], [tcx - 1.0 * T.a, torsoBot + 0.1 * HH]], front: false }
+      : { pts: prop === "shako" ? hang(-1, 0) : hang(-1, -sw), front: false });
     if (rifle) {
       const G = lerp2(R0, R1, 0.1);
       arms.push({ pts: [sh(1), [tcx + 1.12 * T.a + 5 * u, sh(1)[1] + 0.45 * HH], G], front: false });
@@ -947,11 +974,28 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     p.band([[shieldHand[0] - 4 * u, shieldHand[1] - 4 * u], [shieldHand[0] + 4 * u, shieldHand[1] - 8 * u]], skin, 2.5 * u, 1 * u, "round");
     p.band([[shieldHand[0] + 6 * u, shieldHand[1] - 3 * u], [shieldHand[0] + 14 * u, shieldHand[1] - 6 * u]], skin, 2.5 * u, 1 * u, "round");
   }
+  if (carry) {
+    // P8 menggendong (H5 Bandung, checklist butir 10): anak skala 0,6 di
+    // punggung pembawa — kepala mengintip di atas bahu KIRI (blob 0,55x,
+    // skin + topi KID merah), kaki menjuntai di pinggul kiri (stroke biru
+    // KID), lengan anak memeluk dada pembawa. Digambar SETELAH kepala
+    // pembawa (seperti pola cup/shield di atas) supaya terbaca di depan.
+    const kx = tcx - 0.55 * T.a, ky = crown - 0.55 * HH;
+    p.poly(rrect(kx - 0.28 * W, ky - 0.28 * HH, 0.56 * W, 0.56 * HH, 6 * u), SKIN, 2 * u);
+    // warna anak = palet KID (cap #e2453c, pants #3b5b9a — literal karena
+    // Outfit.cap opsional di tipe; nilai disalin dari KID di atas).
+    p.poly(rrect(kx - 0.28 * W, ky - 0.28 * HH, 0.56 * W, 0.22 * HH, 6 * u), "#e2453c", 2 * u);
+    p.dot(kx - 0.1 * W, ky + 0.02 * HH, 2.2 * u, INK);
+    p.dot(kx + 0.1 * W, ky + 0.02 * HH, 2.2 * u, INK);
+    p.stroke([[tcx - 0.9 * T.a, torsoBot + 0.05 * HH], [tcx - 1.05 * T.a, torsoBot + 0.45 * HH]], 4.5 * u, "#3b5b9a");
+    p.stroke([[tcx - 0.75 * T.a, torsoBot + 0.05 * HH], [tcx - 0.85 * T.a, torsoBot + 0.45 * HH]], 4.5 * u, "#3b5b9a");
+    p.stroke([[kx + 0.2 * W, ky + 0.35 * HH], [tcx + 0.3 * T.a, chin + 0.35 * HH]], 4 * u, SKIN);
+  }
   p.rot = null;
 };
 
 export type SideOpts = {
-  phase?: number; expr?: Expr; mode?: "march" | "stand" | "swing" | "push" | "row"; blink?: boolean | number; stomp?: number; pose?: number;
+  phase?: number; expr?: Expr; mode?: "march" | "stand" | "swing" | "push" | "row" | "run"; blink?: boolean | number; stomp?: number; pose?: number;
   /** step length as a multiple of 0.8 m (370 units): matches 1.6 m/s at 2 steps/s; scale by the view's foreshortening */
   stride?: number; light?: number; seed?: number;
   /** push mode: where the hands land at pose 1, in final canvas units (e.g. the swing kid's back) */
@@ -995,6 +1039,26 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
     for (const [L, near] of [[fL, false], [nL, true]] as const)
       legs.push({ ank: [300 + L.x, ankY - L.h], pitch: L.stance ? 0 : rad(35 * Math.sin(Math.PI * L.s) * (1 - 1.6 * L.s)), near });
     lean = 4 + 3 * Math.cos(2 * two * phase); // 7 deg at contact, 1 deg at passing
+    nearFwd = nL.x / (S / 2);
+  } else if (mode === "run") {
+    // PORTED p5-pompeii-v3 H1 (checklist butir 10, run): frekuensi 2x march
+    // (phase di cast: t*2,2 vs t*1,1), flight 65% siklus (kedua kaki lepas
+    // tanah — pinggul NAIK saat flight, lawan jalan yang pinggul TURUN saat
+    // passing), lean maju 12° SUSTAINED, liftH >= 40.
+    const S = 480 * stride, liftH = Math.max(40, 60 + 70 * (stomp - 1));
+    const st = (ph: number) => {
+      const c = (((phase + ph) % 1) + 1) % 1;
+      if (c < 0.35) { const s = c / 0.35; return { x: S / 2 - S * s, h: 0, stance: true, s }; }
+      const s = (c - 0.35) / 0.65; // flight: kaki terangkat, pinggul naik
+      return { x: -S / 2 + S * s - (S / Math.PI) * Math.sin(2 * Math.PI * s), h: liftH * Math.sin(Math.PI * s), stance: false, s };
+    };
+    const nL = st(0), fL = st(0.5), stance = nL.stance ? nL : fL;
+    const flightS = nL.stance ? 0 : nL.s, flightLift = Math.sin(Math.PI * flightS) * 0.06 * legLen;
+    const Leff = legLen * (1 - 0.035 * Math.sin(Math.PI * stance.s));
+    hipY = ankY - Math.sqrt(Math.max(1, Leff * Leff - stance.x * stance.x)) + flightLift;
+    for (const [L, near] of [[fL, false], [nL, true]] as const)
+      legs.push({ ank: [300 + L.x, ankY - L.h], pitch: L.stance ? 0 : rad(50 * Math.sin(Math.PI * L.s) * (1 - 1.6 * L.s)), near });
+    lean = 12; // lean maju 12° SUSTAINED (bukan osilasi)
     nearFwd = nL.x / (S / 2);
   } else if (mode === "push") {
     hipY = ankY - 0.87 * legLen;
@@ -1041,6 +1105,12 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
     const e: P2 = [S[0] + Math.sin(ang) * aLen * 0.5, S[1] + Math.cos(ang) * aLen * 0.5], a2 = ang + rad(16) * Math.sign(ang || 1);
     return [S, e, [e[0] + Math.sin(a2) * aLen * 0.5, e[1] + Math.cos(a2) * aLen * 0.5]];
   };
+  // PORTED p5-pompeii-v3 H1 (run): lengan MEMOMPA — siku ditekuk ~45° (bukan 16° jalan),
+  // ayunan lebih besar, tangan naik ke depan dada / ke belakang pinggul.
+  const pumpArm = (ang: number): [P2, P2, P2] => {
+    const e: P2 = [S[0] + Math.sin(ang) * aLen * 0.45, S[1] + Math.cos(ang) * aLen * 0.45], a2 = ang + rad(45) * Math.sign(ang || 1);
+    return [S, e, [e[0] + Math.sin(a2) * aLen * 0.55, e[1] + Math.cos(a2) * aLen * 0.55]];
+  };
   const rifle = !!o.rifle && (mode === "march" || mode === "stand");
   const B0: P2 = [tcx + 0.72 * T.a, chin + 0.58 * HH], B1: P2 = [tcx - 0.95 * T.a - 22 * u, crown - 0.4 * HH];
   let near: [P2, P2, P2], far: [P2, P2, P2] | null;
@@ -1061,7 +1131,8 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
     const g: P2 = [S[0] + 0.55 * aLen, S[1] + 0.42 * HH];
     near = [S, [(S[0] + g[0]) / 2, (S[1] + g[1]) / 2 + 0.04 * HH], g];
     far = [S, [(S[0] + g[0]) / 2 - 5 * u, (S[1] + g[1]) / 2 - 0.03 * HH], [g[0] - 7 * u, g[1] - 0.06 * HH]];
-  } else if (rifle) { near = [S, [S[0] - 4 * u, S[1] + 0.42 * HH], B0]; far = mode === "march" ? swingArm(rad(30) * nearFwd) : swingArm(0); }
+  } else if (mode === "run") { near = pumpArm(rad(-45) * nearFwd); far = pumpArm(rad(45) * nearFwd); } // PORTED p5-pompeii-v3 H1: lengan memompa ±45°
+  else if (rifle) { near = [S, [S[0] - 4 * u, S[1] + 0.42 * HH], B0]; far = mode === "march" ? swingArm(rad(30) * nearFwd) : swingArm(0); }
   else { near = swingArm(rad(-30) * nearFwd); far = mode === "march" ? swingArm(rad(30) * nearFwd) : null; }
   if (far) { p.stroke(curve(far[0], far[1], far[2]), 5.2 * u, farArm); p.dot(far[2][0], far[2][1], 5.5 * u); }
   p.gradFill(tp, o.jacket, mul(o.jacket, SH_CLOTH), light);
@@ -1281,4 +1352,125 @@ export const fxBlob = (p: Pen, col: string) => {
   const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
   for (const [r, k] of [[0, 0], [0.5, 0.04], [0.64, 0.18], [0.76, 0.42], [0.87, 0.72], [0.95, 0.92], [1, 1]] as const) gr.addColorStop(r, mix(col, WHITE, k));
   g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+};
+
+// ---------------------------------------------------------------------------
+// P8 restudy P3 (checklist butir 5): pustaka efek visual ber-INTENSITAS.
+// fx(kind, t, intensity): dispatcher tunggal — intensity 1 = kecil (2-3
+// elemen), 2 = sedang (5-8), 3 = besar (12+ isi frame). Intensitas =
+// ukuran + jumlah + opacity. ATURAN: tiap efek WAJIB punya sumber (posisi
+// objek di dunia 3D, billboard ditempel di titik kontak) + mengikuti objek
+// 3-5 frame pertama (efek DIGAMBAR menempel sumber — Jagung t=33/48).
+// fxDebris = poligon TAK BERATURAN (bukan lingkaran — pelajaran Pisa v1:
+// fxPuff dibaca gelembung sabun). Semua fx baru digambar di canvas 2D
+// (p.ell/poly/stroke/dot/line/band + p.g) seperti fx lama di atas.
+// ---------------------------------------------------------------------------
+export type FxKind = "debris" | "flash" | "shock" | "rain" | "lines" | "sweat" | "sparkle";
+export type FxIntensity = 1 | 2 | 3;
+
+/** serpihan ledakan / runtuhan — poligon tak beraturan + rotasi + gravitasi (canvas 512).
+ *  t 0..1 = umur ledakan; jumlah = 3/7/13 per intensitas. */
+export const fxDebris = (p: Pen, t: number, intensity: FxIntensity = 2) => {
+  const n = intensity === 1 ? 3 : intensity === 2 ? 7 : 13;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + 0.7 * i, r = 60 + 170 * t + 18 * i;
+    const cx = 256 + Math.cos(a) * r, cy = 256 + Math.sin(a) * r * 0.7 + 120 * t * t;
+    const s = (10 - 3 * intensity * 0.4) + 4 * ((i * 37) % 5);
+    const rot = a + t * 3;
+    const pts: P2[] = [];
+    for (let k = 0; k < 5; k++) { const aa = rot + (k / 5) * Math.PI * 2; pts.push([cx + Math.cos(aa) * s * (0.7 + 0.3 * ((k * 13) % 3)), cy + Math.sin(aa) * s * (0.7 + 0.3 * ((k * 7) % 3))]); }
+    p.poly(pts, i % 3 === 0 ? "#2a2018" : i % 3 === 1 ? "#4a3423" : "#6a4a2a", 2);
+  }
+};
+
+/** kilatan / bola api — inti putih-kuning + halo oranye + spike rays (canvas 512).
+ *  t 0..1 = umur kilat (membesar lalu memudar); spike = 6/9/12 per intensitas. */
+export const fxFlash = (p: Pen, t: number, intensity: FxIntensity = 2) => {
+  const R = 40 + 160 * (1 - t * 0.6), spikes = intensity === 1 ? 6 : intensity === 2 ? 9 : 12;
+  const g = p.g;
+  const gr = g.createRadialGradient(256, 256, 0, 256, 256, R * 1.6);
+  gr.addColorStop(0, "rgba(255,250,220,0.95)"); gr.addColorStop(0.4, "rgba(255,180,80,0.75)"); gr.addColorStop(1, "rgba(255,120,30,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
+  p.ell(256, 256, R * 0.55, R * 0.55, "#fff8d0", 3);
+  for (let i = 0; i < spikes; i++) {
+    const a = (i / spikes) * Math.PI * 2 + t;
+    p.line([[256 + Math.cos(a) * R * 0.6, 256 + Math.sin(a) * R * 0.6], [256 + Math.cos(a) * R * 1.5, 256 + Math.sin(a) * R * 1.5]], "#ffd76a", 5);
+  }
+};
+
+/** gelombang kejut — cincin mengembang (canvas 600). S8 Bandung TIDAK pakai
+ *  fxShock toon (cincin kejut 3D di world.ts sudah menjalankan peran itu);
+ *  fxShock tersedia untuk video lain / ledakan 2D. */
+export const fxShock = (p: Pen, t: number, intensity: FxIntensity = 2) => {
+  const r = 30 + 240 * t, w = intensity === 1 ? 6 : intensity === 2 ? 10 : 16;
+  p.ell(300, 300, r, r * 0.55, "#ffffff", w);
+  p.ell(300, 300, r * 0.7, r * 0.4, "#ffd9a0", w * 0.6);
+};
+
+/** hujan / gerimis — garis miring (canvas 400). Jumlah = 8/18/32 per intensitas. */
+export const fxRain = (p: Pen, t: number, intensity: FxIntensity = 2) => {
+  const n = intensity === 1 ? 8 : intensity === 2 ? 18 : 32;
+  for (let i = 0; i < n; i++) {
+    const x = ((i * 97 + t * 400) % 400), y = ((i * 53 + t * 300) % 400);
+    p.line([[x, y], [x - 8, y + 26]], "#b8c8e0", 2);
+  }
+};
+
+/** garis bergelombang — desis/bau/uap menempel sumber (canvas 400).
+ *  sub: "hiss" (desis, Jagung t=33) | "smell" (bau, t=48) | "steam" (uap/asap).
+ *  Jumlah garis = 2/4/6 per intensitas; gelombang naik + melebar dengan t. */
+export const fxLines = (p: Pen, t: number, intensity: FxIntensity = 2, sub: "hiss" | "smell" | "steam" = "hiss") => {
+  const n = intensity === 1 ? 2 : intensity === 2 ? 4 : 6;
+  const col = sub === "smell" ? "#9ab86a" : sub === "steam" ? "#cfc8b8" : "#e8f0f8";
+  for (let i = 0; i < n; i++) {
+    const x0 = 80 + i * (240 / n), pts: P2[] = [];
+    for (let k = 0; k <= 8; k++) pts.push([x0 + 14 * Math.sin(k * 1.2 + i * 1.7 + t * 4), 340 - k * 36 - t * 40]);
+    p.line(pts, col, 4);
+  }
+};
+
+/** keringat — 2-3 tetes dekat kepala (canvas 200). Pola Jagung t=14,6:
+ *  tetes muncul saat tokoh tegang/panik, jatuh dengan t. */
+export const fxSweat = (p: Pen, t: number, intensity: FxIntensity = 1) => {
+  const n = intensity === 1 ? 2 : 3;
+  for (let i = 0; i < n; i++) {
+    const x = 70 + i * 40, y = 40 + t * 90 + i * 12;
+    p.ell(x, y, 7, 10, "#bcd8f0", 2);
+    p.dot(x - 2, y - 3, 2.5, "#ffffff");
+  }
+};
+
+/** kilau pagi / bintang 4-sisi (canvas 300). Jumlah = 3/6/10 per intensitas. */
+export const fxSparkle = (p: Pen, t: number, intensity: FxIntensity = 1) => {
+  const n = intensity === 1 ? 3 : intensity === 2 ? 6 : 10;
+  for (let i = 0; i < n; i++) {
+    const x = 40 + ((i * 67) % 220), y = 40 + ((i * 41) % 220);
+    const s = 8 + 6 * Math.sin(t * 6 + i * 2);
+    p.line([[x - s, y], [x + s, y]], "#fff2b0", 3);
+    p.line([[x, y - s], [x, y + s]], "#fff2b0", 3);
+    p.dot(x, y, 3, "#ffffff");
+  }
+};
+
+/** smear — HANYA benturan/terbang, 3-5f (pola Cheese t=26,5-27,5: tubuh jadi
+ *  streak diagonal ~5f). JANGAN dipakai gerak normal. 3 streak memanjang
+ *  sepanjang arah gerak (dir radian), panjang len px, opacity 0,3. */
+export const fxSmear = (p: Pen, t: number, dir: number, len: number) => {
+  const dx = Math.cos(dir) * len, dy = Math.sin(dir) * len;
+  for (let i = -1; i <= 1; i++) {
+    const ox = -Math.sin(dir) * i * 14, oy = Math.cos(dir) * i * 14;
+    p.line([[200 + ox, 100 + oy], [200 + dx + ox, 100 + dy + oy]], "#2a2a2a", 7);
+  }
+};
+
+/** dispatcher tunggal: fx(p, kind, t, intensity, sub?). t = umur efek 0..1
+ *  (billboard di cast.ts menghitung u dari frame). sub hanya untuk "lines". */
+export const fx = (p: Pen, kind: FxKind, t: number, intensity: FxIntensity = 2, sub?: "hiss" | "smell" | "steam") => {
+  if (kind === "debris") fxDebris(p, t, intensity);
+  else if (kind === "flash") fxFlash(p, t, intensity);
+  else if (kind === "shock") fxShock(p, t, intensity);
+  else if (kind === "rain") fxRain(p, t, intensity);
+  else if (kind === "lines") fxLines(p, t, intensity, sub ?? "hiss");
+  else if (kind === "sweat") fxSweat(p, t, intensity);
+  else fxSparkle(p, t, intensity);
 };

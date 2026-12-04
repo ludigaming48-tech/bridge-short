@@ -85,7 +85,7 @@ export class BandungWorld {
   private fog = new THREE.Fog("#bccbec", 25, 420);
   private sunDisc: THREE.Sprite; private sunHalo: THREE.Sprite;
   private sunCache = new Map<number, THREE.Vector3>();
-  private cloudMaps: Record<"day" | "golden", THREE.Texture[]>;
+  private cloudMaps: Record<"day" | "golden" | "dusk" | "indoor" | "night" | "storm", THREE.Texture[]>;
   private clouds: THREE.Mesh[] = [];
   private houses46 = new THREE.Group();
   private modern = new THREE.Group();
@@ -148,7 +148,7 @@ export class BandungWorld {
     this.sun.shadow.mapSize.set(4096, 4096);
     this.fill = new THREE.DirectionalLight("#9fb8ff", 0.35);
     R.add(this.hemi, this.sun, this.sun.target, this.fill, this.fill.target);
-    this.cloudMaps = { day: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.day.cloud)), golden: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.golden.cloud)) };
+    this.cloudMaps = { day: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.day.cloud)), golden: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.golden.cloud)), dusk: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.dusk.cloud)), indoor: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.indoor.cloud)), night: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.night.cloud)), storm: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.storm.cloud)) };
     for (let i = 0; i < 9; i++) {
       const a = (i / 9) * Math.PI * 2 + 0.3, d = 620 + (i % 3) * 60;
       const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: this.cloudMaps.day[i % 4], color: new THREE.Color(1.1, 1.1, 1.1), transparent: true, depthWrite: false, fog: false }));
@@ -671,10 +671,9 @@ export class BandungWorld {
     else if (id === 8) { this.fireLight.position.set(-18, 4, 35); this.fireLight.intensity = 90 * Math.max(fire, blast) * flick; }
     else this.fireLight.intensity = 0;
     // torch light (S1/S6): pantulan api obor di wajah Darma + dinding toko.
-    // Posisi mengikuti tangan obor (S1: lift f0-5; S6: strike f1048-1053,
-    // wind-up f1043-1048 — cahaya mengikuti strike, selisih dip 5 frame
-    // diabaikan untuk pencahayaan).
-    const lift = id === 1 ? clamp01(f / 5) : id === 6 ? clamp01((f - 1048) / 5) : 0;
+    // Posisi mengikuti tangan obor — disesuaikan kCurve (S1: penuh f9, S6:
+    // penuh f1052): S1 clamp01((f-4)/5), S6 clamp01((f-1047)/5).
+    const lift = id === 1 ? clamp01((f - 4) / 5) : id === 6 ? clamp01((f - 1047) / 5) : 0;
     if (id === 1 || id === 6) { this.torchLight.position.set(1.0, 1.7 + 1.3 * lift, 5.3); this.torchLight.intensity = 16 * flick; }
     else this.torchLight.intensity = 0;
     if (this.cart) {
