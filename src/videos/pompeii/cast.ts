@@ -252,7 +252,7 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
       // Plinius Tua BERDIRI di geladak kapal yang berlayar (posisi kapal = world.ts:
       // x=1, z=86-(t-26.865)*0.55, geladak y≈0.75) — rambut putih + janggut +
       // jubah biru gelap; menghadap utara (ke Pompeii/bahaya).
-      const shipZ = 86 - (t - 26.865) * 0.55;
+      const shipZ = 62 - (t - 26.865) * 0.55; // P5v3 ronde-3: kapal pindah ke z=62 (was 86) — lambung kini lewat DI ATAS rail teras dari kamera S5a/S5b (yang dinaikkan ke y=3.0), bukan terhalang.
       const shipY = -0.2 + 0.12 * Math.sin(t * 1.1) + 0.95; // geladak kapal (lambung atas)
       put({ i: 22, o: PLINY_ELDER, okey: "elder" }, 1, shipY, shipZ, { mode: "stand", expr: "stern" }, 1.2,
         { dx: 0, dz: -1 });
@@ -265,10 +265,16 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
         put({ i: 21, o: PLINY, okey: "pliny" }, -2, 0, 98, { mode: "stand", expr: "stern", reach: true, reachK: 1, sweepK: sweep, prop: "quill", tilt: 15, headTilt: 12 }, 1.2,
           { dx: 0, dz: -1 });
       } else {
+        // P5v3 ronde-3: reach DIHAPUS dari S6c — toon.ts bodyFront memeriksa
+        // reach DULU (if/else-if), jadi selama reach:true, cabang shield TIDAK
+        // pernah jalan: lengan tetap merentang ke meja, isyarat baru (menengadah
+        // + melindungi mata) tak pernah muncul (GAGAL f1130). Kini hanya shield:
+        // tangan kanan NAIK ke dahi (shieldK 0->1) + kepala mendongak (headTilt
+        // 12 -> -15) + ekspresi "sad" = isyarat baru + ekspresi baru (pola
+        // referensi: kembali ke wajah HARUS bawa yang baru).
         const up = prog(f, 1100, 1140);
-        const rk = 1 * (1 - up) + 0.2 * up;
         const sk = prog(f, 1100, 1140);
-        put({ i: 21, o: PLINY, okey: "pliny" }, -2, 0, 98, { mode: "stand", expr: "sad", reach: true, reachK: rk, shield: true, shieldK: sk, prop: "quill", tilt: 15 - 10 * up, headTilt: 12 - 27 * up }, 1.2); // P5v3 H3: "pained" -> "sad" (muram — pamannya baru tewas)
+        put({ i: 21, o: PLINY, okey: "pliny" }, -2, 0, 98, { mode: "stand", expr: "sad", shield: true, shieldK: sk, prop: "quill", tilt: 15 - 10 * up, headTilt: 12 - 27 * up }, 1.2); // P5v3 H3: "pained" -> "sad" (muram — pamannya baru tewas)
       }
       break;
     }
@@ -305,7 +311,7 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
         // f≈1356/1381/1407/1432, puff 18 f) + neutral->grin saat cetakan mulai
         // kelihatan (f1400).
         const k = 0.5 + 0.5 * Math.sin((f - 1350) * 0.25);
-        put({ i: 31, o: ARCHAEOLOGIST, okey: "arch" }, 5.5, 0, 6, { mode: "stand", expr: f > 1400 ? "stern" : "neutral", prop: ["pick", k], tilt: 15 }, 1.2); // P5v3: "grin" -> "stern" (menggali kota yang terkubur = solemn, P6)
+        put({ i: 31, o: ARCHAEOLOGIST, okey: "arch" }, 4.0, 0, 6.5, { mode: "stand", expr: f > 1400 ? "stern" : "neutral", prop: ["pick", k], tilt: 15 }, 1.2); // P5v3 ronde-3: arkeolog pindah (5.5,6) -> (4.0,6.5) — posisi LAMA tepat di depan papan situs (5.5,5.0), hanya "1" yang terbaca (GAGAL f1400). Kini di barat papan: papan + garis waktu terlihat.
         for (const sf of [1356, 1381, 1407, 1432]) {
           const pt = (f - sf) / 18;
           if (pt >= 0 && pt <= 1)

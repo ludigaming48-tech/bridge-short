@@ -95,6 +95,7 @@ export class PompeiiWorld {
   // P5v2 (A1 "ATAU" — prop berubah keadaan): garis tinta S6, debu cetakan S8b,
   // garis telusur S7, puing S4, roti slab S9b (menyusut saat diangkat).
   private inkLine: THREE.Mesh;
+  private quill3d = new THREE.Group(); // P5v3 ronde-3: quill 3D di atas kertas (S6b insert)
   private castDust: THREE.Mesh;
   private traceLine: THREE.Mesh;
   private debris = new THREE.Group();
@@ -443,8 +444,30 @@ export class PompeiiWorld {
       // update(): scale.x 0.001 -> 1, tumbuh kiri->kanan). Anak sheet (koordinat lokal).
       // Panjang 0.5 m (bukan 0.7): ujung timur garis (x dunia -1.05) tetap IN di CU
       // S6b (fov 30 sempit; garis 0.7 m ujungnya -0.85 = OUT ndc 1.09-1.49, probe v2).
-      this.inkLine = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.015, 0.05), M.dark);
-      this.inkLine.position.set(-0.35, 0.02, 0); sheet.add(this.inkLine);
+      // P5v3 ronde-3: tinta DITEBALKAN + DIANGKAT (was 0.015 tebal, 0.05 lebar,
+      // y=0.02 — hanya 2.5 mm di atas kertas, z-fighting/tak terbaca di S6b,
+      // GAGAL f1030/f1065). Kini 0.03 tebal, 0.08 lebar, y=0.035 (jelas di atas
+      // kertas, terbaca sebagai goresan).
+      this.inkLine = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.03, 0.08), M.dark);
+      this.inkLine.position.set(-0.35, 0.035, 0); sheet.add(this.inkLine);
+      // P5v3 ronde-3: QUILL 3D di atas kertas (S6b insert) — quill 2D di sprite
+      // karakter TIDAK terbaca dari kamera top-down (tangan di bawah tepi meja,
+      // terhalang meja; GAGAL f1030/f1065). Quill 3D ini bergerak mengikuti ujung
+      // garis tinta + sapuan (sweep) selama menulis (f1000-1100) — bukti visual
+      // "tangan MEMEGANG quill" + tinta TUMBUH. Anak terrace (koordinat dunia).
+      {
+        const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.02, 0.025), M.sail);
+        shaft.position.set(0.1, 0.05, 0); this.quill3d.add(shaft);
+        const vane = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.14), M.sailShip);
+        vane.position.set(0.12, 0.12, 0); vane.rotation.x = -0.5; vane.rotation.z = 0.4;
+        this.quill3d.add(vane);
+        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.08, 6), M.dark);
+        tip.rotation.z = Math.PI / 2; tip.position.set(-0.12, 0.01, 0); this.quill3d.add(tip);
+        this.quill3d.position.set(-1.54, 2.06, 97.0);
+        this.quill3d.rotation.set(0, 0.6, 0.25);
+        this.quill3d.visible = false;
+        this.terrace.add(this.quill3d);
+      }
       // P5v3 §6.4: GULUNGAN KEDUA di meja (S6b insert: DUA gulungan terlihat —
       // satu sedang ditulis, satu menunggu). Di (-2.8,2.05,97), sejajar gulungan 1.
       const scroll2 = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.1, 10), M.sail);
@@ -460,10 +483,13 @@ export class PompeiiWorld {
     R.add(this.terrace);
     // ---- rescue ship (shots 5-6): hull + mast + sail on the bay ----
     // P5v3 §6.3: v2 di (2,80) — di ATAS tanah kota (laut tertutup, firsthand
-    // t=28/30: TIDAK ADA laut/kapal). Kini di (1,86), di atas laut yang terlihat
-    // (tanah kota dipendekkan ke z<=55); berlayar ke utara z=86-(t-26.865)*0.55.
-    // Layar TAN (M.sailShip #e0b96a) — putih tidak terbaca di atas kuil/asap.
-    // Wake (jejak buih) di belakang kapal = bukti visual ia BERLAYAR (bergerak).
+    // t=28/30: TIDAK ADA laut/kapal). Kini di (1,62), di atas laut yang terlihat
+    // (tanah kota dipendekkan ke z<=55); berlayar ke utara z=62-(t-26.865)*0.55.
+    // P5v3 ronde-3: kapal pindah (1,86) -> (1,62) — di z=86 lambung terhalang
+    // rail teras (y=2.1) dari kamera S5 (garis pandang ke lambung lewat DI
+    // BAWAH rail); di z=62 lambung lewat DI ATAS rail (kamera S5a/S5b kini
+    // y=3.0). Layar TAN (M.sailShip #e0b96a) — putih tidak terbaca di atas
+    // kuil/asap. Wake (jejak buih) di belakang kapal = bukti ia BERLAYAR.
     {
       const hull = new THREE.Mesh(new THREE.BoxGeometry(5, 1.1, 1.8), M.wood);
       hull.position.y = 0.4; hull.castShadow = true; this.ship.add(hull);
@@ -473,6 +499,12 @@ export class PompeiiWorld {
       mast.position.y = 3.4; this.ship.add(mast);
       const sail = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.6), M.sailShip);
       sail.position.set(0, 3.6, 0.3); sail.material.side = THREE.DoubleSide; this.ship.add(sail);
+      // P5v3 ronde-3: pennant merah di puncak tiang — penanda kapal (layar
+      // tan polos dari jauh terbaca sebagai dinding/bangunan; pennant + tiang
+      // + lambung + wake = kapal). Segitiga kecil (cone 3 sisi, horizontal).
+      const pennant = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.7, 3), M.plasterRed);
+      pennant.rotation.z = Math.PI / 2; pennant.rotation.y = Math.PI / 2;
+      pennant.position.set(0.45, 6.0, 0); this.ship.add(pennant);
       // wake: 2 bidang putih translusen di belakang kapal (lokal +z = buritan,
       // kapal berlayar ke utara/-z) — melebar + memudar ke belakang.
       const wakeMat = new THREE.MeshBasicMaterial({ color: "#e8f0f0", transparent: true, opacity: 0.45, depthWrite: false });
@@ -481,7 +513,7 @@ export class PompeiiWorld {
       const wakeMat2 = wakeMat.clone(); wakeMat2.opacity = 0.28;
       const wake2 = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 5), wakeMat2);
       wake2.rotation.x = -Math.PI / 2; wake2.position.set(0, -0.05, 8.5); this.ship.add(wake2);
-      this.ship.position.set(1, -0.2, 86);
+      this.ship.position.set(1, -0.2, 62);
       this.ship.rotation.y = -0.5;
     }
     R.add(this.ship);
@@ -875,7 +907,7 @@ export class PompeiiWorld {
       // timur (+x, v2). Arah ini yang benar (menyelamatkan orang) + kapal jadi
       // target lambaian Pliny di S6c (di utara teras, searah pandang kamera S6c).
       // P5v3 §6.3: z awal 86 (bukan 80 — di atas laut yang terlihat).
-      this.ship.position.z = 86 - (t - 26.865) * 0.55; // sailing toward the danger (S5 start Tigor)
+      this.ship.position.z = 62 - (t - 26.865) * 0.55; // sailing toward the danger (S5 start Tigor) — P5v3 ronde-3: z=62 (was 86), lambung lewat di atas rail
     }
     // shot-gated props: oven (shot 1 + shot 4 dilemma bg — oven = "pilihan" kiri),
     // strata cutaway (shot 7), bread slab (shot 9)
@@ -896,6 +928,12 @@ export class PompeiiWorld {
     this.inkLine.scale.x = Math.max(0.001, ik);
     this.inkLine.position.x = -0.35 + 0.25 * ik;
     this.inkLine.visible = id === 6 && ik > 0.001;
+    // (a2) quill 3D mengikuti ujung garis tinta + sapuan selama menulis (S6,
+    // f1000-1100). Ujung tinta (dunia): x -1.54 -> -1.05 saat ik 0->1; sapuan
+    // menggeser ±0.06 m. Terlihat hanya saat menulis (S6a akhir + S6b insert).
+    this.quill3d.visible = id === 6 && f >= 1000 && f < 1100;
+    this.quill3d.position.x = -1.54 + 0.49 * ik + 0.06 * Math.sin((f - 1000) * 0.35);
+    this.quill3d.position.z = 97.0 + 0.07 * ik;
     // (b) debu cetakan MEMUDAR saat disikat (S8b, f1451-1556): opacity 0.75 -> 0.
     const dk = id === 8 ? smooth((f - 1451) / 105) : 0;
     (this.castDust.material as THREE.MeshBasicMaterial).opacity = 0.75 * (1 - dk);

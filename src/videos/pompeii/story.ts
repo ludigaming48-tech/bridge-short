@@ -70,9 +70,11 @@ export const ashDarkAt = (t: number) =>
 // buriedAt: the smooth ash mounds that hide the town (shots 7-8 only).
 export const buriedAt = (t: number) =>
   lin([[0, 0], [38.885, 0], [40.5, 1], [51.866, 1], [53.0, 0], [67.5, 0]], t);
-// digAt: the excavation pit is open (shot 8 only).
+// digAt: the excavation pit is open (shots 8-9 — MUST stay open through S9:
+// Fiorelli pours plaster INTO the pit + lifts the cast OUT of it. v3 ronde-1
+// BUG: pit closed at 53.0 (early S9) so S9 rendered an empty plaza — GAGAL.
 export const digAt = (t: number) =>
-  lin([[0, 0], [44.992, 0], [46.5, 1], [51.866, 1], [53.0, 0], [67.5, 0]], t);
+  lin([[0, 0], [44.992, 0], [46.5, 1], [59.742, 1], [61.0, 0], [67.5, 0]], t);
 // ashFallAt: pumice + ash raining from the sky (shots 2-4, heaviest in shot 3).
 export const ashFallAt = (t: number) =>
   lin([[0, 0], [5.567, 0], [7.5, 0.5], [13.842, 1], [20.709, 1], [26.865, 0.6], [31.972, 0], [67.5, 0]], t);
@@ -156,7 +158,7 @@ const S2b = (f: number) => dolly([-2, 3, 24], [-10, 30, -120], pushK(f, 316, 0.0
 // P5v2 (A3+A4): kamera LEBIH DEKAT (S3a z 16 -> 14, S3b z 16 -> 14; Titus 28-34% ->
 // ~35-40%) + look MENENGADAH mengikuti tangan yang naik ke atas kepala.
 const S3a = (f: number) => dolly([2, 4, 14], [2, 1.8 + 0.5 * smooth((f - 415) / 65), 8], pushK(f, 415, 0.002), { fov: 46, roll: shakeK(f, 490, 508, 0.02, 1.2) }); // P5v3: getar saat balok ke-1 jatuh (roof_thud f495)
-const S3b = (f: number) => dolly([5, 2.5, 14], [0.5, 1.5 + 0.5 * smooth((f - 520) / 65), 8], pushK(f, 520, 0.002), { fov: 46, roll: shakeK(f, 550, 568, 0.025, 1.2) + shakeK(f, 595, 613, 0.025, 1.2) }); // P5v3 rev: look x 1 -> 0.5 (kanopi (1,10) tetap IN saat panel jatuh f600 — NDC probe v3: panel drift OUT ke -1.06 saat dolly mendekat). P5v3: getar saat balok ke-2 (f555) + ke-3 (f600) jatuh
+const S3b = (f: number) => dolly([-2, 3.0, 16], [1.5, 1.5 + 0.5 * smooth((f - 520) / 65), 9], pushK(f, 520, 0.002), { fov: 48, roll: shakeK(f, 550, 568, 0.025, 1.2) + shakeK(f, 595, 613, 0.025, 1.2) }); // P5v3 ronde-3: kamera LAMA (5,2.5,14) BERADA DI DALAM/BAWAH kanopi (1,10) — panel atap memenuhi frame, Titus terhalang (GAGAL f600). Kamera BARU dari barat + mundur + lebih tinggi: kanopi + Titus + dodger terlihat, kamera di luar struktur. Getar saat balok ke-2 (f555) + ke-3 (f600) jatuh
 // shot 4 (awan panas): dilemma — Titus TORN close-up dari sisi LAIN (front, kamera
 // selatan; oven di bg kiri, jalan keluar di kanan), lalu TRACKING low dia lari,
 // lalu RESCUE close (membungkuk menolong wanita jatuh).
@@ -167,7 +169,7 @@ const S4a = (f: number) => dolly([-4, 2.0, 20], [-7, 1.5, 12], pushK(f, 621, 0.0
 // BUKAN street wide statis (twin S3b).
 const S4b = (f: number) => {
   const z = 8 + (f / FPS - 22.767) * 1.8;
-  return { pos: [-5, 1.2, z + 2] as V3, look: [0, 1.2, z] as V3, fov: 46, roll: shakeK(f, 683, 745, 0.015, 1.1) }; // P5v3: getar tanah selama lari (surge menyusul)
+  return { pos: [-6, 2.2, z + 2] as V3, look: [0, 1.2, z] as V3, fov: 46, roll: shakeK(f, 683, 745, 0.015, 1.1) }; // P5v3 ronde-3: kamera LAMA y=1.2 (setinggi tanah) = atap rumah oranye di kanan memotong Titus (LOLOS-LEMAH f700). Kamera naik ke y=2.2 + geser barat (x -5 -> -6): Titus utuh di atas atap rumah. Getar tanah selama lari (surge menyusul)
 };
 // S4c: RESCUE close — Titus membungkuk + reach ke wanita jatuh (kontak tangan).
 // P5v2: look MENGIKUTI tangan yang menurun (y 1.2 -> 0.8, f745-782) lalu naik
@@ -191,8 +193,8 @@ const S4c = (f: number) => dolly([3, 2.5, 16], [0, 1.2 - 0.4 * smooth((f - 745) 
 // S5b kamera tepat di selatan Pliny (-4,103.5) — Pliny ~34% + kapal di tepi
 // kanan frame (P13a: kapal/teluk tetap terlihat saat melambai).
 // Diverifikasi probe NDC v3 (kapal ≥10% lebar frame, Pliny ≥30%).
-const S5a = (f: number) => dolly([-3, 2.8, 104], [-3, 2.5, 88], pushK(f, 806, 0.001), { fov: 50 });
-const S5b = (f: number) => dolly([-4, 2.2, 103.5], [-3, 2 + 0.5 * smooth((f - 883) / 37), 90], pushK(f, 883, 0.0008), { fov: 50 });
+const S5a = (f: number) => dolly([-3, 3.0, 104], [-3, 2.5, 88], pushK(f, 806, 0.001), { fov: 50 }); // P5v3 ronde-3: kamera naik y 2.8 -> 3.0 (lambung kapal melewati rail teras; kapal pindah ke z=62)
+const S5b = (f: number) => dolly([-4, 3.0, 103.5], [-3, 2 + 0.5 * smooth((f - 883) / 37), 90], pushK(f, 883, 0.0008), { fov: 50 }); // P5v3 ronde-3: kamera naik y 2.2 -> 3.0 (kamera LAMA di bawah rail (y=2.1) = lambung kapal SELALU terhalang; kini garis pandang ke lambung (z=62) lewat DI ATAS rail)
 // shot 6 (dua surat): WRITE desk medium -> WRITE CU (quill + kertas dekat).
 // 2 setup untuk 208f (6.9 dtk) — framing baru tiap ~3.5 dtk, bukan 1 setup statis.
 // FIX restill-1: kamera LAMA (y=2.2/1.8, selatan meja) = meja menutupi Pliny
@@ -212,7 +214,7 @@ const S5b = (f: number) => dolly([-4, 2.2, 103.5], [-3, 2 + 0.5 * smooth((f - 88
 // (y 1.5 -> 1.1, f1063-1100) lalu MENENGADAH saat ia mengangkat quill + menoleh
 // (1.1 -> 1.4, f1100-1140) — kamera mengikuti tangan + kepala, bukan statis.
 const S6a = (f: number) => dolly([2, 2.0, 103], [-2, 1.2 - 0.3 * smooth((f - 959) / 41), 97.5], pushK(f, 959, 0.002), { fov: 40 });
-const S6b = (f: number) => dolly([-1, 4.5, 95], [-1.5, 1.8, 97.5], pushK(f, 1030, 0.001), { fov: 40 }); // P5v3 rev: INSERT dari UTARA (was (-1,4,99.5) selatan — Pliny hadap utara ke meja = SIDE ke kamera selatan, bodySide kosong = reachK/sweepK TIDAK ter-render = MOTION FAIL probe v3. Kamera utara -> Pliny hadap kamera (viewOf c=0.95 FRONT), tangan + quill + kertas + garis tinta TUMBUH ter-render. Sudut ~47° top-down/45°. DUA gulungan terlihat di S6a (wajah).
+const S6b = (f: number) => dolly([-1, 3.6, 94.5], [-1.5, 1.9, 97.5], pushK(f, 1030, 0.001), { fov: 40 }); // P5v3 ronde-3: kamera LAMA (-1,4.5,95) sudut ~47° terlalu curam — tangan/quill (di bidang vertikal karakter, di bawah tepi meja y=1.9) terhalang meja + terpotong; kertas KOSONG, tinta tak terbaca (GAGAL f1030/f1065). Kamera turun ke y=3.6 (sudut ~33°) + quill 3D di atas kertas + tinta ditebalkan: tangan + quill + tinta terbaca. Tetap dari UTARA (Pliny FRONT, viewOf c~0.95).
 const S6c = (f: number) => dolly([0, 2.5, 104], [-2, 2.5 - 0.5 * smooth((f - 1100) / 40), 90], pushK(f, 1100, 0.001), { fov: 46 }); // P5v3: wajah KEMBALI — muram ("pained") + menengadah (shield) ke kapal pamannya; kapal + gunung + teluk di bg. Beda dari S5a (kamera x=0 vs -3, fov 46 vs 50, ekspresi + gestur baru) = 3/3 beda (R1).
 // shot 7: DIAGRAM = DUNIA — strata cutaway, Fiorelli TRACE profile (push) face-on,
 // lalu oblique dari sisi lain (sudut berubah = yang terlihat berubah, R7)
@@ -239,7 +241,7 @@ const S7b = (f: number) => dolly([4, 2.5, -7], [0.3 - 0.6 * smooth((f - 1259) / 
 // FIX ronde-2 (stills v2): look MENUNDUK (y 0.8 -> 0.2) DIBATALKAN — mendorong
 // kepala arkeolog OUT atas frame di f1450 (hanya dagu/senyum terlihat; v1 f1450
 // ia UTUH di frame). Look kembali TETAP y=0.8 (v1); gerakan datang dari pick + ekspresi.
-const S8a = (f: number) => dolly([9, 3.2, 11], [7, 0.8, 7], pushK(f, 1350, 0.0012), { fov: 46 }); // FIX restill-2b: kamera y=4.5 + look -0.5 = kepala arkeolog OUT di atas frame (ndc 1.04-1.10, probe) — kamera turun ke y=3.5 + look naik ke 0.8 (kepala IN ~0.3, galian IN ~-0.4)
+const S8a = (f: number) => dolly([11, 4.0, 13], [6.5, 0.8, 6.5], pushK(f, 1350, 0.0012), { fov: 46 }); // P5v3 ronde-3: kamera LAMA (9,3.2,11) menempel dinding galian — dinding bata merah memenuhi frame, arkeolog menutupi papan situs (GAGAL f1400). Kamera mundur (tenggara) + lebih tinggi: galian + papan + garis waktu + arkeolog terlihat.
 // FIX ronde-2b: kompromi (12.5, fov 38, look y=1.0) GAGAL probe — tinggi 21.3%
 // + cetakan OUT bawah (-1.07). Titik tengah: kamera (11.5,3,9.5) fov 34 +
 // look y=0.3 — kepala di bawah 0.85 + cetakan di atas -0.95 + tinggi ~27%.
