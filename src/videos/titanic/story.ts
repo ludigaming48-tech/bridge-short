@@ -64,6 +64,18 @@ export const SHOT_STARTS_F = SHOT_STARTS_S.map((s) => Math.round(s * FPS));
 export const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 export const smooth = (x: number) => { const u = clamp01(x); return u * u * (3 - 2 * u); };
 export const easeOut = (u: number) => 1 - (1 - clamp01(u)) ** 4;
+/** P0-2 (PANDUAN-MIRIP-REFERENSI §3.2): SNAP — gerakan lengan/menunjuk/angkat
+ * selesai dalam 5 frame (~0,17 dtk) lalu HOLD di pose akhir sampai beat berikut.
+ * Pola: pose = snap(clamp01((f - f0) / 5)) — BUKAN easeOut atas durasi penuh.
+ * Kurva: naik cepat (x^0.6) + overshoot ~5% di ujung (sinus kecil, puncak
+ * x≈0,95, ~1 frame) lalu kembali ke 1 = HOLD. Ekspresi wajah TIDAK memakai
+ * snap — wajah berubah per beat lewat ramp lambat (smooth) agar tidak berkedip. */
+export const snap = (u: number) => {
+  const x = clamp01(u);
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  return Math.pow(x, 0.6) * (1 + 0.08 * Math.sin(x * Math.PI * 0.5));
+};
 const lin = (pts: [number, number][], x: number) => {
   if (x <= pts[0][0]) return pts[0][1];
   for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) {
@@ -178,7 +190,7 @@ const zoom = (pos: V3, look: V3, fov: number, k: number, rest: Partial<Cam> = {}
 // shot 1 (BARU v2): low angle up at the lookout, moon ~9-18 deg off-axis
 // behind him -> medium close-up, then a CUT to a true close-up (head ~20-23%)
 const S1a = (f: number) => dolly([29.15, 16.75, 9.45], [27, 22.6, 0], pushK(f, 0, 0.0016), { fov: 44 }); // P7 R2: ditarik 2,5x sepanjang garis pandang v2 ([27.86,20.26,3.78] = 4,5 m) — v2 terlalu dekat, sarang gagak (lebar 1,8) memenuhi 93% lebar frame + kaki pengintai menggantung di bawah lantai sarang (f5 GAGAL). Kini sarang ~35% lebar, tiang + cerobong + bulan masuk frame
-const S1b = (f: number) => dolly([27.85, 21.5, 1.75], [27, 22.6, 0], pushK(f, 76, 0.0012), { fov: 40 }); // P7 F1: jarak ~2,2 m (dulu ~2,9 m) — kepala ≥30% (A4), bukan 20–23%
+const S1b = (f: number) => dolly([27.97, 21.35, 1.99], [27.15, 22.75, 0.1], pushK(f, 76, 0.0012), { fov: 40 }); // P7 F1: jarak ~2,2 m (dulu ~2,9 m) — kepala ≥30% (A4), bukan 20–23%. P7 R3: kamera ditarik mundur (2,2→2,5 m) + look digeser naik-kanan — tangan shield di sudut kanan-atas terpotong di f150 R2 (tangan ~0,4 di atas tepi frame); kini tepi atas di ~23,7, tangan masuk frame; wajah ~26% H (masih dalam 22–40%)
 // shot 2: dockside wide (ship + quay + crowd) -> quay crowd waving (ship behind)
 const S2a = (f: number) => dolly([-52, 12, 70], [0, 8, 0], pushK(f, 153, 0.0015), { fov: 46 });
 const S2b = (f: number) => dolly([8, 3.2, 22], [6, 2, 15.8], pushK(f, 258, 0.002), { fov: 50 }); // P7 F1: jarak ~6,6 m (dulu ~15,7 m) — penumpang ~29% (A4), kapal tetap di belakang kerumunan
@@ -188,7 +200,7 @@ const S3b = (f: number) => dolly([20, 4, 40], [0, 3, 0], pushK(f, 436, 0.002), {
 // shot 4: lookout in the crow's nest (P7 F1: S4a reframed CLOSE-UP — jarak
 // ~2,4 m, kepala ~27–30% (A4); v2 wide dari [20,20,12] membuat kepala ~5%.
 // Berg TIDAK di S4a — shot/reverse-shot (P13a): S4a menunjuk, S4b wide tabrakan)
-const S4a = (f: number) => dolly([27.95, 21.8, 2.1], [27, 22.5, 0], pushK(f, 524, 0.0015), { fov: 40 });
+const S4a = (f: number) => dolly([28.07, 21.71, 2.36], [27.15, 22.65, 0.1], pushK(f, 524, 0.0015), { fov: 40 }); // P7 R3: kamera ditarik mundur (2,4→2,6 m) + look digeser naik-kanan — tangan menunjuk terpotong di f600 R2 (sama seperti shield S1b); wajah ~25% H (22–40%)
 const S4b = (f: number) => dolly([52, 9, 62], [28, 3, -6], pushK(f, 612, 0.0015), { fov: 48, roll: shakeK(f, 655, 690, 0.02, 1.2) }); // P7 F1 (H1): getar saat impact f663 (22,1 dtk). Kamera dibidik ke zona tabrakan (haluan + es) — v2 membidik [10,4,0] sehingga haluan (x 35-42) 26° di luar frame; kini haluan ~11° + es ~8° dari sumbu
 // shot 5: cutaway side profile, flooded forward cells centred (FIXED: v1
 // aimed at x=0/8, flooded cells at x -28..-10 off-frame) -> push-in on them
@@ -201,8 +213,8 @@ const S5b = (f: number) => dolly([-16, 5, 26], [-18, 3, 0], pushK(f, 835, 0.002)
 const S6a = (f: number) => {
   const d = boatDriftAt(f / FPS);
   const px = 4 - d * 0.7, pz = 10 + d * 0.25;
-  return dolly([px + 1.5, 4.0, pz + 5.5], [px, 1.2, pz], pushK(f, 945, 0.002), { fov: 50 });
-}; // P7 R2: kamera DINAIKKAN (y 2,2→4,0) + didekatkan (z +6,5→+5,5) — v2 duduk di y 2,2 tepat di samping kano kosong (8,16) yang memenuhi frame + menyembunyikan penyintas (f950 GAGAL). Dari y 4,0 garis pandang melompati kano tetangga; jarak ~6,35 m → penyintas ~30% (A4)
+  return dolly([px + 1.5, 2.2, pz + 7], [px, 1.4, pz], pushK(f, 945, 0.002), { fov: 50 });
+}; // P7 R3: kamera DITURUNKAN ke ketinggian mata penyintas (y 4,0→2,2) + dimundurkan (z +5,5→+7) — R2 (y 4,0) memandang KE BAWAH ke dalam kano: balok duduk (thwart) melintasi wajah penyintas (f950 GAGAL). Dari y 2,2 garis pandang ke wajah (y~1,4) melompati thwart; kano jadi foreground bawah, kepala/bahu di atasnya, kapal di latar (depth 3 lapis, P26); jarak ~7,2 m → penyintas ~30% (A4)
 const S6b = (f: number) => dolly([25, 10, 48], [-10, 0, 0], pushK(f, 1009, 0.0015), { fov: 46 });
 // shot 7: low on the water, bow going down -> wide of the break
 const S7a = (f: number) => dolly([30, 3, 55], [0, 10, 0], pushK(f, 1081, 0.002), { fov: 52, roll: shakeK(f, 1165, 1200, 0.025, 1.1) }); // P7 F1 (H1): getar saat BREAK_T f1173 (39,1 dtk)
@@ -215,7 +227,7 @@ const S8b = (f: number) => dolly([-4.5, 6.5, 13], [-10.5, 5.2, 0], pushK(f, 1478
 const S9a = (f: number) => dolly([14, -4, 32], [0, -18, 0], pushK(f, 1612, 0.0015), { fov: 48 }); // P7 R2: kamera DI BAWAH laut (y 14→-4) — v2 di y=14, DI ATAS permukaan laut (y=-0,6) sehingga bidang laut 800x800 yang opak menutupi bangkai (f1620 GAGAL, frame biru datar). Kini sepanjang shot kamera di bawah permukaan
 const S9b = (f: number) => dolly([6, -2, 22], [2, -18, 2], pushK(f, 1733, 0.002), { fov: 46 }); // P7 R2: look [0,-18,0]→[2,-18,2] — pelat "1985" di (5,-19,3,6) tadinya ~14° di luar sumbu (fov 46, setengah-FOV horizontal ~13°) = terpotong setengah di tepi kanan f1860; kini ~10° di luar sumbu
 // shot 10: sunrise wide, Carpathia sailing away -> gentle crane up
-const S10a = (f: number) => dolly([-5, 10, 40], [-30, 7, -7], pushK(f, 1864, 0.0015), { fov: 46 }); // P7 R2: look -38→-30 — penyintas kini di dek haluan Carpathia (cast.ts case 10), look digeser ke haluan agar mereka masuk frame S10b
+const S10a = (f: number) => dolly([-5, 10, 40], [-29, 7, -4], pushK(f, 1864, 0.0015), { fov: 46 }); // P7 R2: look -38→-30 — penyintas kini di dek haluan Carpathia (cast.ts case 10), look digeser ke haluan agar mereka masuk frame S10b. P7 R3: look -30→-29, -7→-4 — pelat "CARPATHIA" terpotong di tepi kanan f1950 R2 (~18° di luar sumbu); kini ~13° (tepi frame). Pelat terbaca PENUH di S10b (f2020) — S10a ini perbaikan sebagian
 const S10b = (f: number) => dolly([0, 18, 60], [-30, 7, -7], pushK(f, 1949, 0.0015), { fov: 46 });
 
 const CAMS: Record<number, Key[]> = {
@@ -266,16 +278,16 @@ export const camAt = (id: number, f: number): Cam => run(CAMS[id], f);
 export type Dof = { f: number; dur?: number; cInf: number; focus?: (f: number) => V3 };
 export const DOF: Dof[] = [
   { f: 0, cInf: 0, focus: () => [27, 22.6, 0] }, // hook medium close-up, lookout face
-  { f: 76, cInf: 0, focus: () => [27, 22.6, 0] }, // hook true close-up
+  { f: 76, cInf: 0, focus: () => [27.15, 22.75, 0.1] }, // hook true close-up (R3: ikut look S1b baru)
   { f: 153, cInf: 0, focus: () => [0, 8, 0] }, // dockside wide
   { f: 258, cInf: 0, focus: () => [6, 2, 15.8] }, // quay crowd waving
   { f: 355, cInf: 0, focus: () => [-0.3, 1.6, -1.7] }, // radio room (R2: ikut kamera S3a baru)
   { f: 436, cInf: 0, focus: () => [0, 3, 0] }, // ice field
-  { f: 524, cInf: 0, focus: () => [27, 22.5, 0] }, // lookout in the nest
+  { f: 524, cInf: 0, focus: () => [27.15, 22.65, 0.1] }, // lookout in the nest (R3: ikut look S4a baru)
   { f: 612, cInf: 0, focus: () => [28, 3, -6] }, // collision wide
   { f: 733, cInf: 0, focus: () => [-19, 4, 0] }, // cutaway wide
   { f: 835, cInf: 0, focus: () => [-18, 3, 0] }, // flooded cells close
-  { f: 945, cInf: 0, focus: () => [4, 1.2, 10] }, // lifeboats close (R2: ikut tracking S6a baru)
+  { f: 945, cInf: 0, focus: () => [4, 1.4, 10] }, // lifeboats close (R3: ikut look tracking S6a baru, y 1,4)
   { f: 1009, cInf: 0 },
   { f: 1081, cInf: 0, focus: () => [0, 10, 0] }, // sinking low
   { f: 1209, cInf: 0 },
@@ -283,7 +295,7 @@ export const DOF: Dof[] = [
   { f: 1478, cInf: 0, focus: () => [-10.5, 5, 0] }, // spillover second angle
   { f: 1612, cInf: 0, focus: () => [0, -18, 0] }, // wreck wide
   { f: 1733, cInf: 0, focus: () => [0, -18, 0] }, // broken bow close
-  { f: 1864, cInf: 0, focus: () => [-30, 7, -7] }, // sunrise wide (R2: ikut look S10 baru)
+  { f: 1864, cInf: 0, focus: () => [-29, 7, -4] }, // sunrise wide (R3: ikut look S10a baru)
   { f: 1949, dur: 40, cInf: 0, focus: () => [-30, 7, -7] },
 ];
 export const dofAt = (f: number) => {

@@ -9,9 +9,10 @@
 // static raised arm; expressions change mid-shot (A2, pattern
 // `pk > 0.5 ? "shock" : "neutral"` from Pompeii/Majapahit).
 import * as THREE from "three";
-import { Pen, bodyFront, townsfolk, KID, fxContact, fxSplash, fxBurst, Outfit, Expr, FrontOpts } from "../bridge/toon";
+import { Pen, bodyFront, townsfolk, KID, fxContact, fxSplash, fxBurst, Outfit, Expr, FrontOpts, type MouthK } from "../bridge/toon";
 import { Pool, Actor, Fx, type Place, type FxPlace, type Stage, type CamInfo } from "../bridge/cast";
-import { FPS, SHOTS, boatDriftAt, listAt, rocketAt } from "./story";
+import { FPS, SHOTS, boatDriftAt, listAt, rocketAt, snap } from "./story";
+import { WORDS_TITANIC_V2 } from "./words-titanic-v2";
 
 export { Pool, Actor, Fx };
 export type { Place, FxPlace, Stage, CamInfo };
@@ -20,6 +21,28 @@ const hh = (i: number, s = 0) => { const v = Math.sin(i * 127.1 + s * 311.7) * 4
 const q = (v: number, n = 120) => Math.round(v * n) / n;
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 const smooth = (x: number) => { const u = clamp01(x); return u * u * (3 - 2 * u); };
+/** P0-2 (PANDUAN-MIRIP-REFERENSI §3.2): MOUTH CYCLE — mulut bersiklus 5–6
+ * bentuk/detik saat VO aktif (putar mouth kinds tiap 6 frame mengikuti kata).
+ * Kill-switch: MOUTH_CYCLE = false mematikan siklus (mulut = FACE[expr].mouth).
+ * LINGKUP: HANYA pengintai (S1 + S4) — dia narator/pencerita di layar (baris 1
+ * + 4 narasi; VO #7 murni narasi, bukan dialog — tidak ada pembicara di layar).
+ * Menerapkan siklus ke semua karakter akan menciptakan lip-sync palsu.
+ * Kata AKTIF (t di dalam [s, e] sebuah kata): mulut bersiklus
+ * ["o", "O", "dash", "grin", "wave"] tiap 6 frame; 2 frame terakhir tiap kata
+ * + antar-kata = mulut ekspresi (bentuk akhir kata = mulut ekspresi).
+ * Timing kata = WORDS_TITANIC_V2 (Whisper v2 atas VO Ardi — PROXY; ganti ke
+ * words_est_titanic_tigor.json saat retime Tigor — lihat words-titanic-v2.ts).
+ * Bila L menilai mulut bergerak tanpa dialog itu salah, matikan satu flag ini. */
+export const MOUTH_CYCLE = true;
+const MOUTH_KINDS: MouthK[] = ["o", "O", "dash", "grin", "wave"];
+const FACE_MOUTH: Partial<Record<Expr, MouthK>> = { neutral: "dash", shock: "O", nervous: "wave", sad: "frown", grin: "grin", laugh: "laugh" };
+const mouthFor = (t: number, f: number, expr: Expr): MouthK | undefined => {
+  if (!MOUTH_CYCLE) return undefined;
+  const w = WORDS_TITANIC_V2.find((x) => t >= x.s && t < x.e);
+  if (!w) return undefined; // antar-kata: mulut ekspresi
+  if (w.e - t < 2 / 30) return FACE_MOUTH[expr] ?? "dash"; // 2 frame terakhir kata: mulut ekspresi
+  return MOUTH_KINDS[Math.floor(f / 6) % MOUTH_KINDS.length];
+};
 // Carpathia's deck in world coords: the ship (rotation.y 0.5) sails away in
 // shot 10 (62.12-67.5 s) — the same position formula as world.ts, so people
 // stay ON the deck. (lx, lz) = spot on the deck in the ship's local frame.
@@ -89,9 +112,11 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
       // eyes (shieldK 0->1, f76-121) and the expression flips neutral->shock
       // as he spots something. START (arm down, neutral) -> END (arm at
       // forehead, shocked). v2 had shock + headTilt constant = pose frozen.
-      const sk = smooth(clamp01((f - 76) / 45));
+      const sk = smooth(clamp01((f - 76) / 45)); // ekspresi: ramp lambat (wajah berubah per beat)
+      const skSnap = snap(clamp01((f - 86) / 5)); // P0-2: LENGAN snap — tangan NAIK ke dahi dalam 5 frame (f86-91) lalu HOLD; mulai 10 frame setelah cut S1b agar penonton melihat gerakannya
       const [nx, ny, nz] = nestPos(t);
-      putAir({ i: 51, o: LOOKOUT, okey: "look" }, nx, ny, nz, { mode: "stand", expr: sk > 0.5 ? "shock" : "neutral", headTilt: -0.2 + 0.2 * sk, shield: true, shieldK: sk });
+      const expr1 = sk > 0.5 ? "shock" : "neutral";
+      putAir({ i: 51, o: LOOKOUT, okey: "look" }, nx, ny, nz, { mode: "stand", expr: expr1, headTilt: -0.2 + 0.2 * sk, shield: true, shieldK: skSnap, mouth: mouthFor(t, f, expr1) });
       break;
     }
     case 2: { // Southampton: passengers wave from the quay as the ship leaves
@@ -124,12 +149,19 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
       // raised in frame one — A1 failed); the "no pointing prop" comment was
       // stale — `point` exists in the kit since D8.
       const [nx, ny, nz] = nestPos(t);
-      const pk = smooth(clamp01((f - 524) / 60));
-      putAir({ i: 51, o: LOOKOUT, okey: "look" }, nx, ny, nz, { mode: "stand", expr: pk > 0.5 ? "shock" : "neutral", headTilt: -0.2 - 0.15 * pk, point: true, pointK: pk });
+      const pk = smooth(clamp01((f - 524) / 60)); // ekspresi: ramp lambat
+      const pkSnap = snap(clamp01((f - 534) / 5)); // P0-2: LENGAN snap — menunjuk selesai dalam 5 frame (f534-539) lalu HOLD
+      const expr4 = pk > 0.5 ? "shock" : "neutral";
+      putAir({ i: 51, o: LOOKOUT, okey: "look" }, nx, ny, nz, { mode: "stand", expr: expr4, headTilt: -0.2 - 0.15 * pk, point: true, pointK: pkSnap, mouth: mouthFor(t, f, expr4) });
       // P7 F1 (H3): splash at the bow waterline on impact (t 22.1-23.5)
+      // P7 R3: splash PINDAH dari (24, 2.6, -6) ke (28, 2.6, 3) — posisi lama di
+      // sisi JAUH (z=-6): garis pandang kamera S4b (52,9,62) ke splash lewat
+      // di bawah dek haluan + di belakang superstruktur = teroklusi ganda
+      // (f695 R2: splash TAK terlihat). Kini di sisi DEKAT, di air terbuka
+      // di depan haluan, terlihat penuh dari kamera S4b.
       const u4 = clamp01((t - 22.1) / 1.4);
       if (u4 > 0 && u4 < 1) {
-        out.fx.push({ key: `splash4|${q(u4, 30)}`, cw: 800, ch: 800, draw: (p: Pen) => fxSplash(p, q(u4, 30)), x: 24, y: 2.6, z: -6, w: 7, h: 7 });
+        out.fx.push({ key: `splash4|${q(u4, 30)}`, cw: 800, ch: 800, draw: (p: Pen) => fxSplash(p, q(u4, 30)), x: 28, y: 2.6, z: 3, w: 7, h: 7 });
       }
       break;
     }
@@ -141,9 +173,10 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
       // rises f945-1005) + shock -> sad; the others are sad, heads turned to
       // the ship. No cheerful waving here — tragic tone (P6).
       const drift = boatDriftAt(t);
-      const u6 = smooth(clamp01((f - 945) / 60));
+      const u6 = smooth(clamp01((f - 945) / 60)); // ekspresi: ramp lambat
+      const u6Snap = snap(clamp01((f - 955) / 5)); // P0-2: LENGAN snap — menunjuk selesai dalam 5 frame (f955-960) lalu HOLD
       putAir({ i: 71, o: FOLK[2], okey: "f2" }, -12 - drift * 0.7, 0.15, 6 + drift * 0.25, { mode: "stand", expr: "sad", headTilt: -0.15 });
-      putAir({ i: 72, o: FOLK[5], okey: "f5" }, 4 - drift * 0.7, 0.15, 10 + drift * 0.25, { mode: "stand", expr: u6 > 0.5 ? "sad" : "shock", point: true, pointK: u6, headTilt: -0.1 * u6 });
+      putAir({ i: 72, o: FOLK[5], okey: "f5" }, 4 - drift * 0.7, 0.15, 10 + drift * 0.25, { mode: "stand", expr: u6 > 0.5 ? "sad" : "shock", point: true, pointK: u6Snap, headTilt: -0.1 * u6 });
       putAir({ i: 73, o: KID, okey: "kid" }, -4 - drift * 0.7, 0.15, -2 + drift * 0.25, { mode: "stand", expr: u6 > 0.5 ? "sad" : "nervous" }, 0.72);
       break;
     }
