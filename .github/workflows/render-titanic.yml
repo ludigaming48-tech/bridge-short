@@ -11,7 +11,7 @@
 #     di sarang gagak, bulan + laut hitam).
 #   - Full = 13 job paralel, rentang genap ~156 frame (total 2025 frame).
 #   - Output = frame JPEG per chunk (bukan mp4); mux + audio dilakukan
-#     lokal dengan work/audio/mix-titanic-v2.wav (67,5 dtk).
+#     lokal dengan work/audio/mix-titanic-tigor.wav (67,5 dtk, mix final VO Tigor).
 #
 # Cara pakai:
 #   1. Push repo ini (termasuk src/videos/titanic/ + workflow ini) ke main.
@@ -23,15 +23,16 @@
 #   3. Kalau test lolos, Run workflow > mode: full, dpr: sama seperti test
 #      yang lolos — 13 job paralel, total dinding ~20-30 menit.
 #   4. Download 13 artifact titanic-c01..c13, gabung jadi 2025 frame,
-#      mux lokal dengan mix-titanic-v2.wav jadi titanic-short-1080p.mp4.
+#      mux lokal dengan mix-titanic-tigor.wav jadi titanic-short-1080p.mp4.
 #
 # 2K (1440x2560, scale 1.3333): sama seperti di atas dengan scale: 1.3333.
-# Repo ini PRIVATE, jadi jatah artifact akun Free 500 MB berlaku — frame 2K
-# total ~770 MB, MELEBIHI jatah. Karena itu mode full dipecah gelombang
-# via input chunk_set: 'a' = c01-c07 (0-1091), 'b' = c08-c13 (1092-2024).
+# Repo ini PUBLIC (runner gratis tanpa batas menit), tapi jatah artifact akun
+# Free 500 MB berlaku — frame 2K total ~770 MB, MELEBIHI jatah. Karena itu
+# mode full dipecah gelombang via input chunk_set: 'a' = c01-c07 (0-1091),
+# 'b' = c08-c13 (1092-2024).
 # Alur 2K: test (scale 1.3333) -> full chunk_set=a -> download 7 artifact ->
 # HAPUS artifact gelombang A dari GitHub -> full chunk_set=b -> download 6
-# artifact -> hapus lagi -> rakit + mux lokal dengan mix-titanic-v2.wav.
+# artifact -> hapus lagi -> rakit + mux lokal dengan mix-titanic-tigor.wav.
 # 'all' = 13 chunk sekaligus (hanya untuk 1080p; JANGAN untuk 2K).
 #
 # Kualitas: FULL (dpr 1) dulu — di runner Actions 6 dtk/frame masih murah;
@@ -45,13 +46,19 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "test = 10 frame di sekitar frame 100 (validasi pipeline + DPR); full = 13 rentang paralel, 2025 frame"
+        description: "test = 10 frame di sekitar frame 100 (validasi pipeline + DPR); full = 13 rentang paralel, 2025 frame; stills = 1 rentang frame apa pun (input frames) untuk QA stills Fase 1"
         required: true
         default: test
         type: choice
         options:
           - test
           - full
+          - stills
+      frames:
+        description: "mode stills: rentang frame yang di-render, mis. 1450-1450 (1 frame) atau 1450-1560"
+        required: false
+        default: "1450-1450"
+        type: string
       dpr:
         description: "DPR render three.js: 1 = penuh dulu; 0.5 = cadangan bila frame blank (WebGL context lost)"
         required: true
@@ -121,9 +128,50 @@ jobs:
           path: out/titanic/frames-test
           retention-days: 5
 
+  # ---- Mode stills (Fase 1, 4 Des 2026): 1 job, rentang frame apa pun (input `frames`) ----
+  # Dipakai untuk QA stills visual (gesture/kamera/shot-8) — pola Pompeii v3.
+  # Repo PUBLIK = runner gratis. JANGAN render lokal untuk stills.
+  stills:
+    if: inputs.mode == 'stills'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install headless-Chrome deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 libpango-1.0-0 libcairo2 ffmpeg python3
+      - name: npm ci
+        run: npm ci --no-audit --no-fund
+      - name: Locate chrome-headless-shell
+        run: |
+          CHROME=$(ls node_modules/.remotion/chrome-headless-shell/*/linux64/chrome-headless-shell-linux64/chrome-headless-shell 2>/dev/null | head -1)
+          if [ -z "$CHROME" ]; then npx remotion browser ensure; CHROME=$(ls node_modules/.remotion/chrome-headless-shell/*/linux64/chrome-headless-shell-linux64/chrome-headless-shell | head -1); fi
+          echo "CHROME_EXECUTABLE=$CHROME" >> "$GITHUB_ENV"
+          test -x "$CHROME" && echo "chrome OK: $CHROME" || (echo "chrome NOT FOUND"; exit 1)
+      - name: Render frames ${{ inputs.frames }}
+        env:
+          REMOTION_TMP: ${{ github.workspace }}/remotion-tmp
+        run: |
+          PROPS='{}'
+          if [ "${{ inputs.dpr }}" = "0.5" ]; then PROPS='{"post":{"dpr":0.5}}'; fi
+          echo "props: $PROPS scale: ${{ inputs.scale }} frames: ${{ inputs.frames }}"
+          node scripts/render-frames-titanic.mjs out/titanic/frames-stills "${{ inputs.frames }}" "$PROPS" "${{ inputs.scale }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: titanic-stills
+          path: out/titanic/frames-stills
+          retention-days: 5
+
   # ---- Mode full: 13 job paralel, 2025 frame (0..2024), dua gelombang ----
   # chunk_set waves keep peak artifact storage under the 500 MB free quota
-  # (repo is PRIVATE; 2K frames total ~770 MB). 'all' runs every chunk.
+  # (repo is PUBLIC; 2K frames total ~770 MB > jatah 500 MB). 'all' runs every chunk.
   # Dua job (a/b), bukan satu matrix dengan job-level `if`: konteks `matrix`
   # TIDAK tersedia di job-level `if` (dispatch 422). Langkah render dibagi
   # lewat YAML anchor &render_steps / *render_steps.
