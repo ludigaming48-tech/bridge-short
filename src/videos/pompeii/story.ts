@@ -235,13 +235,17 @@ const S14b = (f: number) => dolly([3, 2.2, -8], [0.8, 1.0, -11], pushK(f, 1270, 
 // + dolly-in ke garis waktu (marker bergerak 79->1748).
 const S15a = (f: number) => dolly([11, 4.0, 13], [6.5, 0.8, 6.5], pushK(f, 1350, 0.0025), { fov: 46 });
 const S15b = (f: number) => dolly(orbitPos([11, 4.0, 13], [6.5, 0.8, 6.5], 5 * smooth((f - 1390) / 37)), [6.5, 0.8, 6.5], pushK(f, 1350, 0.0025), { fov: 44 });
-// P5v4 S16 (f1427-1556): wide galian (v3 S8b, kamera 0,5 m lebih dekat +
-// fov 32, penggali di TENGAH frame — v3 S8a 20,6-21,7% GAGAL A4) ->
-// K2 f1480 dolly-in ke garis waktu + papan situs (fov 32, ketiga pelat
-// 79/1748/1863 mengisi frame) -> K3 f1520 CU tangan + pick, fov 36.
-const S16a = (f: number) => dolly([11, 3.0, 9], [5.5, 0.8, 7], pushK(f, 1427, 0.0025), { fov: 32 });
-const S16b = (f: number) => dolly([10, 2.8, 8.5], [6.5, 0.6, 5], pushK(f, 1427, 0.0025), { fov: 32 });
-const S16c = (f: number) => dolly([8, 2.5, 8], [5, 0.5, 7], pushK(f, 1427, 0.0025), { fov: 36 });
+// P5v4 S16 (f1427-1556): R1-fix — kamera R1 (11,3,9)/(10,2.8,8.5)/(8,2.5,8)
+// GAGAL di stills: K2/K3 menempel dinding bata galian (frame penuh bata,
+// tanpa penggali/pelat) + K1 look (5.5,0.8,7) mendorong penggali ke tepi kiri
+// + lantai abu kosong 45% frame. K1/K2 kembali ke kamera v3 S8a yang TERBUKTI
+// (11,4,13) look (6.5,0.8,6.5) — digeser 0,5-1 m lebih dekat (penggali ≥30% H)
+// + K3 CU dari tenggara DI LUAR pit (z=11 > tepi pit 10,5), bukan dari dalam pit.
+// K1 f1427: wide galian (dig) | K2 f1480: dolly-in garis waktu + papan (fov 32,
+// pelat 1,1 m = ~45% lebar frame) | K3 f1520: CU tangan + pick (fov 36).
+const S16a = (f: number) => dolly([10.5, 3.8, 12], [5.5, 0.8, 6.5], pushK(f, 1427, 0.0025), { fov: 44 });
+const S16b = (f: number) => dolly([11, 3.5, 12.5], [6.5, 0.9, 5], pushK(f, 1427, 0.0025), { fov: 32 });
+const S16c = (f: number) => dolly([9, 2.5, 11], [5.5, 0.8, 8], pushK(f, 1427, 0.0025), { fov: 36 });
 // P5v4 S17 (f1556-1693): insert CU bejana + rongga (v3 S9a, barat-daya) ->
 // K2 f1620 ECU ALIRAN plester via insertCU (target aliran 50% H) ->
 // K3 f1660 reframe two-shot wajah Fiorelli + bejana (kamera 1 m lebih dekat,
