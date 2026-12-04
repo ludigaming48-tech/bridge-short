@@ -12,7 +12,7 @@ export type LightPreset = {
   sunCol: string; sunI: number; sky: string; ground: string; hemiI: number;         // three lights (unpatched mats only)
   bias: number; normalBias: number;
 };
-export const LIGHTS: Record<"day" | "golden", LightPreset> = {
+export const LIGHTS: Record<"day" | "golden" | "storm" | "dusk" | "indoor", LightPreset> = {
   day: {
     az: 75, el: 48,
     // D2 (L 07:07 kontras): shade diturunkan [0.32,0.29,0.25]->[0.26,0.23,0.20] +
@@ -68,6 +68,40 @@ export const LIGHTS: Record<"day" | "golden", LightPreset> = {
     sunCol: "#ffab5e", sunI: 6.5, sky: "#d8b0b8", ground: "#8a6a60", hemiI: 0.5,
     bias: -0.0006, normalBias: 0.03,
   },
+  // P5v4 (shot list Color Script): badai letusan — langit kelabu-biru gelap,
+  // matahari redup, pijar oranye kawah sebagai aksen. Shade kelabu-biru dingin
+  // (B/R ~1.0) lawan foreground hangat; sunI rendah + fog dekat (abu).
+  storm: {
+    az: 100, el: 25,
+    lit: [0.9, 0.85, 0.8], shade: [0.22, 0.21, 0.22], lift: [0.05, 0.05, 0.06], lambert: 0.35, sideK: 0.84, term: 0.2,
+    charTint: [0.95, 0.92, 0.9], charShade: 0.8, charGrad: 0.09, bodyGrad: 0.24, sideTint: [0.9, 0.88, 0.86],
+    blob: [0.55, 0.53, 0.53], actorShadow: false,
+    top: "#5a6a80", hor: "#9aa8b8", skyCurve: [0.0, 0.5, 0.6], fog: "#8a94a0", fogNear: 20, fogFar: 250, sunDisc: "#000000",
+    sunCol: "#ffd9a8", sunI: 1.2, sky: "#a8b8c8", ground: "#7a6a58", hemiI: 0.4,
+    bias: -0.00025, normalBias: 0.015,
+  },
+  // P5v4: duka (muted) — abu-abu/cokelat kalem, desaturasi, solemn. Shade hangat
+  // redup, langit mauve kalem, fog hangat-kelabu.
+  dusk: {
+    az: 40, el: 18,
+    lit: [1.1, 0.9, 0.7], shade: [0.28, 0.24, 0.22], lift: [0.06, 0.05, 0.045], lambert: 0.35, sideK: 0.84, term: 0.2,
+    charTint: [1.0, 0.9, 0.82], charShade: 0.8, charGrad: 0.1, bodyGrad: 0.26, sideTint: [0.94, 0.88, 0.8],
+    blob: [0.66, 0.6, 0.56], actorShadow: false,
+    top: "#7a6a8c", hor: "#c9a88a", skyCurve: [0.05, 0.6, 1.0], fog: "#b89a80", fogNear: 40, fogFar: 320, sunDisc: "#ff9a5e",
+    sunCol: "#ff9a5e", sunI: 1.8, sky: "#c9a8a0", ground: "#6a5a4a", hemiI: 0.45,
+    bias: -0.0004, normalBias: 0.02,
+  },
+  // P5v4: interior hangat lampu — cahaya lampu hangat dari atas/samping,
+  // bayangan lembut, langit jendela hangat. Dipakai S11 (menulis surat).
+  indoor: {
+    az: 60, el: 60,
+    lit: [1.3, 1.1, 0.85], shade: [0.3, 0.26, 0.22], lift: [0.08, 0.06, 0.045], lambert: 0.35, sideK: 0.84, term: 0.2,
+    charTint: [1.0, 0.92, 0.8], charShade: 0.82, charGrad: 0.09, bodyGrad: 0.24, sideTint: [0.96, 0.9, 0.8],
+    blob: [0.66, 0.6, 0.54], actorShadow: false,
+    top: "#8a6a4a", hor: "#c9b088", skyCurve: [0.0, 0.5, 0.6], fog: "#c9b088", fogNear: 25, fogFar: 300, sunDisc: "#000000",
+    sunCol: "#ffe0b0", sunI: 1.5, sky: "#e8d8b8", ground: "#8a6a4a", hemiI: 0.6,
+    bias: -0.00025, normalBias: 0.015,
+  },
 };
 
 /** world-only look per light (sky stops by elevation in degrees, river colours, cloud palette). All colours are
@@ -79,7 +113,7 @@ export type WorldLook = {
   sat: number;                                                // shade.ts uSat: world albedo saturation (1 = as painted)
   cloud: { lit: string; mid: string; shade: string };
 };
-export const LOOK: Record<"day" | "golden", WorldLook> = {
+export const LOOK: Record<"day" | "golden" | "storm" | "dusk" | "indoor", WorldLook> = {
   day: {
     // depth.md 2.2: horizon #9fb6e6 just above the skyline, upper sky #5e93d9 at ~20 deg (grade: frame top #5997e2)
     // D2: horizon lebih terang + zenit lebih dalam (langit f268 datar: P5-P95
@@ -100,5 +134,26 @@ export const LOOK: Record<"day" | "golden", WorldLook> = {
     cloud: { lit: "#ffd2a8", mid: "#f2a08f", shade: "#b08a70" }, // D5b: shade #a98fc4 -> #b08a70 — fringe ungu awan (lihat CLOUD_GOLD paint.ts)
     bounce: [0.05, 0.025, 0.01], // D2: bounce golden 0.10->0.05 — bounce mengangkat sisi teduh yang menghadap lensa (kerucut f584) ke midtone; hue hangat dipertahankan
     sat: 1.1,
+  },
+  storm: {
+    sky: { c: ["#a8b8c8", "#8a9ab0", "#5a6a80", "#3a4a60", "#2a3648"], e: [0, 3, 8, 16, 40] },
+    water: { near: "#3a6a7a", mid: "#2a5568", far: "#1e3a50", crest: "#6a8a9a", trough: "#16283a", glint: "#c8d8e0", shade: [0.5, 0.55, 0.65] },
+    cloud: { lit: "#d8dce2", mid: "#a8b0bc", shade: "#6a7078" },
+    bounce: [0, 0, 0],
+    sat: 0.9,
+  },
+  dusk: {
+    sky: { c: ["#d8b08a", "#c09888", "#9a7a8c", "#6a5a78", "#4a3a58"], e: [0, 4, 10, 20, 40] },
+    water: { near: "#4a3a50", mid: "#3a2e48", far: "#2a2238", crest: "#8a6a78", trough: "#1e1628", glint: "#d8b08a", shade: [0.45, 0.45, 0.6] },
+    cloud: { lit: "#e8c8a8", mid: "#c09888", shade: "#8a6a78" },
+    bounce: [0.02, 0.015, 0.01],
+    sat: 0.95,
+  },
+  indoor: {
+    sky: { c: ["#e8d8b8", "#d8c8a8", "#b8a888", "#8a7a68", "#5a4a3a"], e: [0, 3, 8, 16, 40] },
+    water: { near: "#22a7b6", mid: "#167fb2", far: "#1a5596", crest: "#7ddfe8", trough: "#0e4a80", glint: "#ffffff", shade: [0.5, 0.56, 0.72] },
+    cloud: { lit: "#fbf8f1", mid: "#d8def2", shade: "#aab4dd" },
+    bounce: [0.04, 0.03, 0.02],
+    sat: 1.05,
   },
 };

@@ -74,7 +74,7 @@ export class PompeiiWorld {
   private fog = new THREE.Fog("#bccbec", 25, 420);
   private sunDisc: THREE.Sprite; private sunHalo: THREE.Sprite;
   private sunCache = new Map<number, THREE.Vector3>();
-  private cloudMaps: Record<"day" | "golden", THREE.Texture[]>;
+  private cloudMaps: Record<"day" | "golden" | "storm" | "dusk" | "indoor", THREE.Texture[]>;
   private clouds: THREE.Mesh[] = [];
   private volcano = new THREE.Group();
   private smoke: THREE.Mesh[] = [];
@@ -147,7 +147,7 @@ export class PompeiiWorld {
     this.sun.shadow.mapSize.set(4096, 4096);
     this.fill = new THREE.DirectionalLight("#9fb8ff", 0.35);
     R.add(this.hemi, this.sun, this.sun.target, this.fill, this.fill.target);
-    this.cloudMaps = { day: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.day.cloud)), golden: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.golden.cloud)) };
+    this.cloudMaps = { day: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.day.cloud)), golden: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.golden.cloud)), storm: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.storm.cloud)), dusk: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.dusk.cloud)), indoor: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.indoor.cloud)) };
     for (let i = 0; i < 9; i++) {
       const a = (i / 9) * Math.PI * 2 + 0.3, d = 620 + (i % 3) * 60;
       const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: this.cloudMaps.day[i % 4], color: new THREE.Color(1.1, 1.1, 1.1), transparent: true, depthWrite: false, fog: false }));
@@ -587,14 +587,16 @@ export class PompeiiWorld {
       // NDC probe v3: tiang lama (8.3,5.0) OUT di S9b (di samping kamera (8,2,5),
       // 0,3 m) + papan 1863 di bawah frame S9a. Papan DINAIKKAN (FIORELLI 1.6,
       // 1863 1.25) agar masuk frame S9a (garis pandang y~1.87 di z=5) + S9b.
-      // Dua papan kecil menghadap selatan (ke kamera): FIORELLI di atas, 1863 di bawah.
+      // P5v4: lencana "FIORELLI" tetap di tiang; pelat "1863" DIPINDAH dari tiang
+      // (membelah frame, shot list S17) ke atas peti peralatan di samping bejana
+      // (9.3,4.6) + diperbesar 0,6x0,3 -> 0,9x0,45 — terbaca penuh di S17.
       {
         const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.9, 0.1), M.wood);
         post.position.set(8, 0.95, 5.0); this.pit.add(post);
         const fiorelli = makeTextPlate("plateFiorelli", ["FIORELLI"], 0.8, 0.4);
         fiorelli.position.set(8, 1.6, 5.0); this.pit.add(fiorelli);
-        const y1863 = makeTextPlate("plate1863", ["1863"], 0.6, 0.3);
-        y1863.position.set(8, 1.25, 5.0); this.pit.add(y1863);
+        const y1863 = makeTextPlate("plate1863", ["1863"], 0.9, 0.45);
+        y1863.position.set(9.3, 0.95, 4.6); y1863.rotation.y = 0.3; this.pit.add(y1863);
         // peti peralatan (set dressing A5) di tepi galian tenggara.
         const crate = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.7, 0.9), M.wood);
         crate.position.set(9.3, 0.35, 4.6); crate.rotation.y = 0.3; crate.castShadow = true; this.pit.add(crate);
@@ -638,10 +640,12 @@ export class PompeiiWorld {
         back.position.set(0, 0.6, 0); back.castShadow = true; tl.add(back);
         const bar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 3.4), M.dark);
         bar.position.set(0.08, 0.32, 0); tl.add(bar);
+        // P5v4 (shot list S16): pelat DIPERBESAR — 79: 0,7x0,35 -> 0,9x0,45;
+        // 1748/1863: 0,9x0,45 -> 1,1x0,55 — v3 "1863" terbaca "63" (terpotong).
         const years: [string, number, number, number][] = [
-          ["79", -1.5, 0.7, 0.35],
-          ["1748", 0, 0.9, 0.45],
-          ["1863", 1.5, 0.9, 0.45],
+          ["79", -1.5, 0.9, 0.45],
+          ["1748", 0, 1.1, 0.55],
+          ["1863", 1.5, 1.1, 0.55],
         ];
         for (const [label, lz, w, h] of years) {
           const plate = makeTextPlate(`plateTL${label}`, [label], w, h);
@@ -660,9 +664,12 @@ export class PompeiiWorld {
       // ke bawah selama S9a (f1556-1674, animasi di update(): scale.y 0->1,
       // pusat turun agar ujung atas TETAP di y 1.5). Kolam: cakram datar r 1.8
       // di dasar galian, MEMBESAR selama S9a (rongga terisi plester).
+      // P5v4 (shot list S17): stream DIPERTEBAL r 0,12 -> 0,20 (pita tebal, bukan
+      // garis tipis) + digeser z 9,8 -> 10,3 (lebih dekat ke mulut bejana Fiorelli
+      // yang miring di (8,11) — v3 offset ~300px dari bejana).
       {
-        this.pourStream = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 3.9, 10), M.castWhite);
-        this.pourStream.position.set(8, 1.5, 9.8); this.pourStream.scale.set(1, 0.001, 1);
+        this.pourStream = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.22, 3.9, 10), M.castWhite);
+        this.pourStream.position.set(8, 1.5, 10.3); this.pourStream.scale.set(1, 0.001, 1);
         this.pourStream.visible = false; this.pit.add(this.pourStream);
         this.plasterPool = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 0.25, 20), M.castWhite);
         this.plasterPool.position.set(8, -2.45, 8); this.plasterPool.scale.set(0.001, 1, 0.001);
@@ -833,10 +840,10 @@ export class PompeiiWorld {
     TONE.uLambert.value = L.lambert; TONE.uSideK.value = L.sideK; TONE.uTerm.value = L.term; TONE.uBounce.value.set(...LOOK[s.light].bounce); TONE.uSat.value = LOOK[s.light].sat;
     CHAR.uCharTint.value.set(...L.charTint); CHAR.uCharShade.value = L.charShade; CHAR.uGrad.value = L.charGrad;
     CHAR.uBodyGrad.value = L.bodyGrad; CHAR.uSideTint.value.set(...L.sideTint);
-    // P5v3 §6.8: timelapse S8a — cahaya BERUBAH (waktu berlalu): matahari
+    // P5v3 §6.8: timelapse S15 — cahaya BERUBAH (waktu berlalu): matahari
     // sedikit meredup + menghangat di tengah timelapse, lalu kembali.
-    if (id === 8 && f < 1451) {
-      const tk = smooth((f - 1350) / 101);
+    if (id === 15 && f < 1427) {
+      const tk = smooth((f - 1350) / 77);
       const sway = Math.sin(tk * Math.PI); // 0 -> 1 -> 0 selama S8a
       this.sun.intensity *= 1 - 0.15 * sway;
       this.sun.color.lerp(this.tmpC.set("#ffb36b"), 0.25 * sway);
@@ -863,7 +870,7 @@ export class PompeiiWorld {
       this.sunHalo.position.copy(this.sunDisc.position); this.sunHalo.scale.setScalar(2 * 900 * Math.tan(THREE.MathUtils.degToRad(24)));
       (this.sunHalo.material as THREE.SpriteMaterial).color.set(L.sunDisc).multiplyScalar(1.3);
     }
-    const cloudT = t * 1.5 + (id === 8 ? (t - 44.33) * 14 : 0);
+    const cloudT = t * 1.5 + (id === 15 ? (t - 45.0) * 14 : 0);
     for (let i = 0; i < this.clouds.length; i++) {
       const m = this.clouds[i], mat = m.material as THREE.MeshBasicMaterial;
       m.lookAt(cam.position.x, m.position.y, cam.position.z);
@@ -924,8 +931,8 @@ export class PompeiiWorld {
     // buried town hides under the mounds; the dig pit opens in shot 9
     this.town.visible = buried < 0.5;
     this.pit.visible = dig > 0.02;
-    this.terrace.visible = id === 5 || id === 6; // Misenum: S5 Pliny point/wave + S6 write
-    this.ship.visible = id === 5 || id === 6;
+    this.terrace.visible = id >= 9 && id <= 12; // Misenum: S9 point/wave + S10 wave + S11/S12 write
+    this.ship.visible = id >= 9 && id <= 12;
     if (this.ship.visible) {
       this.ship.position.y = -0.2 + 0.12 * Math.sin(t * 1.1);
       // Fase 1: kapal paman berlayar ke UTARA (-z, menuju Pompeii/bahaya), bukan ke
@@ -934,40 +941,40 @@ export class PompeiiWorld {
       // P5v3 §6.3: z awal 86 (bukan 80 — di atas laut yang terlihat).
       this.ship.position.z = 62 - (t - 26.865) * 0.55; // sailing toward the danger (S5 start Tigor) — P5v3 ronde-3: z=62 (was 86), lambung lewat di atas rail
     }
-    // shot-gated props: oven (shot 1 + shot 4 dilemma bg — oven = "pilihan" kiri),
-    // strata cutaway (shot 7), bread slab (shot 9)
-    this.oven.visible = id === 1 || id === 4;
-    // Fase 1: peel ditarik keluar selama S1a (t 0-2.67, f 0-80 Tigor) — bilah z 12.0 -> 13.5;
-    // di luar S1a peel istirahat di mulut oven (z=12.0). Gagang ikut (group).
-    if (id === 1 && t < 2.67) {
-      const k = Math.max(0, Math.min(1, t / 2.67));
+    // shot-gated props: oven (S1 + S2 hook + S7/S8 dilemma bg — oven = "pilihan" kiri),
+    // strata cutaway (S13/S14), bread slab (S17/S18 pit)
+    this.oven.visible = id === 1 || id === 2 || id === 7 || id === 8;
+    // Fase 1: peel ditarik keluar selama S1 (t 0-2.54, f 0-76 v4) — bilah z 12.0 -> 13.5;
+    // di luar S1 peel istirahat di mulut oven (z=12.0). Gagang ikut (group).
+    if (id === 1 && t < 2.54) {
+      const k = Math.max(0, Math.min(1, t / 2.54));
       this.peel.position.set(-7, 1.0, 12.0 + 1.5 * k);
     } else {
       this.peel.position.set(-7, 1.0, 12.0);
     }
-    this.strata.visible = id === 7;
-    this.breadSlab.visible = id === 9;
+    this.strata.visible = id === 13 || id === 14;
+    this.breadSlab.visible = id === 17 || id === 18;
     // ---- P5v2 (A1 "ATAU" — prop berubah keadaan, update per-frame) ----
-    // (a) garis tinta TUMBUH saat Pliny menulis (S6, f1000-1100), kiri->kanan.
-    const ik = id === 6 ? smooth((f - 1000) / 100) : 0;
+    // (a) garis tinta TUMBUH saat Pliny menulis (S11, f1000-1100), kiri->kanan.
+    const ik = id === 11 || id === 12 ? smooth((f - 1000) / 100) : 0;
     this.inkLine.scale.x = Math.max(0.001, ik);
     this.inkLine.position.x = -0.35 + 0.25 * ik;
-    this.inkLine.visible = id === 6 && ik > 0.001;
-    // (a2) quill 3D mengikuti ujung garis tinta + sapuan selama menulis (S6,
+    this.inkLine.visible = (id === 11 || id === 12) && ik > 0.001;
+    // (a2) quill 3D mengikuti ujung garis tinta + sapuan selama menulis (S11,
     // f1000-1100). Ujung tinta (dunia): x -1.54 -> -1.05 saat ik 0->1; sapuan
-    // menggeser ±0.06 m. Terlihat hanya saat menulis (S6a akhir + S6b insert).
-    this.quill3d.visible = id === 6 && f >= 1000 && f < 1100;
+    // menggeser ±0.06 m. Terlihat hanya saat menulis (S11a akhir + S11b insert).
+    this.quill3d.visible = (id === 11 || id === 12) && f >= 1000 && f < 1100;
     this.quill3d.position.x = -1.54 + 0.69 * ik + 0.06 * Math.sin((f - 1000) * 0.35);
     this.quill3d.position.z = 97.0 + 0.07 * ik;
-    // (b) debu cetakan MEMUDAR saat disikat (S8b, f1451-1556): opacity 0.75 -> 0.
-    const dk = id === 8 ? smooth((f - 1451) / 105) : 0;
+    // (b) debu cetakan MEMUDAR saat disikat (S16 K3, f1480-1556): opacity 0.75 -> 0.
+    const dk = id === 16 ? smooth((f - 1480) / 76) : 0;
     (this.castDust.material as THREE.MeshBasicMaterial).opacity = 0.75 * (1 - dk);
-    this.castDust.visible = id === 8 && dk < 1;
-    // (c) garis telusur TUMBUH mengikuti tangan (S7, f1167-1350).
-    const tk = id === 7 ? smooth((f - 1167) / 183) : 0;
+    this.castDust.visible = id === 16 && dk < 1;
+    // (c) garis telusur TUMBUH mengikuti tangan (S13/S14, f1167-1350).
+    const tk = id === 13 || id === 14 ? smooth((f - 1167) / 183) : 0;
     this.traceLine.scale.x = Math.max(0.001, tk);
     this.traceLine.position.x = 0.8 - 0.8 * tk;
-    this.traceLine.visible = id === 7 && tk > 0.001;
+    this.traceLine.visible = (id === 13 || id === 14) && tk > 0.001;
     // (d) puing S4 muncul saat abu turun (ashAt > 0.3, dari S3), bukan di S1 damai.
     this.debris.visible = ash > 0.3;
     // (e) P5v3: roti 3D di lempengan TIDAK LAGI menyusut di S9b — bread callback
@@ -1005,35 +1012,36 @@ export class PompeiiWorld {
       this.ashPile.scale.set(1, ak, 1);
       this.ashPile.position.y = 1.5 * ak; // alas tetap di tanah saat tumbuh
     }
-    // (h) stream plester + kolam (S9a, f1556-1674, H2): stream TUMBUH ke bawah
+    // (h) stream plester + kolam (S17, f1556-1674, H2): stream TUMBUH ke bawah
     // dari bejana (ujung atas TETAP y 1.5); kolam MEMBESAR (rongga terisi plester).
-    const pourK = id === 9 ? smooth((f - 1556) / 118) : 0;
-    this.pourStream.visible = id === 9 && f >= 1556 && f < 1674;
+    // Kolam tetap terlihat di S18 (reveal) — pourK = 1 di sana.
+    const pourK = id === 17 ? smooth((f - 1556) / 118) : id === 18 ? 1 : 0;
+    this.pourStream.visible = id === 17 && f >= 1556 && f < 1674;
     if (this.pourStream.visible) {
       const sk = Math.max(0.001, pourK);
       this.pourStream.scale.set(1, sk, 1);
       this.pourStream.position.y = 1.5 - 1.95 * sk; // pusat turun, ujung atas tetap
     }
-    this.plasterPool.visible = id === 9 && pourK > 0.001;
+    this.plasterPool.visible = (id === 17 || id === 18) && pourK > 0.001;
     if (this.plasterPool.visible) this.plasterPool.scale.set(Math.max(0.001, pourK), 1, Math.max(0.001, pourK));
-    // (i) cetakan NAIK keluar dari rongga (S9b, f1674-1792): castFigure naik 2.5 m.
-    const liftK = id === 9 ? smooth((f - 1674) / 118) : (id > 9 ? 1 : 0);
+    // (i) cetakan NAIK keluar dari rongga (S18, f1693-1792): castFigure naik 2.5 m.
+    const liftK = id === 18 ? smooth((f - 1693) / 99) : (id > 18 ? 1 : 0);
     this.castFigure.position.y = 2.5 * liftK;
-    // (j) tumbuhan timelapse (S8a, f1350-1451): semak di bukit TUMBUH 0 -> 1.4.
-    const plantK = id === 8 ? smooth((f - 1350) / 101) : (id > 8 ? 1 : 0);
+    // (j) tumbuhan timelapse (S15, f1350-1427): semak di bukit TUMBUH 0 -> 1.4.
+    const plantK = id === 15 ? smooth((f - 1350) / 77) : (id > 15 ? 1 : 0);
     this.timelapsePlants.forEach((p) => {
       p.visible = buried > 0.02 && plantK > 0.001;
       if (p.visible) p.scale.setScalar(1.4 * Math.max(0.001, plantK));
     });
-    // (k) P18: penanda garis waktu (S8) — BERGERAK 79 -> 1748 selama timelapse
-    // S8a (f1350-1451, waktu berlalu; bergerak sepanjang sumbu z, utara ->
-    // selatan), menetap di 1748 saat penggalian S8b. Hanya tampil di S8
-    // (di S9 garis waktu tetap ada sebagai set dressing galian, tapi
-    // penandanya disembunyikan — fokus S9 adalah 1863/Fiorelli).
+    // (k) P18: penanda garis waktu (S15/S16) — BERGERAK 79 -> 1748 selama
+    // timelapse S15 (f1350-1427, waktu berlalu; bergerak sepanjang sumbu z,
+    // utara -> selatan), menetap di 1748 saat penggalian S16. Hanya tampil di
+    // S15/S16 (di S17+ garis waktu tetap ada sebagai set dressing galian, tapi
+    // penandanya disembunyikan — fokus S17 adalah 1863/Fiorelli).
     if (this.timelineMarker) {
-      const mk = id === 8 ? smooth((f - 1350) / 101) : 1;
+      const mk = id === 15 ? smooth((f - 1350) / 77) : 1;
       this.timelineMarker.position.z = -1.5 + 1.5 * mk;
-      this.timelineMarker.visible = id === 8;
+      this.timelineMarker.visible = id === 15 || id === 16;
     }
     // ---- cast ----
     const right = V(0, 0, 0).setFromMatrixColumn(cam.matrixWorld, 0);

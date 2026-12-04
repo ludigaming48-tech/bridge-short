@@ -85,13 +85,14 @@ const blob = (out: Stage, x: number, y: number, z: number, sc = 1) => {
 };
 
 /** everyone with a face in shot `id` at time t (t = seconds within the video).
- *  Cut frame (RETIME Tigor 13:24 — SHOT_STARTS_S [0 / 5.567 / 13.842 / 20.709 /
- *  26.865 / 31.972 / 38.885 / 44.992 / 51.866 / 59.742 / 67.5]):
- *  S1a f0-80, S1b f80-167, S2a f167-316, S2b f316-415, S3a f415-520, S3b f520-621,
- *  S4a f621-683, S4b f683-745, S4c f745-806, S5a f806-883, S5b f883-959,
- *  S6a f959-1063, S6b f1063-1167, S7a f1167-1259, S7b f1259-1350,
- *  S8a f1350-1451, S8b f1451-1556, S9a f1556-1674, S9b f1674-1792,
- *  S10a f1792-1930, S10b f1930-2025.
+ *  Cut frame v4 (20 shot, SHOT_STARTS_S Tigor tetap):
+ *  S1 f0-76 pull | S2 f76-167 serve | S3 f167-273 shield | S4 f273-415 shield+lari |
+ *  S5 f415-514 cover | S6 f514-621 cover+dodge | S7 f621-710 torn+run |
+ *  S8 f710-806 run+rescue (jalur x=-1,5, bebas kanopi) | S9 f806-894 point |
+ *  S10 f894-959 wave | S11 f959-1069 write face+insert | S12 f1069-1167 kapal+face |
+ *  S13 f1167-1270 trace | S14 f1270-1350 kneel+brush | S15 f1350-1427 TIMELAPSE
+ *  (TANPA karakter) | S16 f1427-1556 dig+brush | S17 f1556-1693 pour |
+ *  S18 f1693-1792 reveal | S19 f1792-1892 point+lift shard | S20 f1892-2025 walk+wave.
  *  Batas cut pakai FRAME (bukan detik) agar sinkron dengan kamera (pelajaran f590). */
 export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
   const out: Stage = { places: [], fx: [] };
@@ -106,33 +107,35 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
   };
   switch (id) {
     case 1: {
-      // S1a (f0-70): TITUS PULL — profile, menarik peel berisi roti keluar dari oven.
-      // Berdiri di selatan mulut oven (-7,14.5), hadap utara (-z) ke oven; kamera dari
-      // timur (story S1a) -> profile hadap kanan-layar, tangan push ke arah oven/peel.
-      // pose 1->0 = tangan mulai TERENTANG (di dalam oven) lalu MENARIK (peel keluar).
-      if (f < 80) {
-        const k = f / 80;
-        put({ i: 11, o: TITUS, okey: "titus" }, -7, 0, 14.5, { mode: "stand", expr: k > 0.5 ? "grin" : "neutral", headTilt: -8 * sm(k) }, 1.5,
-          { dx: 0, dz: -1, so: { mode: "push", pose: 1 - k, phase: 0 } });
-      } else {
-        // S1b (f70-146): TITUS SERVE — front, menyodorkan roti segar ke pelanggan.
-        // Tangan kanan (prop loaf) di 1.6*T.a setinggi dada; pelanggan reach menerima.
-        // Two-shot rapat (Titus -2, pelanggan 0) — kamera S1b di tengah keduanya;
-        // vendor/kid TIDAK di S1b (di luar two-shot, horizontal FOV 9:16 sempit).
-        // P5v2: pelanggan MERAIH (reachK 0->1, f80-130) + roti terangkat sedikit
-        // ke arahnya (liftK 0.36->0.56) + keduanya neutral->grin saat tangan bertemu.
-        const rk = prog(f, 80, 130);
-        const lk = 0.36 + 0.2 * prog(f, 80, 167);
-        put({ i: 11, o: TITUS, okey: "titus" }, -2, 0, 14.5, { mode: "stand", expr: "grin", prop: "loaf", liftK: lk, headTilt: -5 * prog(f, 80, 167) }, 1.5);
-        put({ i: 12, o: ROMAN[0], okey: "r0" }, 0, 0, 14, { mode: "stand", expr: rk > 0.6 ? "grin" : "neutral", reach: true, reachK: rk, headTilt: 8 * rk });
-        // P5v3 (S1 hook: kota ramai vs gunung tenang): satu warga berjalan di latar
-        // (march, ke barat) — jalanan terasa sibuk, bukan hanya two-shot.
-        put({ i: 14, o: ROMAN[3], okey: "r3" }, 4 - 2 * prog(f, 80, 167), 0, 17, { mode: "stand" }, 1,
-          { dx: -1, dz: 0, so: { mode: "march", phase: t * 1.8, stride: 1.0 } });
-      }
+      // P5v4 S1 (f0-76): TITUS PULL — profile, menarik peel berisi roti keluar
+      // dari oven. Berdiri di selatan mulut oven (-7,14.5), hadap utara (-z) ke
+      // oven; kamera dari timur (story S1a) -> profile hadap kanan-layar, tangan
+      // push ke arah oven/peel. pose 1->0 = tangan mulai TERENTANG (di dalam
+      // oven) lalu MENARIK (peel keluar).
+      const k = f / 76;
+      put({ i: 11, o: TITUS, okey: "titus" }, -7, 0, 14.5, { mode: "stand", expr: k > 0.5 ? "grin" : "neutral", headTilt: -8 * sm(k) }, 1.5,
+        { dx: 0, dz: -1, so: { mode: "push", pose: 1 - k, phase: 0 } });
       break;
     }
     case 2: {
+      // P5v4 S2 (f76-167): TITUS SERVE — front, menyodorkan roti segar ke
+      // pelanggan. Tangan kanan (prop loaf) di 1.6*T.a setinggi dada; pelanggan
+      // reach menerima. Two-shot rapat (Titus -2, pelanggan 0) — kamera S2a di
+      // tengah keduanya. Pelanggan MERAIH (reachK 0->1, f90-140 — geser dari
+      // f80-130 v3) + roti terangkat sedikit ke arahnya (liftK 0.36->0.56) +
+      // keduanya neutral->grin saat tangan bertemu.
+      const rk = prog(f, 90, 140);
+      const lk = 0.36 + 0.2 * prog(f, 90, 167);
+      put({ i: 11, o: TITUS, okey: "titus" }, -2, 0, 14.5, { mode: "stand", expr: "grin", prop: "loaf", liftK: lk, headTilt: -5 * prog(f, 90, 167) }, 1.5);
+      put({ i: 12, o: ROMAN[0], okey: "r0" }, 0, 0, 14, { mode: "stand", expr: rk > 0.6 ? "grin" : "neutral", reach: true, reachK: rk, headTilt: 8 * rk });
+      // P5v3 (S1 hook: kota ramai vs gunung tenang): satu warga berjalan di latar
+      // (march, ke barat) — jalanan terasa sibuk, bukan hanya two-shot.
+      put({ i: 14, o: ROMAN[3], okey: "r3" }, 4 - 2 * prog(f, 76, 167), 0, 17, { mode: "stand" }, 1,
+        { dx: -1, dz: 0, so: { mode: "march", phase: t * 1.8, stride: 1.0 } });
+      break;
+    }
+    case 3:
+    case 4: {
       // S2: TITUS SHIELD — tangan kanan datar di dahi, kepala mendongak (headTilt -15
       // derajat = kepala ke belakang/atas), menatap kolom letusan. Ekspresi shock.
       // S2a low street (f146-250) + S2b column wide (f250-319): Titus tetap di frame.
@@ -145,9 +148,15 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
         { dx: -0.6, dz: 0.8 });
       put({ i: 13, o: ROMAN[4], okey: "r4" }, -5, 0, 14, { mode: "stand", expr: "nervous", shield: true, shieldK: prog(f, 190, 250), headTilt: -15 * prog(f, 190, 250) }, 1,
         { dx: 0.6, dz: 0.8 });
+      // P5v4 S4 (id 4): 1 warga BERLARI melintasi frame kiri->kanan (march cepat)
+      // — shot wide gunung tidak boleh hanya gunung (pelajaran #7 v2).
+      if (id === 4)
+        put({ i: 15, o: ROMAN[2], okey: "r2run" }, -6 + 12 * prog(f, 300, 400), 0, 13, { mode: "stand", expr: "nervous" }, 1,
+          { dx: 1, dz: 0, so: { mode: "march", phase: t * 2.6, stride: 1.4 } });
       break;
     }
-    case 3: {
+    case 5:
+    case 6: {
       // S3: TITUS COVER — kedua tangan di ATAS kepala, melindungi dari hujan pumice,
       // badan membungkuk (tilt 12 derajat). Warga ikut berlindung. S3a rooftops
       // (f319-410) + S3b street (f410-499).
@@ -167,11 +176,14 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
         out.fx.push({ key: `pumice|3|${i}`, cw: 64, ch: 64, draw: (p: Pen) => fxPuff(p, t + i, "216,203,176"), x: -2 + i * 3.4, y: 2.6 + hh(i, 3) * 1.4, z: 8 + hh(i, 7) * 4, w: 0.28 + hh(i, 5) * 0.16, h: 0.28 + hh(i, 5) * 0.16, flat: false });
       break;
     }
-    case 4: {
-      // Shot 4 (awan panas, f621-806): TORN -> RUN -> RESCUE (v2 S4+S5 digabung —
-      // Tigor Baris 4 = surge; dilema + pelarian + menolong dalam satu shot).
-      // Batas frame (bukan detik): kamera cut S4a->S4b di f683, S4b->S4c di f745 —
-      // cast HARUS ganti di frame yang sama (pelajaran f590 v2: t<19.67 = f591).
+    case 7:
+    case 8: {
+      // P5v4 S7 (f621-710) + S8 (f710-806): TORN -> RUN -> RESCUE. Batas frame:
+      // kamera cut S7a->whip f680, S8 tracking f710, S8b rescue f770 — cast
+      // ganti di frame yang sama (pelajaran f590 v2).
+      // P5v4 (shot list S6/S8): jalur lari x=-1,5 — BEBAS kanopi (1,10); v3 x=0
+      // menabrak kanopi di jalur lari (S4b LEMAH v3). Kamera tracking ikut
+      // digeser (story S8a x=-4,5, look x=-1,5).
       if (f < 683) {
         // S4a (f621-683): TITUS TORN — dilemma CU dari sisi lain (front, kamera selatan).
         // Oven di bg kiri, jalan keluar di kanan; tangan kiri ke bawah-kiri (oven),
@@ -191,10 +203,10 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
         // P5v2: lari SUDAH gerak (march + z + tracking) — tambah nervous->shock
         // di tengah lari (f714, saat surge menyusul).
         const z = 8 + (t - 22.767) * 1.8;
-        put({ i: 11, o: TITUS, okey: "titus" }, 0, 0, z, { mode: "stand", expr: f > 714 ? "shock" : "nervous", tilt: 12 }, 1.5,
+        put({ i: 11, o: TITUS, okey: "titus" }, -1.5, 0, z, { mode: "stand", expr: f > 714 ? "shock" : "nervous", tilt: 12 }, 1.5,
           { dx: 0, dz: 1, so: { mode: "run", phase: t * 2.4, stride: 1.5, stomp: 1.2 } });
         for (let i = 0; i < 2; i++)
-          out.fx.push({ key: `ashfly|4|${i}`, cw: 64, ch: 64, draw: (p: Pen) => fxPuff(p, t + i, "200,188,158"), x: -1 + i * 2, y: 1.2 + hh(i, 11) * 1.0, z: z + 1 + hh(i, 13) * 2, w: 0.22, h: 0.22, flat: false });
+          out.fx.push({ key: `ashfly|4|${i}`, cw: 64, ch: 64, draw: (p: Pen) => fxPuff(p, t + i, "200,188,158"), x: -2.5 + i * 2, y: 1.2 + hh(i, 11) * 1.0, z: z + 1 + hh(i, 13) * 2, w: 0.22, h: 0.22, flat: false });
       } else {
         // S4c (f745-806): TITUS RESCUE — membungkuk (tilt 18 derajat) + reach ke
         // wanita yang jatuh; tangan kanan menyentuh tangan wanita (KONTAK).
@@ -206,13 +218,14 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
         const rk = prog(f, 745, 782);
         const haul = prog(f, 782, 806);
         const bend = 18 + 10 * rk - 6 * haul;
-        put({ i: 11, o: TITUS, okey: "titus" }, 0, 0, 10, { mode: "stand", expr: rk > 0.7 ? "smile_closed" : "nervous", reach: true, reachK: rk, tilt: bend, headTilt: 10 * rk }, 1.5);
-        put({ i: 12, o: ROMAN[2], okey: "r2" }, 0.8 - 0.4 * haul, 0, 11.5 - 0.7 * haul, { mode: "fall", expr: rk > 0.7 ? "smile_closed" : "shock", headTilt: 15 * rk });
+        put({ i: 11, o: TITUS, okey: "titus" }, -1.5, 0, 10, { mode: "stand", expr: rk > 0.7 ? "smile_closed" : "nervous", reach: true, reachK: rk, tilt: bend, headTilt: 10 * rk }, 1.5);
+        put({ i: 12, o: ROMAN[2], okey: "r2" }, -0.7 - 0.4 * haul, 0, 11.5 - 0.7 * haul, { mode: "fall", expr: rk > 0.7 ? "smile_closed" : "shock", headTilt: 15 * rk });
       }
       break;
     }
-    case 5: {
-      // Shot 5 (Plinius Muda, f806-959): PLINY POINT -> WAVE ke kapal paman.
+    case 9:
+    case 10: {
+      // P5v4 S9 (f806-894) + S10 (f894-959): PLINY POINT -> WAVE ke kapal paman.
       // S5a (f806-883): Pliny POINT ke kolom letusan di seberang teluk.
       // S5b (f883-959): Pliny WAVE ke kapal pamannya yang berlayar menyelamatkan
       // (kapal ke utara, ke Pompeii — world.ts, berlayar dari t=26.865).
@@ -233,8 +246,9 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
       }
       break;
     }
-    case 6: {
-      // Shot 6 (dua surat, f959-1167): PLINY WRITE — 3 setup (P5v3, pola Cashiers:
+    case 11:
+    case 12: {
+      // P5v4 S11 (f959-1069) + S12 (f1069-1167): PLINY WRITE — 3 setup (P5v3,
       // wajah -> INSERT tangan+alat -> wajah). S6a wajah (f959-1030) + S6b INSERT
       // (f1030-1100) + S6c wajah kembali (f1100-1167). Batas frame = cut kamera
       // (story.ts CAMS 6: f1030 + f1100).
@@ -278,8 +292,8 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
       }
       break;
     }
-    case 7: {
-      // S7: FIORELLI/ARCHAEOLOGIST TRACE — profile, membungkuk ke strata cutaway,
+    case 13: {
+      // P5v4 S13 (f1167-1270): ARCHAEOLOGIST TRACE — profile, membungkuk ke strata
       // tangan menelusuri lapisan abu (push, pose 0.6, lean ~8 derajat). S7a face-on
       // (f1110-1220) + S7b oblique (f1220-1330, kamera dari sisi lain).
       // FIX restill-1: arkeolog di (1.5,-11) menghadap barat-laut ke strata (0,-14) —
@@ -290,52 +304,54 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
       // P5v2: tangan MELUNCUR di sepanjang strata (push pose 0.15->0.85, f1167-1330;
       // torso ikut condong 2->12 derajat) + garis telusur TUMBUH di dinding strata
       // (world.ts) + neutral->grin saat menemukan lapisan. Kamera mengikuti tangan.
-      const pk = 0.15 + 0.7 * prog(f, 1167, 1330);
-      put({ i: 31, o: ARCHAEOLOGIST, okey: "arch" }, 0.8, 0, -11, { mode: "stand", expr: prog(f, 1250, 1350) > 0.5 ? "sad" : "neutral" }, 1.2,
+      const pk = 0.15 + 0.7 * prog(f, 1167, 1270);
+      put({ i: 31, o: ARCHAEOLOGIST, okey: "arch" }, 0.8, 0, -11, { mode: "stand", expr: prog(f, 1220, 1270) > 0.5 ? "sad" : "neutral" }, 1.2,
         { dx: -0.3, dz: -1, so: { mode: "push", pose: pk, phase: 0 } }); // P5v3 H3: "grin" -> "sad" (menelusuri kota yang terkubur = solemn/muram, P6)
       break;
     }
-    case 8: {
-      if (f < 1451) {
-        // S8a (f1350-1451): ARCHAEOLOGIST DIG — ayun pickaxe (k 0..1 naik-turun)
-        // menggali timbunan abu. Gerakan ayun, bukan palu statis.
-        // FIX restill-1: k LAMA = 0.5+0.5*sin(t*4) — sin(t*4) ≈ -0.8..-0.99 SELAMA
-        // S8a (t*4 = 180..193 rad), jadi k ≈ 0 terus = pick TIDAK PERNAH naik
-        // (GAGAL: ia cuma berdiri, pick di bahu). k BARU bersiklus per-frame
-        // (periode ~25f, ~4 ayunan selama S8a) + tilt 10 (membungkuk ke galian).
-        // FIX restill-2: arkeolog (6,6) -> (5.5,6) = sisi BARAT galian (8,8) — ia
-        // tidak lagi berdiri DI ANTARA kamera dan galian; + tilt 10 -> 15 (lean
-        // lebih terlihat). Kamera S8a juga naik (story.ts) agar lubang galian
-        // terlihat dari atas (kamera rendah y=2.5 = lubang tidak terbaca).
-        // P5v2: kepulan debu di titik hantaman setiap kali pick MENOHOK (sin = 1:
-        // f≈1356/1381/1407/1432, puff 18 f) + neutral->grin saat cetakan mulai
-        // kelihatan (f1400).
-        const k = 0.5 + 0.5 * Math.sin((f - 1350) * 0.25);
-        put({ i: 31, o: ARCHAEOLOGIST, okey: "arch" }, 4.0, 0, 6.5, { mode: "stand", expr: f > 1400 ? "stern" : "neutral", prop: ["pick", k], tilt: 15 }, 1.2); // P5v3 ronde-3: arkeolog pindah (5.5,6) -> (4.0,6.5) — posisi LAMA tepat di depan papan situs (5.5,5.0), hanya "1" yang terbaca (GAGAL f1400). Kini di barat papan: papan + garis waktu terlihat.
-        for (const sf of [1356, 1381, 1407, 1432]) {
+    case 14: {
+      // P5v4 S14 (f1270-1350): arkeolog BERLUTUT + menyikat abu dari cetakan
+      // terbaring (sosok putih, sopan) — cetakan terungkap sedikit demi sedikit
+      // = prop berubah keadaan. Ekspresi sad solemn -> netral muram. P6: tanpa senyum.
+      const rk = prog(f, 1270, 1310);
+      const sweep = f >= 1310 ? 0.3 * Math.sin((f - 1310) * 0.3) : 0;
+      put({ i: 31, o: ARCHAEOLOGIST, okey: "arch" }, 0.8, 0, -11, { mode: "sit", expr: prog(f, 1310, 1350) > 0.5 ? "sad" : "neutral", reach: true, reachK: rk, sweepK: sweep, prop: "brush" }, 1.2,
+        { dx: -0.3, dz: -1 });
+      break;
+    }
+    case 15: {
+      // P5v4 S15 (f1350-1427): TIMELAPSE — SATU-SATUNYA shot tanpa karakter
+      // (2,56 dtk <= 4 dtk). Pengganti aksi: tumbuhan tumbuh + cahaya berubah +
+      // marker garis waktu bergerak (world.ts). Sengaja kosong.
+      break;
+    }
+    case 16: {
+      if (f < 1480) {
+        // P5v4 S16 K1/K2 (f1427-1480): ARCHAEOLOGIST DIG — ayun pickaxe (k 0..1
+        // naik-turun) menggali timbunan abu. k bersiklus per-frame (periode ~25f).
+        // Arkeolog di (4.0,6.5) = sisi BARAT galian — tidak menutupi papan situs
+        // (5.5,5.0); kamera S16a menengahkan ia (v3 S8a 20,6-21,7% GAGAL A4).
+        const k = 0.5 + 0.5 * Math.sin((f - 1427) * 0.25);
+        put({ i: 31, o: ARCHAEOLOGIST, okey: "arch" }, 4.0, 0, 6.5, { mode: "stand", expr: f > 1470 ? "stern" : "neutral", prop: ["pick", k], tilt: 15 }, 1.2);
+        for (const sf of [1435, 1460]) {
           const pt = (f - sf) / 18;
           if (pt >= 0 && pt <= 1)
             out.fx.push({ key: `digpuff|${sf}`, cw: 64, ch: 64, draw: (p: Pen) => fxPuff(p, pt, "200,188,158"), x: 6.5, y: -0.2, z: 7, w: 0.5, h: 0.5, flat: false });
         }
       } else {
-        // S8b (f1451-1556): ARCHAEOLOGIST BRUSH — berlutut (sit) di tepi galian +
-        // reach + sikat kecil di tangan kanan, membersihkan cetakan plester.
-        // FIX restill-2: arkeolog (8,6) -> (5.5,8) = tepi BARAT galian (8,8),
-        // menghadap timur ke cetakan (di dalam galian) + kamera (story.ts) — ia
-        // tidak lagi duduk DI ANTARA kamera (selatan) dan cetakan = cetakan
-        // tersembunyi di balik badannya (OK-LEMAH). Kamera BARU dari timur (12,8)
-        // tinggi (y=4.5) melihat ke bawah ke dalam galian = cetakan putih terlihat.
-        // P5v2: tangan MENURUN ke cetakan (reachK 0->1, f1451-1490) lalu MENYIKAT
-        // bolak-balik (sweepK ±0.3, f1490+) + debu cetakan MEMUDAR saat disikat
-        // (world.ts) + neutral->smile saat bentuk tubuh muncul.
-        const rk = prog(f, 1451, 1490);
-        const sweep = f >= 1490 ? 0.3 * Math.sin((f - 1490) * 0.3) : 0;
-        put({ i: 31, o: ARCHAEOLOGIST, okey: "arch" }, 5.5, 0, 8, { mode: "sit", expr: prog(f, 1500, 1556) > 0.5 ? "smile_closed" : "neutral", reach: true, reachK: rk, sweepK: sweep, prop: "brush" }, 1.2,
+        // P5v4 S16 K3 (f1480-1556): ARCHAEOLOGIST BRUSH — berlutut (sit) di tepi
+        // galian + reach + sikat kecil, membersihkan dinding yang muncul.
+        // Tangan MENURUN (reachK 0->1, f1480-1510) lalu MENYIKAT bolak-balik
+        // (sweepK ±0.3, f1510+) + debu cetakan MEMUDAR saat disikat (world.ts).
+        const rk = prog(f, 1480, 1510);
+        const sweep = f >= 1510 ? 0.3 * Math.sin((f - 1510) * 0.3) : 0;
+        put({ i: 31, o: ARCHAEOLOGIST, okey: "arch" }, 5.5, 0, 8, { mode: "sit", expr: prog(f, 1520, 1556) > 0.5 ? "smile_closed" : "neutral", reach: true, reachK: rk, sweepK: sweep, prop: "brush" }, 1.2,
           { dx: 0.97, dz: 0.24 }); // P5v3: "smile" -> "smile_closed" (cetakan = jenazah, takjub yang khidmat, P6) // P5v2: hadap TIMUR (ke cetakan + kamera) — tanpa ini ia SIDE (kamera timur, hadap selatan c=0.24) dan reachK/sweepK/brush TIDAK ter-render (bodySide, SideOpts kosong = statis).
       }
       break;
     }
-    case 9: {
+    case 17:
+    case 18: {
       // Shot 9 (Fiorelli 1863, f1556-1792): P5v3 — TUANG plester + CETAKAN TERANGKAT.
       // Bread callback v2 (roti gosong) DIGANTI — narasi Baris 9 "menuang plester"
       // (P1 literal). S9a (f1556-1674): Fiorelli di tepi selatan galian (8,11),
@@ -356,27 +372,33 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
       }
       break;
     }
-    case 10: {
-      if (f < 1930) {
-        // S10a (f1792-1930): VISITOR POINT — pengunjung menunjuk Vesuvius (kamera dari
-        // timur, Vesuvius di kanan-layar, searah tangan point yang ke atas-kanan).
-        // FIX restill-1: KID di (2,12) terpotong di tepi kanan-bawah (terlalu dekat
-        // kamera) — pindah ke (1.5,10), sejajar ROMAN[0], keduanya dalam frame.
-        // P5v2: lengan pengunjung NAIK menunjuk (pointK 0->1, f1792-1830) + anak
-        // NAIK melambai (waveK 0->1, f1800-1840) + kepala mendongak + neutral->grin.
+    case 19: {
+      // P5v4 S19 (f1792-1892): VISITOR POINT ke Vesuvius (pengunjung menunjuk,
+      // anak menunjuk mosaik) -> K2 CU: pengunjung MENGANGKAT shard/fresko
+      // (liftK) + menoleh ke kamera. Twist tenang: smile_closed, bukan grin lebar.
+      if (f < 1850) {
         const pk = prog(f, 1792, 1830);
         put({ i: 41, o: ROMAN[0], okey: "r0" }, 0, 0, 10, { mode: "stand", expr: pk > 0.5 ? "smile_closed" : "neutral", point: true, pointK: pk, headTilt: -12 * pk }); // P5v3: "grin" -> "smile_closed" (takjub, bukan senyum lebar — P6)
         const wk = prog(f, 1800, 1840);
         put({ i: 42, o: KID, okey: "kid" }, 1.5, 0, 10, { mode: "stand", expr: "smile", wave: 0.5 + 0.5 * Math.sin(t * 6), waveK: wk }, 0.72); // P5v3: "laugh" -> "smile" (P6)
       } else {
-        // S10b (f1930-2025): ARCHAEOLOGIST HOLD — CU, memegang pecahan tembikar
-        // (prop shard) di tangan kanan setinggi dada, reruntuhan di bg.
-        // Outro sunyi (f1897-2025) — pola D9: visual bertahan setelah VO habis.
-        // P5v2: pecahan DIANGKAT dari dada ke atas kepala (liftK 0->1, f1930-1970)
-        // + kepala mendongak + grin.
-        const lk = prog(f, 1930, 1970);
-        put({ i: 31, o: ARCHAEOLOGIST, okey: "arch" }, 2, 0, 12, { mode: "stand", expr: "smile_closed", prop: "shard", liftK: lk, headTilt: -8 * lk }, 1.2); // P5v3: "grin" -> "smile_closed" (P6)
+        const lk = prog(f, 1850, 1892);
+        put({ i: 41, o: ROMAN[0], okey: "r0" }, 0, 0, 10, { mode: "stand", expr: "smile_closed", prop: "shard", liftK: lk, headTilt: -8 * lk });
+        put({ i: 42, o: KID, okey: "kid" }, 1.5, 0, 10, { mode: "stand", expr: "smile", point: true, pointK: prog(f, 1850, 1892) }, 0.72);
       }
+      break;
+    }
+    case 20: {
+      // P5v4 S20 (f1892-2025): outro senyap — PENGUNJUNG + ANAK BERJALAN di
+      // jalan reruntuhan (march, beriringan) -> AKHIR: berhenti + menoleh ke
+      // Vesuvius + melambaikan tangan pelan (waveK kecil, perpisahan tenang).
+      const wk = prog(f, 2000, 2025);
+      const walk = prog(f, 1892, 2000);
+      const z = 10 + 3 * walk;
+      put({ i: 41, o: ROMAN[0], okey: "r0" }, 0, 0, z, { mode: "stand", expr: "smile_closed", wave: wk > 0 ? 0.5 + 0.5 * Math.sin(t * 4) : 0, waveK: wk, headTilt: -6 * wk }, 1,
+        { dx: 0, dz: 1, so: { mode: "march", phase: t * 1.8, stride: 1.0 } });
+      put({ i: 42, o: KID, okey: "kid" }, 1.5, 0, z, { mode: "stand", expr: "smile", wave: wk > 0 ? 0.5 + 0.5 * Math.sin(t * 4) : 0, waveK: wk }, 0.72,
+        { dx: 0, dz: 1, so: { mode: "march", phase: t * 1.8 + 0.5, stride: 0.8 } });
       break;
     }
   }

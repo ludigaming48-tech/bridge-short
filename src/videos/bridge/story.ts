@@ -129,6 +129,51 @@ const zoom = (pos: V3, look: V3, fov: number, k: number, rest: Partial<Cam> = {}
 /** a roll-only move on top of an existing framing */
 const rolled = (s: (f: number) => Shot, roll: number) => (f: number): Shot => ({ ...s(f), roll });
 
+/** P5v4 (studi ulang 6 prioritas, checklist butir 2/3/6): `snap()` easing —
+ *  wind-up kecil (u 0-0.2: 0 -> -0.12) -> snap cepat (0.2-0.45: -> 1) ->
+ *  overshoot (0.45-0.7: 1.08) -> settle (0.7-1: 1). Dipakai untuk gestur
+ *  (lengan menunjuk/menarik) dan punch kamera. BUKAN `snapEnd` (ujung tali
+ *  backstay bridge) dan BUKAN `BridgeState.snap` — ketiganya hal berbeda.
+ *  Sumber p7-titanic DIVERIFIKASI TIDAK ADA (grep branch p7-titanic 2026-12-05:
+ *  hanya `snap` sebagai field BridgeState + `snapEnd`): ini bangun baru. */
+export const snap = (u: number): number => {
+  const x = clamp01(u);
+  if (x < 0.2) return -0.12 * smooth(x / 0.2);
+  if (x < 0.45) return -0.12 + 1.12 * smooth((x - 0.2) / 0.25);
+  if (x < 0.7) return 1 + 0.08 * Math.sin(((x - 0.45) / 0.25) * Math.PI);
+  return 1;
+};
+/** P5v4: putar posisi kamera mengelilingi titik look sebesar `deg` (derajat,
+ *  sumbu Y) — orbit ringan untuk shot S1/S4/S15/S20 v4. y kamera tidak berubah. */
+export const orbitPos = (pos: V3, look: V3, deg: number): V3 => {
+  const a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+  const dx = pos[0] - look[0], dz = pos[2] - look[2];
+  return [look[0] + dx * c + dz * s, pos[1], look[2] - dx * s + dz * c];
+};
+/** P5v4: kunci whip pan — glide 6 frame (bukan 24 default `run`) dari framing
+ *  lama ke framing baru. Generik agar dipakai pompeii/story.ts (Shot-nya
+ *  struktural sama dengan bridge). */
+export const whipPan = <S>(f: number, s: (f: number) => S, dur = 6) => ({ f, dur, s });
+/** P5v4: tinggi proyeksi subjek di frame (fraksi tinggi frame 0..1):
+ *  pctH = h / (2 * dist * tan(fov/2)). Dipakai QA A4 (FAIL bila <0.30 di
+ *  shot aksi) dan oleh `insertCU`. */
+export const charPctH = (h: number, dist: number, fovDeg: number): number =>
+  h / (2 * dist * Math.tan((fovDeg * Math.PI) / 360));
+/** P5v4: INSERT close-up — ambil framing dasar `base`, lalu dolly mendekat
+ *  sampai subjek setinggi `h` meter mengisi `targetPctH` dari tinggi frame.
+ *  k dijepit [0.35, 1]: tidak pernah menjauh, tidak pernah menembus subjek.
+ *  (Pola manual v3: S6b insert top-down/45°, S9a insert bejana, S10b CU shard.) */
+export const insertCU = (base: (f: number) => Shot, h: number, targetPctH: number): ((f: number) => Shot) =>
+  (f: number): Shot => {
+    const b = base(f), fov = b.fov ?? 40;
+    const d = Math.hypot(b.pos[0] - b.look[0], b.pos[1] - b.look[1], b.pos[2] - b.look[2]) || 1;
+    const k = Math.max(0.35, Math.min(1, charPctH(h, d, fov) / targetPctH));
+    return {
+      pos: [b.look[0] + (b.pos[0] - b.look[0]) * k, b.look[1] + (b.pos[1] - b.look[1]) * k, b.look[2] + (b.pos[2] - b.look[2]) * k],
+      look: b.look, fov, roll: b.roll ?? 0,
+    };
+  };
+
 // near-left anchorage where the bolt lives, and the free end of the snapped backstay
 export const ANCHOR: V3 = [-2.7, D0 + 0.62, -37];
 export const snapEnd = (snap: number): V3 => {
