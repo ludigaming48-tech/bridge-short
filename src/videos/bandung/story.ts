@@ -25,12 +25,12 @@
 //   2. Sinkronkan JUGA (di luar file ini, lane audio): BANDUNG_SHOTS di
 //      work/audio/mix_bandung.py + SFX cue times + caption .ass.
 //   3. BATAS: key kamera kedua tiap shot = shot-start + offset (S1 +100,
-//      S2 +120, S3 +115, S4 +88, S5 +77, S6 +110, S7 +90, S8 +101, S9 +95,
-//      S10 +146 frame). K() menjepit offset itu ke panjang shot (min. 24 f
-//      push-in tersisa) — bila VO Tigor memendekkan sebuah shot di bawah
-//      offsetnya, key kedua menempel di akhir shot: framing akhir tetap
-//      benar, transisi tengah yang hilang. Bila memanjang, key bergeser
-//      bersama shot-start (piecewise, benar).
+//      S1 +100/+166, S2 +97/+177, S3 +115, S4 +88, S5 +77, S6 +110/+177,
+//      S7 +90, S8 +101, S9 +95, S10 +110/+182 frame). K() menjepit offset itu
+//      ke panjang shot (min. 24 f push-in tersisa) — bila VO Tigor memendekkan
+//      sebuah shot di bawah offsetnya, key kedua menempel di akhir shot:
+//      framing akhir tetap benar, transisi tengah yang hilang. Bila memanjang,
+//      key bergeser bersama shot-start (piecewise, benar).
 //   4. Bila durasi total bergeser dari 67,5 dtk, TOTAL + ujung SHOT_STARTS_S
 //      ikut berubah — dan render-bandung.yml (2025 frame) + mix ikut.
 //
@@ -44,8 +44,10 @@
 // musyawarah (shot 4, prop diegetik di tengah scene — BUKAN papan di tepi
 // frame; cacat shot 8 Pisa: papan ~90% di luar frame kiri).
 // Continuous slow push-ins; big reframes are cuts; no hand-held float.
-// NO text/caption/label anywhere in the 3D world — caption dibakar saat mux,
-// watermark "INK THE ARCHIVE" overlay di Bandung.tsx (bukan di dunia 3D).
+// Label diegetik ADA di dunia 3D (P7/P21 — papan/plakat/ jam, BUKAN caption);
+// caption/subtitle dibakar saat mux, watermark "INK THE ARCHIVE" overlay di
+// Bandung.tsx (bukan di dunia 3D). P21: tiap label punya jendela frame sendiri
+// (world.ts labels f0/f1, maks 3-4 dtk, hilang saat beat berganti).
 // LIGHT: preset bridge hanya day/golden — malam api dibawakan golden +
 // `night` (matahari dimatikan + sun disc disembunyikan, world.ts).
 // Busur cahaya: senja -> siang -> siang -> siang -> sore -> malam api ->
@@ -109,9 +111,11 @@ export const evacSlot = (i: number, t: number): [number, number] => {
 // (shot 7), burns down through the depot blast, and is out by the dawn hill (shot 9).
 export const fireAt = (t: number) =>
   lin([[0, 0], [SHOT_STARTS_S[5], 0], [SHOT_STARTS_S[5] + 3.5, 0.85], [SHOT_STARTS_S[6], 1], [SHOT_STARTS_S[7], 1], [SHOT_STARTS_S[7] + 4.04, 0.55], [SHOT_STARTS_S[8], 0.3], [SHOT_STARTS_S[8] + 3.02, 0.08], [SHOT_STARTS_S[9], 0], [67.5, 0]], t);
-// Depot blast flash: sharp spike at the line-8 cut (shot 8 start), gone in ~2.5 s.
+// Depot blast flash: sharp spike at the S8b cut (f1557 = 51,90 dtk), gone in
+// ~2.5 s. P8 P25 (Fase 1): ledakan di S8b, BUKAN di awal S8 — S8a = penyebab
+// (Toha/Ramdan menyalakan sumbu), S8b = klimaks sendiri dengan efek penuh.
 export const blastAt = (t: number) => {
-  const s0 = SHOT_STARTS_S[7];
+  const s0 = SHOT_STARTS_S[7] + 101 / FPS;
   if (t < s0 || t > s0 + 2.54) return 0;
   const u = (t - s0) / 2.54;
   return Math.exp(-u * 3.2) * (1 - smooth(u / 0.12));
@@ -183,58 +187,70 @@ const dolly = (pos: V3, look: V3, k: number, rest: Partial<Cam> = {}): Shot =>
 // The city is centred on the origin; the railway (z = -6..6) divides British north
 // (z < 0) from TRI south (z > 0). The evacuation road runs south (+z) to the hills
 // at z ~ 80; the depot sits at Dayeuhkolot (-18, 34); the dawn hill at z ~ 70.
-// shot 1: Darma CLOSE-UP in front of his shop (camera ~3.9 m, fov 36, scale 1.5 —
-// head + shoulders, face >= ~20% frame height, pola Krakatau v3 S1a), then a
-// medium of the shop + torch + 1946 street. Torch flame is a cast Fx billboard.
-const S1a = (f: number) => { const u = easeOut(clamp01((f - SHOT_STARTS_F[0]) / 100)); return dolly([2.5, 2.8, 1.6], [0.5 + 0.5 * u, 2.55, 5.0], pushK(f, SHOT_STARTS_F[0], 0.002), { fov: 36 }); }; // P8 P0-1 (pelajaran P21 #7): pan look.x +0,5 easeOut front-loaded — Darma geser ke kiri, ruang pandang ke arah obor; push 0,002 tetap (naikkan push saja REGRESI framing di #7 iter-1)
-const S1b = (f: number) => dolly([7, 3.2, 14], [0, 2.5, 6], pushK(f, K(1, 100), 0.002), { fov: 46 });
-// shot 2: divided-city aerial (map-like), slow push-in, then a lower oblique
-// so the GLOWING boundary line reads from a second angle
-const S2a = (f: number) => dolly([0, 55, 72], [0, 0, 0], pushK(f, SHOT_STARTS_F[1], 0.0015), { fov: 46 });
-const S2b = (f: number) => dolly([30, 30, 55], [0, 0, 0], pushK(f, K(2, 120), 0.0015), { fov: 46 });
+// shot 1: Darma CLOSE-UP in front of his shop (camera ~2,75 m, fov 36, scale 1.5 —
+// head + shoulders, face >= ~30% frame height (A4, bar L 05:28 — dulu ~20%),
+// pola Krakatau v3 S1a), then a medium of the shop + torch + 1946 street.
+// Torch flame is a cast Fx billboard.
+const S1a = (f: number) => { const u = easeOut(clamp01((f - SHOT_STARTS_F[0]) / 100)); return dolly([2.0, 2.75, 2.7], [0.5 + 0.5 * u, 2.55, 5.0], pushK(f, SHOT_STARTS_F[0], 0.002), { fov: 36 }); }; // P8 P0-1 (pelajaran P21 #7): pan look.x +0,5 easeOut front-loaded — Darma geser ke kiri, ruang pandang ke arah obor; push 0,002 tetap (naikkan push saja REGRESI framing di #7 iter-1)
+const S1b = (f: number) => { const u = easeOut(clamp01((f - K(1, 100)) / 66)); return dolly([7, 3.2, 14], [0 - 1.2 * u, 2.5, 6], pushK(f, K(1, 100), 0.002), { fov: 46 }); }; // P8 Aturan 26: S1b DIPECAH (f100-166, 2,20 dtk) + pan look.x 0→-1,2 (reframing + gerak); dulu 4,43 dtk satu angle
+const S1b2 = (f: number) => dolly([4, 1.2, 12], [0.5, 2.2, 5.5], pushK(f, K(1, 166), 0.002), { fov: 46 }); // P8 Aturan 26/6 prioritas #6: S1b DIPECAH — angle RENDAH dari jalan (Darma + toko + obor berlatar langit senja); kerapatan 2,20 + 2,23 dtk (dulu 4,43 dtk satu angle)
+// shot 2: divided-city aerial (map-like), slow push-in — DIPOTONG jadi 3 angle
+// (P23 + QA-P31/P32, bar L 05:28): aerial 3,23 dtk -> angle DARAT di garis batas
+// (TRI menunjuk ke selatan, perwira Inggris di seberang — karakter penggerak)
+// -> aerial oblique kembali. Segmen peta tanpa karakter TIDAK PERNAH >4 dtk.
+const S2a = (f: number) => dolly([0, 55, 72], [0, 0, 0], pushK(f, SHOT_STARTS_F[1], 0.0025), { fov: 46 }); // P8 Aturan 26: push aerial 0,0015→0,0025 (angle statis — push satu-satunya gerak selain patroli)
+const S2b = (f: number) => dolly([3, 2.4, 10], [0, 1.6, 3], pushK(f, K(2, 97), 0.002), { fov: 40 });
+const S2c = (f: number) => dolly([30, 30, 55], [0, 0, 0], pushK(f, K(2, 177), 0.0025), { fov: 46 }); // P8 Aturan 26: push aerial 0,0015→0,0025 (lihat S2a)
 // shot 3: ultimatum post close-up (British tent at [-14, -14]) — the letter
 // handover, then a cut to the wall clock near midnight
-const S3a = (f: number) => dolly([-10, 2.0, -10], [-13.5, 1.5, -13], pushK(f, SHOT_STARTS_F[2], 0.002), { fov: 40 });
+const S3a = (f: number) => dolly([-11, 2.0, -11], [-13.5, 1.5, -13], pushK(f, SHOT_STARTS_F[2], 0.003), { fov: 40 }); // P8 A4: diperketat (dulu [-10,2,-10], 4,63 m) — dua pria >=30% H saat serah-terima; Aturan 26: push 0,002→0,003 (angle statis — dua pria berdiri)
 const S3b = (f: number) => dolly([-8, 2.6, -8], [-10.8, 3.0, -11.8], pushK(f, K(3, 115), 0.002), { fov: 38 });
 // shot 4: council pavilion at [14, 18] — seated circle, then the standing decision
-const S4a = (f: number) => dolly([7, 3, 7], [14, 1.5, 18], pushK(f, SHOT_STARTS_F[3], 0.002), { fov: 48 });
-const S4b = (f: number) => dolly([10, 2.2, 11], [14, 1.8, 17], pushK(f, K(4, 88), 0.002), { fov: 42 });
+const S4a = (f: number) => dolly([7, 3, 7], [14, 1.5, 18], pushK(f, SHOT_STARTS_F[3], 0.003), { fov: 48 }); // P8 Aturan 26: push 0,002→0,003 (lingkaran duduk — gerak utama = push + Nasution menunjuk)
+const S4b = (f: number) => dolly([11.5, 2.2, 13.5], [14, 1.8, 17], pushK(f, K(4, 88), 0.002), { fov: 42 }); // P8 A4: diperketat (dulu [10,2.2,11], 7,22 m) — Nasution menunjuk >=30% H
 // shot 5: evacuation road — low side view along the walking crowd, then a
 // CLOSE-UP of Darma in the column looking back north toward the city
 // (camera north of him: he faces the camera = faces the city).
 const S5a = (f: number) => dolly([-6, 3, 22], [2, 2, 55], pushK(f, SHOT_STARTS_F[4], 0.002), { fov: 50 });
 const S5b = (f: number) => {
   const z = darmaEvacZ(f / FPS);
-  return dolly([DARMA_EVAC_X + 1.5, 2.6, z - 3.4], [DARMA_EVAC_X, 2.3, z], pushK(f, K(5, 77), 0.002), { fov: 36 });
+  return dolly([DARMA_EVAC_X + 1.0, 2.5, z - 2.3], [DARMA_EVAC_X, 2.3, z], pushK(f, K(5, 77), 0.002), { fov: 36 }); // P8 A4: diperketat (dulu +1,5/-3,4, 3,73 m) — Darma >=30% H saat menoleh ke kota
 };
 // shot 6: first torch — close on Darma + the torch at the shop wall, then wide
 // as the fire spreads house to house
-const S6a = (f: number) => dolly([3.0, 2.4, 1.8], [0.6, 1.8, 6.0], pushK(f, SHOT_STARTS_F[5], 0.002), { fov: 42 });
-const S6b = (f: number) => dolly([10, 4, 22], [0, 3, 8], pushK(f, K(6, 110), 0.002), { fov: 48 });
-// shot 7: sea of fire — high aerial over the burning 12 km line, then lower
-// oblique so the GLOWING fire line reads from a second angle
-const S7a = (f: number) => dolly([0, 80, 62], [0, 0, 10], pushK(f, SHOT_STARTS_F[6], 0.0015), { fov: 46 });
-const S7b = (f: number) => dolly([40, 45, 55], [0, 0, 15], pushK(f, K(7, 90), 0.0015), { fov: 46 });
-// shot 8: depot at [-18, 34] — approach on the doorway (youths + crates outside),
-// then wide on the blast
-const S8a = (f: number) => dolly([-8, 3, 44], [-18, 2.5, 37], pushK(f, SHOT_STARTS_F[7], 0.002), { fov: 46, roll: shakeK(f, SHOT_STARTS_F[7], SHOT_STARTS_F[7] + 76, 0.02, 1.2) }); // P8 H6: getar saat blast f1456-1532 (blastAt 2,54 dtk)
-const S8b = (f: number) => dolly([-2, 6, 52], [-18, 4, 34], pushK(f, K(8, 101), 0.0015), { fov: 50 });
+const S6a = (f: number) => dolly([2.0, 2.2, 3.4], [0.6, 1.8, 6.0], pushK(f, SHOT_STARTS_F[5], 0.002), { fov: 36 }); // P8 A4: diperketat (dulu [3,2.4,1.8] fov 42, 4,87 m) — Darma + obor >=30% H saat penyulutan
+const S6b = (f: number) => { const u = easeOut(clamp01((f - K(6, 110)) / 67)); return dolly([10, 4, 22], [0 + 6 * u, 3, 8 + 6 * u], pushK(f, K(6, 110), 0.002), { fov: 48 }); }; // P8 P23 + Aturan 26/6 prioritas #6: S6b DIPECAH — S6b1 (f1153-1220) wide api menyebar + pan; S6b2 (f1220-1292) medium jalan + warga lari; kerapatan 2,23 + 2,40 dtk (dulu 4,63 dtk satu angle). Transisi S6a→S6b1 = WHIP PAN (H10): glide 12 frame, bukan cut.
+const S6b2 = (f: number) => dolly([6, 2.5, 16], [-1, 2, 12], pushK(f, K(6, 177), 0.002), { fov: 46 });
+// shot 7: sea of fire — high aerial over the burning 12 km line, then a LOWER
+// oblique that includes the evacuation road (P19: api menyebar + warga pergi
+// dalam satu frame — QA-P32: aerial murni tanpa karakter = hitungan objek)
+const S7a = (f: number) => dolly([0, 80, 62], [0, 0, 10], pushK(f, SHOT_STARTS_F[6], 0.0025), { fov: 46 }); // P8 Aturan 26: push aerial 0,0015→0,0025 (angle statis — push + garis api satu-satunya gerak)
+const S7b = (f: number) => dolly([18, 14, 44], [0, 2, 26], pushK(f, K(7, 90), 0.0015), { fov: 50 });
+// shot 8: depot at [-18, 34] — CU dua pemuda di ambang pintu (penyebab:
+// menyalakan sumbu), then wide on the blast (klimaks sendiri, P25)
+const S8a = (f: number) => dolly([-15, 2.4, 40], [-17.5, 2, 38], pushK(f, SHOT_STARTS_F[7], 0.002), { fov: 46 }); // P8 P25 + A4: CU pemuda >=30% H di pintu; TANPA shake (getar milik klimaks S8b)
+const S8b = (f: number) => dolly([-2, 6, 52], [-18, 4, 34], pushK(f, K(8, 101), 0.0015), { fov: 50, roll: shakeK(f, K(8, 101), K(8, 101) + 63, 0.02, 1.2) }); // P8 P25/H6: KLIMAKS sendiri — flash + ring + debris + shakeK f1557-1620 (blastAt 2,54 dtk dari cut S8b)
 // shot 9: dawn hill — from behind-above the survivors toward the smoking city,
 // then the CALLBACK close-up: same framing as S1a, Darma calm (relief)
-const S9a = (f: number) => dolly([0, 8, 78], [0, 3, 30], pushK(f, SHOT_STARTS_F[8], 0.0015), { fov: 46 });
-const S9b = (f: number) => dolly([2, 7.8, 66.8], [0, 7.55, 64], pushK(f, K(9, 95), 0.002), { fov: 36 });
-// shot 10: Bandung today — modern street close, then crane up to the whole street
-const S10a = (f: number) => dolly([8, 4, 24], [0, 4, 2], pushK(f, SHOT_STARTS_F[9], 0.002), { fov: 46 });
-const S10b = (f: number) => dolly([20, 16, 70], [0, 6, 0], pushK(f, K(10, 146), 0.0015), { fov: 46 });
+const S9a = (f: number) => dolly([0, 8, 78], [0, 3, 30], pushK(f, SHOT_STARTS_F[8], 0.003), { fov: 46 }); // P8 Aturan 26: push 0,0015→0,003 (penyintas berdiri di bukit — gerak utama = push + anak melambai + asap)
+const S9b = (f: number) => dolly([1.5, 7.74, 66.1], [0, 7.55, 64], pushK(f, K(9, 95), 0.002), { fov: 36 }); // P8 A4: diperketat (dulu [2,7.8,66.8], 3,45 m) — Darma callback >=30% H, sama seperti S1a
+// shot 10: Bandung today — street close WITH characters (twist: Darma TUA di
+// tikungan — pria yang sama 80 tahun kemudian), then mid, then crane wide.
+// P23: S10a lama 4,87 dtk DIPECAH jadi 3 angle (3,67 + 2,40 + 2,00 dtk).
+const S10a = (f: number) => dolly([5, 2.0, 14], [2.5, 1.4, 10], pushK(f, SHOT_STARTS_F[9], 0.002), { fov: 40 });
+const S10b = (f: number) => dolly([12, 8, 40], [0, 4, 6], pushK(f, K(10, 110), 0.002), { fov: 46 });
+const S10c = (f: number) => dolly([20, 16, 70], [0, 6, 0], pushK(f, K(10, 182), 0.0015), { fov: 46 });
 
 const CAMS: Record<number, Key[]> = {
   1: [
     { f: SHOT_STARTS_F[0], s: S1a },
     { f: K(1, 100), cut: true, s: S1b },
+    { f: K(1, 166), cut: true, s: S1b2 },
   ],
   2: [
     { f: SHOT_STARTS_F[1], s: S2a },
-    { f: K(2, 120), cut: true, s: S2b },
+    { f: K(2, 97), cut: true, s: S2b },
+    { f: K(2, 177), cut: true, s: S2c },
   ],
   3: [
     { f: SHOT_STARTS_F[2], s: S3a },
@@ -250,7 +266,8 @@ const CAMS: Record<number, Key[]> = {
   ],
   6: [
     { f: SHOT_STARTS_F[5], s: S6a },
-    { f: K(6, 110), cut: true, s: S6b },
+    { f: K(6, 110), dur: 12, s: S6b }, // WHIP PAN H10: glide 12 frame (0,4 dtk), bukan cut
+    { f: K(6, 177), cut: true, s: S6b2 },
   ],
   7: [
     { f: SHOT_STARTS_F[6], s: S7a },
@@ -266,7 +283,8 @@ const CAMS: Record<number, Key[]> = {
   ],
   10: [
     { f: SHOT_STARTS_F[9], s: S10a },
-    { f: K(10, 146), dur: 40, s: S10b },
+    { f: K(10, 110), cut: true, s: S10b },
+    { f: K(10, 182), cut: true, s: S10c },
   ],
 };
 export const camAt = (id: number, f: number): Cam => run(CAMS[id], f);
@@ -279,8 +297,10 @@ export type Dof = { f: number; dur?: number; cInf: number; focus?: (f: number) =
 export const DOF: Dof[] = [
   { f: SHOT_STARTS_F[0], cInf: 0, focus: () => [0.5, 2.55, 5.0] }, // Darma close-up, shop soft behind
   { f: K(1, 100), dur: 40, cInf: 0, focus: () => [0, 2.5, 6] },
+  { f: K(1, 166), cInf: 0, focus: () => [0.5, 2.2, 5.5] }, // low angle from the street
   { f: SHOT_STARTS_F[1], cInf: 0 }, // divided-city aerial, sharp
-  { f: K(2, 120), cInf: 0 },
+  { f: K(2, 97), cInf: 0, focus: () => [0, 1.6, 3] }, // ground at the line
+  { f: K(2, 177), cInf: 0 },
   { f: SHOT_STARTS_F[2], cInf: 0, focus: () => [-13.5, 1.5, -13] }, // ultimatum close-up
   { f: K(3, 115), cInf: 0, focus: () => [-10.8, 3.0, -11.8] }, // wall clock
   { f: SHOT_STARTS_F[3], cInf: 0, focus: () => [14, 1.5, 18] }, // council pavilion
@@ -289,14 +309,16 @@ export const DOF: Dof[] = [
   { f: K(5, 77), cInf: 0, focus: (f) => [DARMA_EVAC_X, 2.3, darmaEvacZ(f / FPS)] }, // Darma looks back
   { f: SHOT_STARTS_F[5], cInf: 0, focus: () => [0.6, 1.8, 6.0] }, // torch / shop wall
   { f: K(6, 110), cInf: 0, focus: () => [0, 3, 8] },
+  { f: K(6, 177), cInf: 0, focus: () => [-1, 2, 12] }, // street + fleeing figures
   { f: SHOT_STARTS_F[6], cInf: 0 }, // sea-of-fire aerial, sharp
   { f: K(7, 90), cInf: 0 },
-  { f: SHOT_STARTS_F[7], cInf: 0, focus: () => [-18, 2.5, 37] }, // depot doorway
+  { f: SHOT_STARTS_F[7], cInf: 0, focus: () => [-17.5, 2, 38] }, // depot doorway CU
   { f: K(8, 101), cInf: 0, focus: () => [-18, 4, 34] }, // blast wide
   { f: SHOT_STARTS_F[8], cInf: 0, focus: () => [0, 3, 30] }, // dawn hill, city behind soft
   { f: K(9, 95), cInf: 0, focus: () => [0, 7.55, 64] }, // Darma callback close-up
-  { f: SHOT_STARTS_F[9], cInf: 0, focus: () => [0, 4, 2] }, // modern street close
-  { f: K(10, 146), dur: 40, cInf: 0, focus: () => [0, 6, 0] },
+  { f: SHOT_STARTS_F[9], cInf: 0, focus: () => [2.5, 1.4, 10] }, // modern street close
+  { f: K(10, 110), cInf: 0, focus: () => [0, 4, 6] },
+  { f: K(10, 182), cInf: 0, focus: () => [0, 6, 0] },
 ];
 export const dofAt = (f: number) => {
   let i = 0; while (i + 1 < DOF.length && f >= DOF[i + 1].f) i++;

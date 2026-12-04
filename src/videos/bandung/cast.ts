@@ -116,10 +116,14 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
       out.fx.push({ key: `puff-far`, cw: 300, ch: 300, draw: (p: Pen) => fxPuff(p, 0.4), x: 0, y: 8, z: -20, w: 6, h: 6, soft: true });
       break;
     }
-    case 2: { // divided city: TRI riflemen guard the south side, British officer north
-      put({ i: 21, o: TRI[0], okey: "tri0" }, 6, 0, 10, { mode: "stand", expr: "stern" });
-      put({ i: 22, o: TRI[1], okey: "tri1" }, -4, 0, 12, { mode: "stand", expr: "stern" });
-      put({ i: 23, o: BRITISH, okey: "bri" }, -14, 0, -12, { mode: "stand", expr: "stern" });
+    case 2: { // divided city: TRI patrol the south side, British officer north.
+      // P8 QA-P31/P32 + P23: TIDAK ADA yang diam mematung — TRI[0] BERDIRI di
+      // garis sambil MENUNJUK ke selatan (jalur pengungsian, aksi S2b darat);
+      // TRI[1] + perwira Inggris BERPATROLI (march/stroll + geser posisi, gerak
+      // terbaca di aerial S2a/S2c); hanya RIFLEMAN yang diam (1 dari 4).
+      put({ i: 21, o: TRI[0], okey: "tri0" }, 2, 0, 4, { mode: "stand", expr: "stern", point: true, pointK: 1 });
+      put({ i: 22, o: TRI[1], okey: "tri1" }, -3 - 1.2 * Math.sin(t * 0.4 + 1), 0, 6, { mode: "march", phase: q(((t * 0.9) % 1), 120), expr: "stern" });
+      put({ i: 23, o: BRITISH, okey: "bri" }, -6 + 0.8 * Math.sin(t * 0.3), 0, -4, { mode: "stroll", phase: q(((t * 0.7) % 1), 120), expr: "stern" });
       put({ i: 24, o: RIFLEMAN, okey: "rif" }, -10, 0, -10, { mode: "stand", expr: "neutral" });
       break;
     }
@@ -131,12 +135,17 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
       const uStep3 = smooth(clamp01s((f - 490) / 60));
       put({ i: 31, o: BRITISH, okey: "bri" }, -12.6 - 0.8 * uStep3, 0, -12.6 - 0.8 * uStep3, { mode: "stand", expr: "stern", prop: "letter" });
       put({ i: 32, o: NASUTION, okey: "nas" }, -15.5, 0, -15, { mode: "stand", expr: "stern", headTilt: 0.1 - 0.1 * uStep3, reach: true, reachK: snap(clamp01s((f - 520) / 5)) });
-      put({ i: 33, o: TRI[2], okey: "tri2" }, -11, 0, -16, { mode: "stand", expr: "nervous", headTilt: -0.2 });
+      // P8 QA-P31: TRI[2] berdiri di samping jam dinding sambil MENENGADAH
+      // membacanya (headTilt -0,35) — S3b (cut jam, 2,33 dtk) TIDAK jadi shot
+      // objek tanpa karakter.
+      put({ i: 33, o: TRI[2], okey: "tri2" }, -9.8, 0, -12.8, { mode: "stand", expr: "nervous", headTilt: -0.35 });
       break;
     }
     case 4: { // MP3 council in the pavilion: seated circle, Nasution standing to decide
       // P8 A1/A2: di cut S4b (f763) lingkaran BERDIRI + Nasution MENUNJUK peta
-      // (pointK snap f773-778, lalu HOLD); anggota-1 nervous -> stern.
+      // (pointK snap f773-778, lalu HOLD); anggota-1 nervous -> stern. Di S4a
+      // Nasution SUDAH menunjuk peta (pointK 0,7 — menjelaskan peta) agar S4a
+      // bukan duduk diam (QA-P31: aksi sejak detik pertama shot).
       const decided = f >= 763;
       for (let i = 0; i < 4; i++) {
         const a = (i / 4) * Math.PI * 2 + 0.4;
@@ -144,7 +153,7 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
           14 + Math.sin(a) * 2.2, 0, 18 + Math.cos(a) * 2.2,
           { mode: decided ? "stand" : "sit", expr: decided || i !== 1 ? "stern" : "nervous" });
       }
-      put({ i: 45, o: NASUTION, okey: "nas" }, 14, 0, 14.5, { mode: "stand", expr: "stern", point: true, pointK: decided ? snap(clamp01s((f - 773) / 5)) : 0 });
+      put({ i: 45, o: NASUTION, okey: "nas" }, 14, 0, 14.5, { mode: "stand", expr: "stern", point: true, pointK: decided ? snap(clamp01s((f - 773) / 5)) : 0.7 });
       break;
     }
     case 5: { // evacuation road: a column of civilians walking south — Darma in the
@@ -176,10 +185,15 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
       break;
     }
     case 6: { // first torch: Darma touches the torch to his wooden shop, 21.00
-      // P8 H12/A1: obor DI TANGAN (prop "torch" + liftK snap f1043-1048 —
-      // lengan naik ke dinding toko lalu HOLD = gestur penyulutan); api
-      // menyala lewat fireAt + bara + fireLight di world.ts. Billboard lama dihapus.
-      put({ i: 11, o: DARMA, okey: "darma" }, ...DARMA_SHOP_POS, { mode: "stand", expr: "shock", headTilt: -0.2, prop: "torch", liftK: snap(clamp01s((f - 1043) / 5)), mouth: mouthFor(t, f, "shock") }, 1.5);
+      // P8 H12/A1 + 6 prioritas #2: obor DI TANGAN (prop "torch") — wind-up +
+      // strike + follow-through, BUKAN pose satu tangan terangkat: f1043-1048
+      // lengan MENUKIK dulu (antisipasi, liftK -0,15), f1048-1053 STRIKE ke
+      // dinding (snap, overshoot ~5% = lanjutan), lalu HOLD. Api menyala lewat
+      // fireAt + bara + fireLight di world.ts. Billboard lama dihapus.
+      const uWind6 = smooth(clamp01s((f - 1043) / 5));
+      const uStrike6 = snap(clamp01s((f - 1048) / 5));
+      const lift6 = uStrike6 - 0.15 * uWind6 * (1 - uStrike6);
+      put({ i: 11, o: DARMA, okey: "darma" }, ...DARMA_SHOP_POS, { mode: "stand", expr: "shock", headTilt: -0.2, prop: "torch", liftK: lift6, mouth: mouthFor(t, f, "shock") }, 1.5);
       put({ i: 62, o: FOLK[3], okey: "f3" }, -2, 0, 12, { mode: "stroll", phase: q(((t * 1.1) % 1), 120), expr: "shock" });
       put({ i: 63, o: KID, okey: "kid" }, 0, 0, 14, { mode: "stroll", phase: q(((t * 1.1 + 0.5) % 1), 120), expr: "shock" }, 0.72);
       for (let n = 0; n < 2; n++) {
@@ -188,17 +202,33 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
       }
       break;
     }
-    case 7: break; // sea of fire aerial: no people — the burning city itself
+    case 7: { // sea of fire aerial: the burning city + evacuees on the south road.
+      // P8 QA-P32: S7b (oblique rendah) WAJIB ada karakter — 3 pejalan di jalan
+      // selatan (tepi bawah bingkai, P19 api + warga pergi). S7a (3,00 dtk,
+      // aerial tinggi) tetap hitungan objek — ≤4 dtk, lalu potong ke karakter.
+      for (let i = 0; i < 3; i++) {
+        const z7 = 42 + i * 2.5 + (t - SHOT_STARTS_S[6]) * 0.55;
+        put({ i: 70 + i, o: FOLK[i % 6], okey: `f${i % 6}` }, -2 + i * 2, 0, z7,
+          { mode: "stroll", phase: q(((t * 0.8 + i * 0.31) % 1), 120), expr: i === 0 ? "sad" : "neutral" });
+      }
+      break;
+    }
     case 8: { // Dayeuhkolot depot: Toha and Ramdan slip in through the DOORWAY —
       // v1 placed them INSIDE the solid hall box (occluded by its walls); v2
       // stages them outside at the door, crates beside them — then the blast.
       // P8 A1: selama S8a mereka MELANGKAH ke pintu (posisi lerp ke ambang);
-      // di cut S8b (f1557) mereka SUDAH DI DALAM gudang (tidak terlihat — gugur
-      // di dalam, sesuai narasi) dan yang tersisa hanya ledakan.
+      // Ramdan MENUNJUK sumbu (pointK snap f1520-1525) + percikan — penyebab
+      // ledakan TERLIHAT (P25). Di cut S8b (f1557) mereka SUDAH DI DALAM gudang
+      // (tidak terlihat — gugur di dalam, sesuai narasi) dan yang tersisa
+      // hanya ledakan.
       if (f < 1557) {
         const uIn = smooth(clamp01s((f - 1456) / 60));
         put({ i: 81, o: TRI[0], okey: "tri0" }, -16.5 - 1.0 * uIn, 0, 38.5 - 1.3 * uIn, { mode: "stand", expr: "nervous" });
-        put({ i: 82, o: TRI[1], okey: "tri1" }, -19.5 + 1.0 * uIn, 0, 38.8 - 1.6 * uIn, { mode: "stand", expr: "nervous" });
+        put({ i: 82, o: TRI[1], okey: "tri1" }, -19.5 + 1.0 * uIn, 0, 38.8 - 1.6 * uIn, { mode: "stand", expr: "nervous", point: true, pointK: snap(clamp01s((f - 1520) / 5)) });
+      }
+      // fuse spark at the doorway, f1520-1557 (just before the S8b blast cut)
+      if (f >= 1520 && f < 1557) {
+        out.fx.push({ key: `spark${q(clamp01s((f - 1520) / 37), 12)}`, cw: 256, ch: 256, draw: (p: Pen) => fxBurst(p, q(clamp01s((f - 1520) / 37), 12), "#ffe9a8", 6, 18, 90), x: -18.2, y: 0.6, z: 39.2, w: 2.2, h: 2.2, soft: true });
       }
       const b = blastAt(t);
       if (b > 0.02) {
@@ -221,6 +251,10 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
       break;
     }
     case 10: { // Bandung today: modern street, a waving kid + strolling visitors (CTA, no text)
+      // P8 QA-P31 + twist: Darma TUA (outfit + cap + kumis yang sama, skala
+      // 1,5) berdiri di tikungan menatap kota kini — pria yang sama 80 tahun
+      // kemudian; outro BUKAN tanpa karakter. S10a = street-close dengannya.
+      put({ i: 100, o: DARMA, okey: "darma" }, -1, 0, 13, { mode: "stand", expr: "smile", headTilt: -0.1 }, 1.5);
       put({ i: 101, o: KID, okey: "kid" }, 3, 0, 10, { mode: "stand", expr: "laugh", wave: 0.5 + 0.5 * Math.sin(t * 8) }, 0.72);
       put({ i: 102, o: FOLK[2], okey: "f2" }, -2, 0, 12, { mode: "stroll", phase: q(((t * 0.7) % 1), 120), expr: "smile" });
       put({ i: 103, o: FOLK[5], okey: "f5" }, 7, 0, 8, { mode: "stand", expr: "grin" });
