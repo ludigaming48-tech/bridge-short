@@ -170,12 +170,17 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
     case 8: break; // spillover diagram: the cutaway alone, no people
     case 9: break; // the wreck: no people, only the submersible's light
     case 10: { // sunrise close: a waving kid + survivors on Carpathia's deck (CTA, no text)
+      // P7 R2: ketiganya PINDAH ke dek haluan (lokal x 18-20) — posisi v2/F1
+      // (12,1)/(8,-2)/(-12,1) berada DI DALAM kotak deck2 (y 7,35..9,85),
+      // jadi terkubur superstruktur dan TAK PERNAH terlihat di f1870/f1950/
+      // f2020. Dek haluan (x 16..22) adalah satu-satunya dek terbuka; look
+      // S10 digeser -38→-30 agar mereka masuk frame S10b.
       // P7 F1 (P6): relief, not celebration — the kid waves with `relief`
       // (not `laugh`), the adults are `smile_closed`/`relief` (v2 `smile`/
       // `grin` read as celebrating 1,500 deaths). Silent outro, no CTA.
-      const [x1, z1] = onCarpathia(t, 12, 1);
-      const [x2, z2] = onCarpathia(t, 8, -2);
-      const [x3, z3] = onCarpathia(t, -12, 1);
+      const [x1, z1] = onCarpathia(t, 20, 1);
+      const [x2, z2] = onCarpathia(t, 18, -2);
+      const [x3, z3] = onCarpathia(t, 19, 2.5);
       put({ i: 101, o: KID, okey: "kid" }, x1, 7.45, z1, { mode: "stand", expr: "relief", wave: 0.5 + 0.5 * Math.sin(t * 8) }, 0.72);
       put({ i: 102, o: FOLK[2], okey: "f2" }, x2, 7.45, z2, { mode: "stand", expr: "smile_closed" });
       put({ i: 103, o: OFFICER, okey: "off" }, x3, 7.45, z3, { mode: "stand", expr: "relief" });

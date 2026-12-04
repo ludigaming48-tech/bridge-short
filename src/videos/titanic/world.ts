@@ -107,21 +107,23 @@ const buildShip = (M: Mats, opts: { funnels: number; len: number; hull: string; 
     const fxs = opts.funnels === 4 ? [6, 16] : opts.funnels === 2 ? [8] : [];
     for (const fx of fxs) {
       const f = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.7, 9, 14), funnelMat);
-      f.position.set(fx, 14.5, 0); f.castShadow = true; bow.add(f);
+      f.position.set(fx, 14.35, 0); f.castShadow = true; bow.add(f); // P7 R2: alas 10,0→9,85 = tepat di atas deck2 (9,85), bukan melayang 0,15
       const top = new THREE.Mesh(new THREE.CylinderGeometry(1.65, 1.65, 2, 14), blackMat);
-      top.position.set(fx, 18, 0); bow.add(top);
+      top.position.set(fx, 17.85, 0); bow.add(top);
     }
-    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 16, 8), blackMat);
-    mast.position.set(half - 8, 13, 0); bow.add(mast);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 17, 8), blackMat);
+    mast.position.set(half - 8, 13.5, 0); bow.add(mast); // P7 R2: tiang dipanjangkan 16→17 (puncak 21→22) agar masuk ke sarang yang diturunkan ke 21,6
     const nest = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.5, 10), blackMat);
-    nest.position.set(half - 8, 22, 0); bow.add(nest);
+    nest.position.set(half - 8, 21.6, 0); bow.add(nest); // P7 R2: sarang 22→21,6 — lantai sarang kini 21,35, DI BAWAH kaki pengintai (21,5); v2 kaki menggantung di bawah sarang, terlihat dari S1a/S4a (f5/f530 GAGAL)
     // P7 F1 (H10): diegetic ship name on the bow hull side (white on the dark
     // hull — authentic 1912, names were painted on the bow). x = half-5 keeps
-    // it on the hull box for any length; it covers one porthole — reads as a
-    // name board. The wreck bow (funnels 0) gets no name (eroded/gone).
+    // it on the hull box for any length. P7 R2: y 2,5→1,2 — di y=2,5 pelat
+    // menutupi jendela kapal (porthole di x=29, z=4,56 menonjol 0,055 DI DEPAN
+    // pelat) sehingga terbaca "TANIC" (f660/f720) / "CARPAT[A]" (f2020); di
+    // y=1,2 pelat di bawah baris jendela bawah (2,5) dan di atas garis air.
     if (opts.name) {
       const plate = makeTextPlate(`plate${opts.name}`, [opts.name], opts.name.length > 8 ? 4.2 : 3.6, 0.9, opts.hull, "#f5f0e6");
-      plate.position.set(half - 5, 2.5, 4.58); bow.add(plate);
+      plate.position.set(half - 5, 1.2, 4.58); bow.add(plate);
     }
   }
   // ---- stern half: hull rear + rounded stern + aft superstructure + funnels 1-2 + aft mast
@@ -133,14 +135,14 @@ const buildShip = (M: Mats, opts: { funnels: number; len: number; hull: string; 
     tail.scale.set(1.4, 0.78, 1); tail.position.set(-half, 1.5, 0); tail.castShadow = true; stern.add(tail);
     const deck1 = new THREE.Mesh(new THREE.BoxGeometry(half - 8, 2.5, 7.5), deckMat);
     deck1.position.set(-half / 2 - 2, 6.2, 0); deck1.castShadow = true; stern.add(deck1);
-    const deck2 = new THREE.Mesh(new THREE.BoxGeometry(half - 16, 2.5, 6.5), deckMat);
+    const deck2 = new THREE.Mesh(new THREE.BoxGeometry(half - 8, 2.5, 6.5), deckMat); // P7 R2: lebar half-16→half-8 — deck2 buritan tadinya -29..-10 (Titanic) / -19..-10 (Carpathia) sehingga cerobong di x=-4 / -8 TIDAK punya alas dan MELAYANG 5,0 / 2,55 di atas lambung (f470/f1010/f1870/f2020). Kini -33..-6 / -23..-6, semua cerobong duduk di deck2
     deck2.position.set(-half / 2 - 2, 8.6, 0); deck2.castShadow = true; stern.add(deck2);
     const fxs = opts.funnels === 4 ? [-14, -4] : opts.funnels === 2 ? [-8] : [];
     for (const fx of fxs) {
       const f = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.7, 9, 14), funnelMat);
-      f.position.set(fx, 14.5, 0); f.castShadow = true; stern.add(f);
+      f.position.set(fx, 14.35, 0); f.castShadow = true; stern.add(f); // P7 R2: alas 9,85 (ikut cerobong haluan)
       const top = new THREE.Mesh(new THREE.CylinderGeometry(1.65, 1.65, 2, 14), blackMat);
-      top.position.set(fx, 18, 0); stern.add(top);
+      top.position.set(fx, 17.85, 0); stern.add(top);
     }
     const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 14, 8), blackMat);
     mast.position.set(-half + 8, 12, 0); stern.add(mast);
@@ -181,6 +183,7 @@ export class TitanicWorld {
   private spill = new THREE.Group();
   private spillStreamA: THREE.Mesh;
   private spillStreamB: THREE.Mesh;
+  private spillStreamCap: THREE.Mesh; // P7 R2: penutup sambungan A/B di puncak sekat
   private spillCell: THREE.Mesh;
   private waterMat: THREE.MeshBasicMaterial;
   private waterGlow: THREE.MeshBasicMaterial;
@@ -291,7 +294,7 @@ export class TitanicWorld {
     // P7 F1 (A5): lantern hanging under the crow's nest, on the mast's far
     // side (z=-0.85) — never between the S1b camera and the lookout's face.
     const nestLantern = kitClone(kit, "lantern", 0.5);
-    if (nestLantern) { nestLantern.position.set(26.9, 21.3, -0.85); this.ship.bow.add(nestLantern); }
+    if (nestLantern) { nestLantern.position.set(26.9, 21.0, -0.85); this.ship.bow.add(nestLantern); } // P7 R2: ikut sarang turun (21,3→21,0) agar tetap menggantung di bawah sarang
     R.add(this.ship.group);
     this.carpathia = buildShip(M, { funnels: 2, len: 50, hull: "#23262e", deck: "#e8e2d2", funnel: "#c0392b", name: "CARPATHIA" }); // P7 F1 (H10): nama diegetik di lambung haluan
     this.carpathia.group.position.set(-30, 0, -10);
@@ -347,6 +350,16 @@ export class TitanicWorld {
         this.spillStreamB.position.set(-9.2, 5.0, 0);
         this.spillStreamB.rotation.z = -0.678;
         this.spill.add(this.spillStreamB);
+        // P7 R2: penutup sambungan — A (rot +0,157) dan B (rot -0,678) bertemu
+        // di satu titik puncak (-10,5, 6,3) tapi sudutnya berbeda 48°, sehingga
+        // sisi bawah sambungan selalu membuka celah segitiga gelap (notch di
+        // f1450/f1560 ronde 1 — memanjangkan A 2,0→2,3 TIDAK menghilangkannya,
+        // terbukti identik di frame validasi vs gate). Kotak 0,5x0,5 di puncak,
+        // rot -0,26 (garis bagi kedua sudut), menutup celah di semua sp.
+        this.spillStreamCap = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 1.5), streamMat);
+        this.spillStreamCap.position.set(-10.5, 6.3, 0);
+        this.spillStreamCap.rotation.z = -0.26;
+        this.spill.add(this.spillStreamCap);
         this.spillCell = new THREE.Mesh(new THREE.BoxGeometry(3.0, 5.4, 1.36), M.waterGlow);
         this.spillCell.position.set(-8.75, 0.7, 0);
         this.spillCell.scale.y = 0.01;
@@ -383,20 +396,20 @@ export class TitanicWorld {
       // P7 F1 (A5): wall clock — fifth prop in the radio room, hands at
       // 11:40 (the collision time). Rim + face + two static hands on the wall.
       const clockRim = new THREE.Mesh(new THREE.CircleGeometry(0.48, 20), M.dark);
-      clockRim.position.set(1.8, 3.0, -3.28); this.radioRoom.add(clockRim);
+      clockRim.position.set(-0.5, 3.0, -3.28); this.radioRoom.add(clockRim); // P7 R2: x 1,8→-0,5 — jam kini di atas operator/meja, masuk frame S3a baru (tadinya di luar sumbu kamera)
       const clockFace = new THREE.Mesh(new THREE.CircleGeometry(0.42, 20), paperMat);
-      clockFace.position.set(1.8, 3.0, -3.27); this.radioRoom.add(clockFace);
+      clockFace.position.set(-0.5, 3.0, -3.27); this.radioRoom.add(clockFace);
       const handH = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.22, 0.02), M.dark);
-      handH.position.set(1.72, 3.08, -3.26); handH.rotation.z = 0.9; this.radioRoom.add(handH);
+      handH.position.set(-0.58, 3.08, -3.26); handH.rotation.z = 0.9; this.radioRoom.add(handH);
       const handM = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.32, 0.02), M.dark);
-      handM.position.set(1.88, 3.06, -3.26); handM.rotation.z = -1.1; this.radioRoom.add(handM);
+      handM.position.set(-0.42, 3.06, -3.26); handM.rotation.z = -1.1; this.radioRoom.add(handM);
     }
     R.add(this.radioRoom);
 
     // ---- icebergs (shots 4b-5): faceted white-blue masses ----
     // P7 F1: berg 0 moved (30,-25)→(26,-14) — v2 position put it ~20° off the
     // S4b camera axis (half-FOV ~13°), so it may never have been in frame.
-    for (const [x, z, s, ry] of [[26, -14, 1.2, 0.4], [-22, -40, 0.9, 1.2], [48, -8, 0.7, 2.1]] as const) {
+    for (const [x, z, s, ry] of [[26, -14, 1.2, 0.4], [-8, -18, 1.0, 1.2], [48, -8, 0.7, 2.1]] as const) { // P7 R2: berg 1 (-22,-40)→(-8,-18) s 0,9→1,0 — di S3b ia 90 m dari kamera (hanya titik kecil di tengah f470); kini 64 m, mengintip lebih besar di atas lambung. Tetap di sisi jauh (z<0) agar tak menutupi kapal
       const g = new THREE.Group();
       const main = new THREE.Mesh(new THREE.IcosahedronGeometry(7 * s, 0), M.ice);
       main.position.y = 2.5 * s; main.castShadow = true; g.add(main);
@@ -409,7 +422,7 @@ export class TitanicWorld {
     }
     // P7 F1 (H7): three ice chunks that fall to the deck at 22.9/23.6/24.2 s
     // (SFX ice_clink x3 finally has a visual). Rest on deck1 (top y=7.45).
-    for (const [cx, cz] of [[18, -2.5], [21, -2.5], [24, -2.5]] as const) {
+    for (const [cx, cz] of [[18, 1.5], [21, 1.5], [24, 1.5]] as const) { // P7 R2: z -2,5→+1,5 — potongan es di sisi jauh (z=-2,5) tertutup superstruktur dari kamera S4b (+z); di z=+1,5 (tengah dek, masih di deck1 ±3,75) terlihat dari kamera
       const ch = new THREE.Mesh(new THREE.IcosahedronGeometry(0.5, 0), M.ice);
       ch.position.set(cx, 7.7, cz); ch.visible = false; R.add(ch); this.iceChunks.push(ch);
     }
@@ -455,7 +468,7 @@ export class TitanicWorld {
       sub.add(new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.3, 1.5), M.dark));
       const subEye = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 8), new THREE.MeshBasicMaterial({ color: "#e8f2ff" }));
       subEye.position.set(0, 0.1, 0.8); sub.add(subEye);
-      sub.position.set(10.5, -6.5, 12); this.wreck.add(sub);
+      sub.position.set(5, -9, 12); this.wreck.add(sub); // P7 R2: (10,5,-6,5,12)→(5,-9,12) — tadinya ~33° di luar sumbu kamera S9b (tak terlihat di f1860); kini di sumbu pandang S9b + menempel di tepi kerucut cahaya (pusat kerucut (8,-9,12))
       // P7 F1 (H10/P18): "1985" expedition plate lying on the seabed near the
       // wreck — the year is never spoken in the VO, so without this plate the
       // viewer never learns when the wreck was found. Cream on dark, tilted
@@ -683,6 +696,7 @@ export class TitanicWorld {
         this.spillStreamA.position.set(-10.5 - 1.14 * s2, 6.3 - 0.18 * s2, 0);
         this.spillStreamB.scale.set(s2, s2, 1);
         this.spillStreamB.position.set(-10.5 + 1.52 * s2, 6.3 - 1.22 * s2, 0);
+        this.spillStreamCap.scale.set(s2, s2, 1); // P7 R2: penutup sambungan ikut skala sp (pusatnya TETAP di puncak, jadi posisinya tak berubah)
         this.spillCell.scale.y = Math.max(0.01, sp * 0.55);
         this.spillCell.position.y = 0.6 + 2.7 * this.spillCell.scale.y;
       }
