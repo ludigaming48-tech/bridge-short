@@ -203,12 +203,14 @@ const S8b = (f: number) => dolly([2, 2.5, 15], [-1.5, 1.2 - 0.4 * smooth((f - 74
 // ke Pliny (dolly +8%), fov 46.
 const S9a = (f: number) => dolly([-3, 3.0, 104], [-3, 2.5, 88], pushK(f, 806, 0.0025), { fov: 50 });
 const S9b = (f: number) => dolly([-3, 2.8, 102], [-3.5, 2.2, 90], pushK(f, 806, 0.0025), { fov: 46 });
-// P5v4 S10 (f894-959): CU wajah Pliny (v3 S5b) — PERBAIKAN v3 LEMAH #3: look
-// DITURUNKAN (y 2,0 -> 1,6) supaya kepala Pliny naik ke 20-45% H dan zona
-// subtitle 65-72% KOSONG dari wajah; kamera y 3,0 dipertahankan (lambung kapal
-// tetap lewat di atas rail). K2 f930 reframe sedikit ke bawah-kanan.
-const S10a = (f: number) => dolly([-4, 3.0, 103.5], [-3, 1.6 + 0.5 * smooth((f - 883) / 37), 90], pushK(f, 894, 0.0025), { fov: 50 });
-const S10b = (f: number) => dolly([-4, 2.8, 102.5], [-3, 1.4, 90], pushK(f, 894, 0.0025), { fov: 50 });
+// P5v4 S10 (f894-959): CU wajah Pliny (v3 S5b) — PERBAIKAN v3 LEMAH #3:
+// R1 (look y 2,0->1,6) TIDAK CUKUP — stills f900/f930: kepala tetap 62-72% H
+// (zona subtitle 65-72%). R1-fix: look DITURUNKAN ke y -0,2 (sumbu pandang
+// -13,4°): kepala naik ke ~46% H, kaki ~79% H (total ~33% H), kapal tetap
+// terlihat di ~30% H tengah frame. Kamera y 3,0 dipertahankan (lambung kapal
+// tetap lewat di atas rail). K2 f930 reframe sama.
+const S10a = (f: number) => dolly([-4, 3.0, 103.5], [-3, 0.3 - 0.5 * smooth((f - 894) / 36), 90], pushK(f, 894, 0.0025), { fov: 50 });
+const S10b = (f: number) => dolly([-4, 2.8, 102.5], [-3, -0.2, 90], pushK(f, 894, 0.0025), { fov: 50 });
 // P5v4 S11 (f959-1069): wajah Pliny menulis (v3 S6a) -> K2 f1030 INSERT
 // top-down/45° tangan+quill+kertas (v3 S6b, kamera utara y=3,8) ->
 // K3 f1060 ECU ujung quill + garis tinta via insertCU (target tinta 50% H).
