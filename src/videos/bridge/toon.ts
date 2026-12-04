@@ -54,6 +54,29 @@ const curve = (a: P2, k: P2, b: P2, n = 10): P2[] => {
   return out;
 };
 
+/** Checklist #4 (v3): kCurve — wind-up → snap → overshoot → settle for EVERY
+ *  gesture (generalises the old snap-only pattern, which had no wind-up or
+ *  settle). Input df = frames since the gesture started; output K:
+ *    0..windup (4f): 0 → -0.15 (counter-pose: body lowers / arm pulls back /
+ *      head turns away); windup..windup+snap (5f): -0.15 → 1.1 (fast snap,
+ *      x^0.6 shape normalised so it lands exactly on 1.1); then settle
+ *      (3f): 1.1 → 1.0 (hold). Total 12f from gesture start to settled.
+ *  Negative K extrapolates the arm lerp slightly past the hang pose =
+ *  the counter-pose. cast.ts feeds kCurve into pointK/shieldK/reachK/liftK.
+ *  NO mesh squash/stretch deformation is built (the restudy proved none
+ *  exists in the references — wind-up + snap + overshoot + smear only). */
+export const kCurve = (df: number, windup = 4, snapF = 5, settle = 3): number => {
+  if (df <= 0) return 0;
+  if (df < windup) { const u = df / windup; return -0.15 * u * u * (3 - 2 * u); }
+  const x = (df - windup) / snapF;
+  if (x < 1) {
+    const s = (Math.pow(x, 0.6) * (1 + 0.08 * Math.sin(x * Math.PI * 0.5))) / 1.08;
+    return -0.15 + 1.25 * s;
+  }
+  const y = Math.min(1, (df - windup - snapF) / settle);
+  return 1.1 - 0.1 * y * y * (3 - 2 * y);
+};
+
 export const RIFLEMAN: Outfit = { jacket: "#357650", pants: "#3d4440", boots: INK, hat: "shako", belt: "#f1efe6", buttons: "#d9dde0", rifle: true };
 export const OFFICER: Outfit = { ...RIFLEMAN, hat: "shako_tall", buttons: "#e8c45a", sash: "#c0353a", sword: true, moustache: "#4a3020", rifle: false, belt: null, build: "stout" };
 export const KID: Outfit = { jacket: "#f08a2c", pants: "#3b5b9a", boots: "#f4f1ea", hat: "cap", cap: "#e2453c", build: "kid" };
@@ -440,8 +463,11 @@ export type Arms = [P2[], P2[]];
  *  array props share the hammer's up-down arm path, k = 0 (raised) .. 1 (pulled down):
  *  "rope" = the warning-bell rope (hand stays near the body's midline so it tracks the
  *  vertical rope; the left hand joins it for a two-handed pull),
- *  "lever" = the lamp-room lever (a short handle + pivot, pulled down to light the lamp). */
-export type Prop = null | "icecream" | "shako" | "letter" | "jug" | "palm" | "loaf" | "quill" | "brush" | "shard" | ["hammer" | "rope" | "lever" | "pick", number];
+ *  "lever" = the lamp-room lever (a short handle + pivot, pulled down to light the lamp).
+ *  H-V3-1 (#7 Titanic v3): "telescope" = a brass spyglass held to the right eye
+ *  (k = 0 lowered at the waist .. 1 raised to the eye, both hands; tube drawn
+ *  after the head so it reads in front of the face edge). */
+export type Prop = null | "icecream" | "shako" | "letter" | "jug" | "palm" | "loaf" | "quill" | "brush" | "shard" | ["hammer" | "rope" | "lever" | "pick" | "telescope", number];
 
 const BUILD: Record<Build, { a: number; torso: number; legs: number; tw: number }> = {
   adult: { a: 118, torso: 1.1, legs: 1.4, tw: 0.8 },
@@ -450,7 +476,12 @@ const BUILD: Record<Build, { a: number; torso: number; legs: number; tw: number 
 };
 
 export type FrontOpts = {
-  phase?: number; expr?: Expr; mode?: "march" | "stroll" | "stand" | "sit" | "fall"; look?: number; blink?: boolean | number; lift?: number;
+  phase?: number; expr?: Expr; mode?: "march" | "stroll" | "stand" | "sit" | "fall" | "run"; look?: number; blink?: boolean | number; lift?: number;
+  /** Checklist #10 (v3): carry = a small child rides on the carrier's right
+   *  shoulder (drawn at 0.6 scale after the torso, before the head — the head
+   *  covers the child's lower legs where they overlap). The right arm holds
+   *  the child's leg (see the carry arm branch below). */
+  carry?: boolean;
   prop?: Prop; tilt?: number; headTilt?: number; wave?: number;
   /** D8: reach = both arms forward-down (bend over a survivor / push a boat / touch new ground) */
   reach?: boolean;
@@ -509,14 +540,20 @@ const footStroke = (p: Pen, a: P2, b: P2, w: number, col: string) => {
 
 export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   const { phase = 0, expr = "neutral", mode = "march", look = 0, blink = false, lift = 60, prop = null, tilt = 0, headTilt = 0, wave,
-    reach = false, cup = false, point = false, drink = false, touch = false, shield = false, cover = false, torn = false,
+    reach = false, cup = false, point = false, drink = false, touch = false, shield = false, cover = false, torn = false, carry = false,
     pointK, shieldK, coverK, tornK, reachK, liftK, waveK, sweepK = 0, mouth,
     light = DEF_LIGHT, facing = 0, seed = 1 } = opts;
   const Bd = BUILD[o.build ?? "adult"], skin = o.skin ?? SKIN, two = Math.PI * 2, lid = lidOf(blink);
   const H = headBlob(seed, Bd.a, facing), W = 2 * H.a, HH = 2 * H.b, u = W / 100;
   const tall = (1 + Bd.torso + Bd.legs) * HH, sole = 975;
   // body bob 5 % (march) / 3 % (stroll) of the height, lowest at contact (phase 0 and 0.5)
-  const bob = mode === "march" ? 0.025 * tall * Math.cos(2 * two * phase) : mode === "stroll" ? 0.015 * tall * Math.cos(2 * two * phase) : 0;
+  // Checklist #10: run = march at 2x phase (legs pump twice as fast), bob 8%
+  // (0.04*tall vs march 0.025), forward lean +10 deg (added to A below).
+  // ph2 is the run-doubled phase; the legs loop's own `ph` (0/0.5 offset) is
+  // a different variable and is NOT renamed.
+  const runMode = mode === "run";
+  const ph2 = runMode ? phase * 2 : phase;
+  const bob = runMode ? 0.04 * tall * Math.cos(2 * two * ph2) : mode === "march" ? 0.025 * tall * Math.cos(2 * two * ph2) : mode === "stroll" ? 0.015 * tall * Math.cos(2 * two * ph2) : 0;
   const torsoBot = mode === "sit" ? sole - 0.2 * HH : sole - Bd.legs * HH + bob;
   const chin = torsoBot - Bd.torso * HH, hc = chin - H.b, crown = hc - H.b, hipY = torsoBot - 0.12 * HH;
   const thick = thickAngle(light), ow = 5 * u;
@@ -546,9 +583,9 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       footStroke(p, [fx - side * 3 * u, fy], [fx + side * 12 * u, fy + u], footW, footCol);
     }
   } else {
-    const L = mode === "march" ? lift * 1.25 : mode === "stroll" ? lift * 0.55 : 0;
+    const L = runMode ? lift * 1.9 : mode === "march" ? lift * 1.25 : mode === "stroll" ? lift * 0.55 : 0;
     for (const [side, ph] of [[-1, 0], [1, 0.5]] as const) {
-      const up = Math.max(0, Math.sin(two * (phase + ph))) * L;
+      const up = Math.max(0, Math.sin(two * (ph2 + ph))) * L;
       const hx = 300 + side * 15 * u, fx = 300 + side * 22 * u, fy = sole - 4 * u - up;
       const k: P2 = [(hx + fx) / 2 + side * (1.5 * u + up * 0.16), (hipY + fy) / 2 - up * 0.08];
       p.stroke(curve([hx, hipY], k, [fx, fy]), legW, legCol);
@@ -556,8 +593,8 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     }
   }
   // ---- upper body: rotates about the hips (tilt + a small weight-shift sway on every step) ----
-  const sway = mode === "march" ? 1.6 * Math.sin(two * phase) : mode === "stroll" ? 1.0 * Math.sin(two * phase) : 0;
-  const A = tilt + sway;
+  const sway = runMode ? 1.6 * Math.sin(two * ph2) : mode === "march" ? 1.6 * Math.sin(two * ph2) : mode === "stroll" ? 1.0 * Math.sin(two * ph2) : 0;
+  const A = tilt + sway + (runMode ? 10 : 0);
   p.rot = A ? [rad(A), 300, hipY] : null;
   const dress = !!o.dress && mode !== "sit" && mode !== "fall";
   const T: Blob = { a: ((Bd.tw / 2) * W) / 1.06, b: 0.5 * (torsoBot - (chin - 0.25 * HH)), nTop: 2.2, nBot: 2.6, egg: o.build === "stout" ? 0.17 : 0.12,
@@ -569,7 +606,7 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     const hx = ex + side * 3 * u - side * 6 * u * Math.max(0, fwd) + side * 4 * u * Math.max(0, -fwd);
     return [S, [ex, S[1] + 0.48 * HH], [hx, chin + 1.04 * HH - Math.abs(fwd) * 9 * u]];
   };
-  const sw = mode === "march" || mode === "stroll" ? Math.sin(two * phase) : 0;
+  const sw = runMode ? 1.6 * Math.sin(two * ph2) : mode === "march" || mode === "stroll" ? Math.sin(two * ph2) : 0;
   // rifle at the order: butt by the right hip, held by the hanging right hand, muzzle past the crown
   const R0: P2 = [300 + 47 * u, torsoBot + 0.12 * HH], R1: P2 = [300 + 64 * u, crown - 0.32 * HH];
   const rifle = !!o.rifle && (mode === "march" || mode === "stand" || mode === "stroll");
@@ -583,6 +620,10 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   /** P5: the shielding hand at the forehead, captured so a flat palm can be drawn
    *  at it after the head (D9 cup pattern) — the palm must read against the sky. */
   let shieldHand: P2 | null = null;
+  /** H-V3-1 (#7 Titanic v3): the spyglass hand at the eye, captured so the brass
+   *  tube can be drawn at it after the head (tube + bell, eyepiece at the hand). */
+  let telescopeHand: P2 | null = null;
+  let telescopeK = 0;
   // D9: `reach` is checked FIRST so a kneel (mode "sit" + reach, S9b) uses the
   // reaching arms instead of the seated arms — the kneel is what puts the hand
   // on the ground. No existing caller sets sit+reach or fall+reach, so the
@@ -655,7 +696,13 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     arms.push({ pts: [SR, lerp2(hgR[1], [tcx + 1.35 * T.a, SR[1] - 0.25 * HH], k), lerp2(hgR[2], [tcx + 1.7 * T.a, SR[1] - 0.6 * HH], k)], front: true });
   } else {
     arms.push({ pts: prop === "shako" ? hang(-1, 0) : hang(-1, -sw), front: false });
-    if (rifle) {
+    if (carry) {
+      // Checklist #10: the right arm reaches UP to hold the child's leg on
+      // the shoulder (hand at the kid's ankle, [tcx+0.9*T.a, chin+0.05*HH]);
+      // the left arm hangs. The child itself is drawn after the torso.
+      const S = sh(1);
+      arms.push({ pts: [S, [tcx + 1.2 * T.a, S[1] - 0.3 * HH], [tcx + 0.9 * T.a, chin + 0.05 * HH]], front: true });
+    } else if (rifle) {
       const G = lerp2(R0, R1, 0.1);
       arms.push({ pts: [sh(1), [tcx + 1.12 * T.a + 5 * u, sh(1)[1] + 0.45 * HH], G], front: false });
     } else if (point || pointK !== undefined) {
@@ -721,16 +768,30 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       arms.push({ pts: [S, [tcx + 1.05 * T.a + 4 * u, S[1] + 0.45 * HH], [tcx + 0.5 * T.a, S[1] + 0.4 * HH]], front: true });
     } else if (Array.isArray(prop)) {
       const S = sh(1), k = clamp(prop[1], 0, 1);
-      // D8: the rope hangs vertical — the pulling hand must stay near the body's midline
-      // so it tracks the rope (rx < 1), unlike the hammer's wide swing.
-      const rx = prop[0] === "rope" ? 0.85 : 1;
-      const E = lerp2([tcx + 1.1 * T.a * rx + 10 * u, S[1] - 0.15 * HH], [tcx + 1.2 * T.a * rx + 10 * u, S[1] + 0.3 * HH], k);
-      const Hd = lerp2([tcx + 1.15 * T.a * rx + 14 * u, S[1] - 0.55 * HH], [tcx + 1.45 * T.a * rx + 22 * u, S[1] + 0.35 * HH], k);
-      arms.push({ pts: [S, E, Hd], front: true });
-      if (prop[0] === "rope") {
-        // D8: two-handed pull — the left hand crosses to the rope, lower than the right.
-        const SL = sh(-1);
-        arms.push({ pts: [SL, [tcx + 0.7 * T.a, S[1] - 0.2 * HH], [tcx + 0.95 * T.a, S[1] - 0.38 * HH]], front: true });
+      if (prop[0] === "telescope") {
+        // H-V3-1 (#7 Titanic v3): brass spyglass held to the right eye.
+        // k=0: tube held low at the waist; k=1: both hands raise it to the eye
+        // (right hand at the eyepiece by the right eye, left hand supporting
+        // mid-tube). telescopeHand/K are captured for the after-head tube pass.
+        const hg = hang(1, sw);
+        const eyeH: P2 = [tcx + 0.25 * H.a, hc];
+        telescopeHand = lerp2(hg[2], eyeH, k);
+        telescopeK = k;
+        arms.push({ pts: [S, lerp2(hg[1], [tcx + 1.1 * T.a, S[1] - 0.4 * HH], k), telescopeHand], front: true });
+        const SL = sh(-1), hgL = hang(-1, -sw);
+        arms.push({ pts: [SL, lerp2(hgL[1], [tcx - 0.9 * T.a, S[1] - 0.3 * HH], k), lerp2(hgL[2], [tcx + 0.85 * H.a, hc - 0.3 * HH], k)], front: true });
+      } else {
+        // D8: the rope hangs vertical — the pulling hand must stay near the body's midline
+        // so it tracks the rope (rx < 1), unlike the hammer's wide swing.
+        const rx = prop[0] === "rope" ? 0.85 : 1;
+        const E = lerp2([tcx + 1.1 * T.a * rx + 10 * u, S[1] - 0.15 * HH], [tcx + 1.2 * T.a * rx + 10 * u, S[1] + 0.3 * HH], k);
+        const Hd = lerp2([tcx + 1.15 * T.a * rx + 14 * u, S[1] - 0.55 * HH], [tcx + 1.45 * T.a * rx + 22 * u, S[1] + 0.35 * HH], k);
+        arms.push({ pts: [S, E, Hd], front: true });
+        if (prop[0] === "rope") {
+          // D8: two-handed pull — the left hand crosses to the rope, lower than the right.
+          const SL = sh(-1);
+          arms.push({ pts: [SL, [tcx + 0.7 * T.a, S[1] - 0.2 * HH], [tcx + 0.95 * T.a, S[1] - 0.38 * HH]], front: true });
+        }
       }
     } else arms.push({ pts: hang(1, sw), front: false });
   }
@@ -903,6 +964,22 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     p.ell(hx, hy + 31 * u, 3.5 * u, 3.5 * u, "#2b7a4b", 1.5 * u);
     p.dot(hx, hy, 5.5 * u);
   }
+  if (carry) {
+    // Checklist #10: the child rides on the right shoulder — drawn at 0.6
+    // scale AFTER the torso/arms but BEFORE the head (swingKid pattern:
+    // canvas translate + scale, fresh Pen). The shoulder point is rotated
+    // by the body tilt A about the hip so the child stays ON the shoulder
+    // when the carrier leans. The carrier's head (drawn next) covers the
+    // child's lower legs where they overlap = the child reads as BEHIND the
+    // head on the far shoulder. The child uses the carrier's expression.
+    const g = p.g;
+    const [shX, shY] = rotAbout([tcx + 0.85 * T.a, chin + 0.12 * HH], rad(A), [300, hipY]);
+    g.save();
+    g.translate(shX - 300 * 0.6, shY - 975 * 0.6);
+    g.scale(0.6, 0.6);
+    bodyFront(new Pen(g), KID, { mode: "stand", expr, seed: seed + 3 });
+    g.restore();
+  }
   // ---- head: rotates with the body, plus its own tilt about the chin ----
   const Ah = A + headTilt, [cpx, cpy] = rotAbout([300, chin], rad(A), [300, hipY]);
   p.rot = Ah ? [rad(Ah), 300, chin, cpx - 300, cpy - chin] : null;
@@ -932,11 +1009,26 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     p.band([[shieldHand[0] - 4 * u, shieldHand[1] - 4 * u], [shieldHand[0] + 4 * u, shieldHand[1] - 8 * u]], skin, 2.5 * u, 1 * u, "round");
     p.band([[shieldHand[0] + 6 * u, shieldHand[1] - 3 * u], [shieldHand[0] + 14 * u, shieldHand[1] - 6 * u]], skin, 2.5 * u, 1 * u, "round");
   }
+  if (telescopeHand) {
+    // H-V3-1 (#7 Titanic v3): brass spyglass — tube from the eyepiece (at the
+    // hand, just clear of the right eye) to the bell. The tube's far end swings
+    // with k: hanging down at the side when lowered (k=0), up-right at the eye
+    // when raised (k=1). Drawn AFTER the head so it reads in front of the face.
+    const [hx, hy] = telescopeHand, k = telescopeK;
+    const tx = hx + 6 * u, ty = hy - 2 * u;
+    const fx2 = lerp2([tx + 8 * u, ty + 48 * u], [tx + 52 * u, ty - 42 * u], k);
+    p.band([[tx, ty], fx2], "#b08d3e", 7 * u, 1.5 * u, "round");
+    const mid = lerp2([tx, ty], fx2, 0.35);
+    p.band([[mid[0] - 4 * u, mid[1] + 3 * u], [mid[0] + 4 * u, mid[1] - 3 * u]], "#8a6a2a", 8.5 * u, 1 * u, "round");
+    p.ell(fx2[0], fx2[1], 9 * u, 12 * u, "#8a6a2a", 2 * u);
+    p.ell(fx2[0], fx2[1], 5 * u, 7 * u, "#2a3438", 1 * u);
+    p.dot(tx, ty, 5 * u, "#3a2f24");
+  }
   p.rot = null;
 };
 
 export type SideOpts = {
-  phase?: number; expr?: Expr; mode?: "march" | "stand" | "swing" | "push" | "row"; blink?: boolean | number; stomp?: number; pose?: number;
+  phase?: number; expr?: Expr; mode?: "march" | "stand" | "swing" | "push" | "row" | "run"; blink?: boolean | number; stomp?: number; pose?: number;
   /** step length as a multiple of 0.8 m (370 units): matches 1.6 m/s at 2 steps/s; scale by the view's foreshortening */
   stride?: number; light?: number; seed?: number;
   /** push mode: where the hands land at pose 1, in final canvas units (e.g. the swing kid's back) */
@@ -966,10 +1058,15 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
   type LegS = { ank: P2; pitch: number; near: boolean };
   const legs: LegS[] = [];
   let hipY = ankY - legLen * 0.995, lean = 0, nearFwd = 0;
-  if (mode === "march") {
-    const S = 370 * stride, liftH = Math.max(22, 40 + 70 * (stomp - 1));
+  // Checklist #10: run = march at 2x phase (2x step frequency), stride 1.3x,
+  // foot lift 1.5x, forward lean +10 deg (added to lean below), arms pump
+  // 1.8x (see the arms else-branch). Bob 8% is a bodyFront-only value.
+  const runModeS = mode === "run";
+  if (mode === "march" || runModeS) {
+    const phS = runModeS ? phase * 2 : phase;
+    const S = 370 * stride * (runModeS ? 1.3 : 1), liftH = Math.max(22, 40 + 70 * (stomp - 1)) * (runModeS ? 1.5 : 1);
     const st = (ph: number) => {
-      const c = (((phase + ph) % 1) + 1) % 1;
+      const c = (((phS + ph) % 1) + 1) % 1;
       if (c < 0.5) { const s = c / 0.5; return { x: S / 2 - S * s, h: 0, stance: true, s }; }
       const s = (c - 0.5) / 0.5; // swing: cycloid in world space, so the foot leaves and lands at zero ground speed
       return { x: -S / 2 + S * s - (S / Math.PI) * Math.sin(2 * Math.PI * s), h: liftH * Math.sin(Math.PI * s), stance: false, s };
@@ -979,7 +1076,7 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
     hipY = ankY - Math.sqrt(Math.max(1, Leff * Leff - stance.x * stance.x));
     for (const [L, near] of [[fL, false], [nL, true]] as const)
       legs.push({ ank: [300 + L.x, ankY - L.h], pitch: L.stance ? 0 : rad(35 * Math.sin(Math.PI * L.s) * (1 - 1.6 * L.s)), near });
-    lean = 4 + 3 * Math.cos(2 * two * phase); // 7 deg at contact, 1 deg at passing
+    lean = (runModeS ? 10 : 0) + 4 + 3 * Math.cos(2 * two * phS); // 7 deg at contact, 1 deg at passing (+10 run lean)
     nearFwd = nL.x / (S / 2);
   } else if (mode === "push") {
     hipY = ankY - 0.87 * legLen;
@@ -1047,7 +1144,7 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
     near = [S, [(S[0] + g[0]) / 2, (S[1] + g[1]) / 2 + 0.04 * HH], g];
     far = [S, [(S[0] + g[0]) / 2 - 5 * u, (S[1] + g[1]) / 2 - 0.03 * HH], [g[0] - 7 * u, g[1] - 0.06 * HH]];
   } else if (rifle) { near = [S, [S[0] - 4 * u, S[1] + 0.42 * HH], B0]; far = mode === "march" ? swingArm(rad(30) * nearFwd) : swingArm(0); }
-  else { near = swingArm(rad(-30) * nearFwd); far = mode === "march" ? swingArm(rad(30) * nearFwd) : null; }
+  else { near = swingArm(rad(-30) * nearFwd * (runModeS ? 1.8 : 1)); far = (mode === "march" || runModeS) ? swingArm(rad(30) * nearFwd * (runModeS ? 1.8 : 1)) : null; }
   if (far) { p.stroke(curve(far[0], far[1], far[2]), 5.2 * u, farArm); p.dot(far[2][0], far[2][1], 5.5 * u); }
   p.gradFill(tp, o.jacket, mul(o.jacket, SH_CLOTH), light);
   p.clip(tp, () => {
@@ -1266,4 +1363,151 @@ export const fxBlob = (p: Pen, col: string) => {
   const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
   for (const [r, k] of [[0, 0], [0.5, 0.04], [0.64, 0.18], [0.76, 0.42], [0.87, 0.72], [0.95, 0.92], [1, 1]] as const) gr.addColorStop(r, mix(col, WHITE, k));
   g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+};
+
+// ---------------- checklist #5 + #12: intensity fx system (v3) ----------------
+// Every effect is drawn AT its source (the caller passes the source x/y/z in
+// the FxPlace) and follows the object for its first 3-5 frames via the
+// caller's key (cast.ts re-keys the place as the source moves). Intensity:
+// 1 = small (2-3 elements, ~0.3 m), 2 = medium (5-8, ~0.8 m), 3 = large
+// (12+, ~2 m, fills the frame). fxRain is NOT built (no rain in Titanic).
+// Canvas size per kind (the caller sets cw/ch to match): burst 500, splash
+// 800, puff 300, debris 500, flash 500, shock 600, lines 300x400, sweat 300,
+// sparkle 300, stars 420x210, ring 600, note 700x520.
+
+/** irregular tumbling debris on a 500 x 500 canvas; t in 0..1, n pieces.
+ *  Polygons are IRREGULAR (5-7 vertices, uneven radii) + rotate + fall with
+ *  gravity (y += 260*t^2) — NOT circles (Pisa v1 lesson). */
+export const fxDebris = (p: Pen, t: number, n = 12) => {
+  const g = p.g, cols = ["#5a4632", "#3a2f24", "#8a6a44", "#6b4a2a"];
+  g.save(); g.globalAlpha = Math.max(0, 1 - 0.4 * t);
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.39996 + 0.7 * rnd(i, 1);
+    const dist = (30 + 120 * rnd(i, 2)) + 220 * t * (0.6 + 0.8 * rnd(i, 3));
+    const x = 250 + dist * Math.cos(a), y = 250 + dist * Math.sin(a) * 0.7 + 260 * t * t;
+    if (y > 490 || y < -20) continue;
+    const r = 10 + 22 * rnd(i, 5), rot = t * (2 + rnd(i, 4) * 4) * (i % 2 ? 1 : -1);
+    const nv = 5 + (i % 3), pts: P2[] = [];
+    for (let k = 0; k < nv; k++) {
+      const b = rot + (k * 2 * Math.PI) / nv, rr = r * (0.6 + 0.8 * rnd(i, 10 + k));
+      pts.push([x + rr * Math.cos(b), y + rr * Math.sin(b)]);
+    }
+    p.poly(pts, cols[i % 4], 4);
+  }
+  g.restore();
+};
+
+/** fireball on a 500 x 500 canvas; t in 0..1 — white-yellow core + orange
+ *  halo + 8-12 spike rays + rising smoke (Cheese t=57,5 pattern). */
+export const fxFlash = (p: Pen, t: number) => {
+  const c = 250, e = 1 - (1 - t) ** 3, rays = 10;
+  const g = p.g;
+  for (let i = 0; i < rays; i++) {
+    const a = rad((i * 360) / rays + 7 * (i % 2)), ra = 40 + 190 * e * (0.75 + 0.25 * (i % 2));
+    p.poly([[c + 20 * Math.cos(a + 0.18), c + 20 * Math.sin(a + 0.18)], [c + ra * Math.cos(a), c + ra * Math.sin(a)],
+      [c + 20 * Math.cos(a - 0.18), c + 20 * Math.sin(a - 0.18)]], "#ff6a1a", Math.max(3, 8 * (1 - t)));
+  }
+  p.ell(c, c, 95 * (1 - 0.45 * t), 95 * (1 - 0.45 * t), "#ffb03a", 6);
+  if (t < 0.5) p.ell(c, c, 56 * (1.4 - t), 56 * (1.4 - t), "#fff8d0", 6);
+  g.save(); g.globalAlpha = Math.max(0, (1 - t) * 0.5);
+  for (let i = 0; i < 3; i++) p.ell(c - 50 + i * 50, 150 - 70 * t, 34 - 10 * t, 26 - 8 * t, "#8a8578", 0);
+  g.restore();
+};
+
+/** expanding shock ring on a 600 x 600 canvas; t in 0..1 — warm rings that
+ *  grow + fade (paired with shakeK in the camera). */
+export const fxShock = (p: Pen, t: number) => {
+  const g = p.g;
+  for (let k = 0; k < 2; k++) {
+    const u = t - k * 0.25;
+    if (u <= 0 || u >= 1) continue;
+    g.save(); g.globalAlpha = 1 - u;
+    g.beginPath(); g.ellipse(300, 300, 50 + 260 * u, 50 + 260 * u, 0, 0, Math.PI * 2);
+    g.strokeStyle = k === 0 ? "#ffd98a" : "#ff6a3a"; g.lineWidth = 10 * (1 - u) + 3; g.stroke();
+    g.restore();
+  }
+  if (t < 0.3) p.ell(300, 300, 60 * (1 - t), 60 * (1 - t), "#fff3b0", 6);
+};
+
+/** wavy lines rising from a source on a 300 x 400 canvas; t in 0..1.
+ *  kind: hiss (white, e.g. steam escaping), smell (yellow), steam (white). */
+export const fxLines = (p: Pen, t: number, kind: "hiss" | "smell" | "steam" = "steam") => {
+  const col = kind === "smell" ? "232,200,50" : "255,255,255";
+  const len = 280 * t, a = Math.max(0, 0.9 - 0.5 * t);
+  for (let j = 0; j < 4; j++) {
+    const x0 = 150 + (j - 1.5) * 22, pts: P2[] = [];
+    for (let s = 0; s <= 10; s++) {
+      const y = 390 - len * (s / 10);
+      pts.push([x0 + 10 * Math.sin(y * 0.045 + j * 1.7 + t * 5), y]);
+    }
+    p.stroke(pts, 6, `rgba(${col},${a.toFixed(3)})`);
+  }
+};
+
+/** 2-3 sweat drops near a head on a 300 x 300 canvas; t in 0..1 — drops
+ *  appear, fall, fade (nervous operator / crew). */
+export const fxSweat = (p: Pen, t: number) => {
+  const g = p.g;
+  const a = t < 0.15 ? t / 0.15 : 1 - Math.max(0, (t - 0.6) / 0.4);
+  if (a <= 0) return;
+  g.save(); g.globalAlpha = a;
+  for (const [x, y] of [[110, 70], [190, 55], [150, 95]] as const) {
+    p.ell(x, y + 50 * t, 9, 15, "#bfe8ff", 2);
+    p.dot(x - 3, y + 50 * t - 5, 3, "#ffffff");
+  }
+  g.restore();
+};
+
+/** twinkling 4-point stars on a 300 x 300 canvas; t in 0..1. */
+export const fxSparkle = (p: Pen, t: number) => {
+  const g = p.g;
+  for (let i = 0; i < 3; i++) {
+    const [x, y] = [[90, 90], [210, 70], [150, 180]][i] as [number, number];
+    const r = 12 + 8 * Math.sin(t * 6 + i * 2.1);
+    const pts: P2[] = [];
+    for (let k = 0; k < 8; k++) { const rr = k % 2 ? r * 0.28 : r, b = rad(k * 45 - 90); pts.push([x + rr * Math.cos(b), y + rr * Math.sin(b)]); }
+    g.save(); g.globalAlpha = 0.6 + 0.4 * Math.sin(t * 8 + i * 2);
+    p.poly(pts, "#ffe98a", 3);
+    g.restore();
+  }
+};
+
+/** Checklist #12: smear — a stretched ghost of a fast-moving limb/body on a
+ *  500 x 200 canvas; t in 0..1, dir = unit vector of the motion, len = streak
+ *  length in canvas units. Opacity 0.3, duration 3-5 frames (the caller
+ *  re-keys t over a 3-5f window). ONLY for very fast motion (S4b impact,
+ *  S7b break) — never for normal movement. */
+export const fxSmear = (p: Pen, t: number, dir: [number, number], len: number) => {
+  const g = p.g;
+  g.save();
+  g.globalAlpha = 0.3 * (1 - t);
+  g.translate(250, 100);
+  g.rotate(Math.atan2(dir[1], dir[0]));
+  g.beginPath(); g.ellipse(0, 0, len, len * 0.22, 0, 0, Math.PI * 2); g.fillStyle = "#3a3f52"; g.fill();
+  g.beginPath(); g.ellipse(len * 0.5, 0, len * 0.3, len * 0.3, 0, 0, Math.PI * 2); g.fill();
+  g.restore();
+};
+
+/** Checklist #5: intensity dispatcher. intensity 1 = small (2-3 elements),
+ *  2 = medium (5-8), 3 = large (12+, fills the frame). burst/splash/puff/
+ *  stars/ring/note are fixed-size effects — intensity only scales burst.
+ *  fxRain is NOT in this dispatcher (no rain in Titanic — recorded, not
+ *  forgotten). */
+export type FxKind = "burst" | "splash" | "puff" | "debris" | "flash" | "shock" | "lines" | "sweat" | "sparkle" | "stars" | "ring" | "note";
+export const fx = (p: Pen, kind: FxKind, t: number, intensity: 1 | 2 | 3, opts?: { lines?: "hiss" | "smell" | "steam"; smearDir?: [number, number]; smearLen?: number }) => {
+  const n = intensity === 1 ? 3 : intensity === 2 ? 7 : 13;
+  switch (kind) {
+    case "burst": fxBurst(p, t, "#fff3b0", 6 + n, 40, 120 + 40 * intensity); break;
+    case "splash": fxSplash(p, t); break;
+    case "puff": fxPuff(p, t); break;
+    case "debris": fxDebris(p, t, n); break;
+    case "flash": fxFlash(p, t); break;
+    case "shock": fxShock(p, t); break;
+    case "lines": fxLines(p, t, opts?.lines ?? "steam"); break;
+    case "sweat": fxSweat(p, t); break;
+    case "sparkle": fxSparkle(p, t); break;
+    case "stars": fxStars(p, t); break;
+    case "ring": fxRing(p, t); break;
+    case "note": fxNote(p, 0); break;
+  }
 };

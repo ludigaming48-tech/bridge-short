@@ -12,7 +12,7 @@ export type LightPreset = {
   sunCol: string; sunI: number; sky: string; ground: string; hemiI: number;         // three lights (unpatched mats only)
   bias: number; normalBias: number;
 };
-export const LIGHTS: Record<"day" | "golden", LightPreset> = {
+export const LIGHTS: Record<"day" | "golden" | "night" | "storm" | "dusk" | "indoor", LightPreset> = {
   day: {
     az: 75, el: 48,
     // D2 (L 07:07 kontras): shade diturunkan [0.32,0.29,0.25]->[0.26,0.23,0.20] +
@@ -68,6 +68,48 @@ export const LIGHTS: Record<"day" | "golden", LightPreset> = {
     sunCol: "#ffab5e", sunI: 6.5, sky: "#d8b0b8", ground: "#8a6a60", hemiI: 0.5,
     bias: -0.0006, normalBias: 0.03,
   },
+  // ---- checklist #7 (v3): night / storm / dusk / indoor ----
+  // hemiI/sunI are authored for the world.ts night dimming (x0.45 hemi, x0.22
+  // sun on night shots): night matches the old day-preset night look
+  // (hemi 0.55*0.45 = 0.25, sun 3.2*0.22 = 0.70); storm is darker still,
+  // dusk a touch brighter (pre-dawn glow), indoor is warm low-key with the
+  // room PointLights (world.ts) carrying the illumination.
+  night: {
+    az: 210, el: 35,
+    lit: [0.55, 0.62, 0.85], shade: [0.10, 0.13, 0.22], lift: [0.02, 0.025, 0.04], lambert: 0.35, sideK: 0.84, term: 0.2,
+    charTint: [0.85, 0.9, 1.05], charShade: 0.75, charGrad: 0.09, bodyGrad: 0.24, sideTint: [0.85, 0.88, 0.98],
+    blob: [0.2, 0.22, 0.3], actorShadow: false,
+    top: "#04060d", hor: "#14294e", skyCurve: [0.0, 0.5, 0.6], fog: "#0a1226", fogNear: 40, fogFar: 380, sunDisc: "#000000",
+    sunCol: "#a8c0e8", sunI: 3.2, sky: "#8fa8d8", ground: "#0a1424", hemiI: 0.55,
+    bias: -0.00025, normalBias: 0.015,
+  },
+  storm: {
+    az: 250, el: 20,
+    lit: [0.4, 0.48, 0.68], shade: [0.07, 0.09, 0.16], lift: [0.015, 0.02, 0.035], lambert: 0.35, sideK: 0.84, term: 0.2,
+    charTint: [0.8, 0.86, 1.0], charShade: 0.7, charGrad: 0.09, bodyGrad: 0.24, sideTint: [0.8, 0.84, 0.95],
+    blob: [0.16, 0.18, 0.26], actorShadow: false,
+    top: "#02040a", hor: "#0e1e38", skyCurve: [0.0, 0.5, 0.6], fog: "#0a101c", fogNear: 25, fogFar: 220, sunDisc: "#000000",
+    sunCol: "#8fa8d8", sunI: 2.4, sky: "#7a90b8", ground: "#080e1a", hemiI: 0.4,
+    bias: -0.00025, normalBias: 0.015,
+  },
+  dusk: {
+    az: 90, el: 5,
+    lit: [1.1, 0.62, 0.55], shade: [0.22, 0.16, 0.24], lift: [0.05, 0.035, 0.05], lambert: 0.35, sideK: 0.82, term: 0.1,
+    charTint: [1.0, 0.85, 0.9], charShade: 0.78, charGrad: 0.12, bodyGrad: 0.28, sideTint: [0.95, 0.85, 0.88],
+    blob: [0.4, 0.34, 0.4], actorShadow: false,
+    top: "#2a1a3a", hor: "#c07a5a", skyCurve: [0.05, 0.6, 1.0], fog: "#241a30", fogNear: 40, fogFar: 380, sunDisc: "#ff9a6a",
+    sunCol: "#ff9a6a", sunI: 3.5, sky: "#a88aa8", ground: "#3a2a3a", hemiI: 0.6,
+    bias: -0.0004, normalBias: 0.02,
+  },
+  indoor: {
+    az: 120, el: 30,
+    lit: [1.3, 1.05, 0.75], shade: [0.28, 0.22, 0.16], lift: [0.06, 0.05, 0.035], lambert: 0.4, sideK: 0.82, term: 0.15,
+    charTint: [1.0, 0.9, 0.78], charShade: 0.8, charGrad: 0.12, bodyGrad: 0.28, sideTint: [0.95, 0.88, 0.75],
+    blob: [0.5, 0.45, 0.4], actorShadow: true,
+    top: "#1a1410", hor: "#3a2a1e", skyCurve: [0.0, 0.5, 0.6], fog: "#14100c", fogNear: 8, fogFar: 60, sunDisc: "#000000",
+    sunCol: "#ffcf8a", sunI: 4.5, sky: "#ffdfae", ground: "#1a1410", hemiI: 1.0,
+    bias: -0.00025, normalBias: 0.015,
+  },
 };
 
 /** world-only look per light (sky stops by elevation in degrees, river colours, cloud palette). All colours are
@@ -79,7 +121,7 @@ export type WorldLook = {
   sat: number;                                                // shade.ts uSat: world albedo saturation (1 = as painted)
   cloud: { lit: string; mid: string; shade: string };
 };
-export const LOOK: Record<"day" | "golden", WorldLook> = {
+export const LOOK: Record<"day" | "golden" | "night" | "storm" | "dusk" | "indoor", WorldLook> = {
   day: {
     // depth.md 2.2: horizon #9fb6e6 just above the skyline, upper sky #5e93d9 at ~20 deg (grade: frame top #5997e2)
     // D2: horizon lebih terang + zenit lebih dalam (langit f268 datar: P5-P95
@@ -100,5 +142,40 @@ export const LOOK: Record<"day" | "golden", WorldLook> = {
     cloud: { lit: "#ffd2a8", mid: "#f2a08f", shade: "#b08a70" }, // D5b: shade #a98fc4 -> #b08a70 — fringe ungu awan (lihat CLOUD_GOLD paint.ts)
     bounce: [0.05, 0.025, 0.01], // D2: bounce golden 0.10->0.05 — bounce mengangkat sisi teduh yang menghadap lensa (kerucut f584) ke midtone; hue hangat dipertahankan
     sat: 1.1,
+  },
+  // ---- checklist #7 (v3) ----
+  night: {
+    // the old world.ts NIGHT_SKY stops, now a shared preset (shots 1/3b/4/6/7a)
+    sky: { c: ["#04060d", "#070d1d", "#14294e", "#0e1e3a", "#030510"], e: [0, 3, 8, 16, 40] },
+    water: { near: "#0a2036", mid: "#0d2a4a", far: "#081426", crest: "#3a6a8a", trough: "#040a14", glint: "#cfe0ff", shade: [0.3, 0.36, 0.5] },
+    cloud: { lit: "#2a3a55", mid: "#1a2638", shade: "#0d1526" },
+    bounce: [0, 0, 0],
+    sat: 1.0,
+  },
+  storm: {
+    // S7b: the sinking — darker + colder than night, fog closes in (25/220)
+    sky: { c: ["#02040a", "#050a16", "#0e1e38", "#0a1428", "#02030a"], e: [0, 3, 8, 16, 40] },
+    water: { near: "#081a2e", mid: "#0a2438", far: "#050d1a", crest: "#2a5a7a", trough: "#03080f", glint: "#9ab8d8", shade: [0.26, 0.32, 0.46] },
+    cloud: { lit: "#1e2c44", mid: "#121c2e", shade: "#080e18" },
+    bounce: [0, 0, 0],
+    sat: 0.95,
+  },
+  dusk: {
+    // S7c: pre-dawn — mauve sky, thin orange horizon band (the rocket's
+    // afterglow fading), sea picking up the horizon warmth
+    sky: { c: ["#3a2a4a", "#5a3a5a", "#8a5a6a", "#c07a5a", "#2a1a3a"], e: [0, 3, 8, 16, 40] },
+    water: { near: "#2a2438", mid: "#3a2a4a", far: "#c07a5a", crest: "#d8a088", trough: "#14101e", glint: "#ffd0a0", shade: [0.4, 0.38, 0.5] },
+    cloud: { lit: "#e8a088", mid: "#a06a7a", shade: "#4a3048" },
+    bounce: [0.03, 0.015, 0.02],
+    sat: 1.05,
+  },
+  indoor: {
+    // S3a/S5b/S8: the room — the sky is never really seen (walls block it),
+    // but the stops stay dark-warm so any gap reads as night, not day
+    sky: { c: ["#14100c", "#1a1410", "#241a12", "#1a1410", "#0d0a08"], e: [0, 3, 8, 16, 40] },
+    water: { near: "#0d0a08", mid: "#14100c", far: "#1a1410", crest: "#2a2018", trough: "#080604", glint: "#ffcf8a", shade: [0.3, 0.28, 0.25] },
+    cloud: { lit: "#2a2018", mid: "#1a1410", shade: "#0d0a08" },
+    bounce: [0.04, 0.03, 0.02],
+    sat: 1.0,
   },
 };

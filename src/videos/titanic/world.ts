@@ -20,7 +20,7 @@ import { LIGHTS, LOOK, LightPreset } from "../bridge/lights";
 import { TONE, CHAR, untone } from "../bridge/shade";
 import { NOINK, noInkFallback } from "../bridge/ink";
 import { Pool, Actor, Fx, titanicStage } from "./cast";
-import { FPS, SHOTS, camAt, listAt, pitchAt, sinkAt, sternPitchAt, sternSinkAt, floodAt, spillAt, iceDriftAt, rocketAt, boatDriftAt, BREAK_T, smooth, V3, ShotDef } from "./story";
+import { FPS, SHOTS, camAt, listAt, pitchAt, sinkAt, sternPitchAt, sternSinkAt, floodAt, spillAt, iceDriftAt, rocketAt, boatDriftAt, BREAK_T, smooth, V3, ShotDef, lightAt, type Light } from "./story";
 
 const KENNEY = ["canoe", "lantern", "cart", "tree_oak", "tree_default", "tree_cone", "plant_bushDetailed", "plant_bush"];
 let kitP: Promise<Kit> | null = null;
@@ -32,6 +32,8 @@ export const loadKit = () => {
   }
   return kitP;
 };
+
+const clamp01 = (x: number) => Math.max(0, Math.min(1, x)); // v3: dipakai update() (aliran tuangan, davit, dll)
 
 const discTex = () => ctex("sunDisc", 128, 128, (g) => {
   const gr = g.createRadialGradient(64, 64, 58, 64, 64, 64); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(1, "rgba(255,255,255,0)");
@@ -70,7 +72,7 @@ const seaTex = () => ctex("seaTitanicTex", 256, 256, (g, r) => {
 // lambung (TITANIC / CARPATHIA), papan dermaga (SOUTHAMPTON + 1912), pelat
 // model (16 KOMPARTEMEN), pelat ekspedisi (1985). Teks yang hidup di dunia,
 // BUKAN overlay — sintesis studi Cashiers/Katanya (P7).
-const makeTextPlate = (key: string, lines: string[], w: number, h: number, bg = "#e8dcc0", fg = "#2a2018") => {
+const makeTextPlate = (key: string, lines: string[], w: number, h: number, bg = "#e8dcc0", fg = "#2a2018", lit = false) => {
   const tex = ctex(key, 512, 256, (g) => {
     g.fillStyle = bg; g.fillRect(0, 0, 512, 256);
     g.strokeStyle = fg; g.lineWidth = 8; g.strokeRect(14, 14, 484, 228);
@@ -82,11 +84,12 @@ const makeTextPlate = (key: string, lines: string[], w: number, h: number, bg = 
     if (tw > 440) g.font = `bold ${Math.floor(size * 440 / tw)}px sans-serif`;
     lines.forEach((s, i) => g.fillText(s, 256, n === 1 ? 128 : 82 + i * 92));
   });
-  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex }));
+  // lit = true: Lambert (cahaya menyapu terlihat di permukaan) — koran UNSINKABLE (H-V3-10)
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), lit ? new THREE.MeshLambertMaterial({ map: tex }) : new THREE.MeshBasicMaterial({ map: tex }));
 };
 
-// night sky stops (shots 1, 3-7, 9): near-black blue, moonlit horizon band
-const NIGHT_SKY = ["#04060d", "#070d1d", "#14294e", "#0e1e3a", "#030510"]; // P7 R3 (P0-4 §3.4): pita horizon (c2/c3) diterangkan sedikit (#0d1830→#14294e, #0a1226→#0e1e3a) — langit malam tetap gelap, tapi gradien vertikal kini terbaca (bukan hitam datar); c0/c1/c4 (zenith + bawah) tetap
+// night sky stops moved to lights.ts LOOK.night (checklist #7 — the night
+// preset carries them now; world.ts uses K.sky.c for every preset).
 // dawn sky for the Carpathia shots is the golden preset; the wreck (shot 9)
 // gets the night sky plus a darker seabed fog below.
 
@@ -94,7 +97,7 @@ type Mats = Record<string, THREE.Material>;
 
 /** One ocean liner, built as two halves (bow + stern) so it can break in two.
  *  Axis: bow +X, waterline y=0, deck y=5, funnels top y=20, masts y=26. */
-const buildShip = (M: Mats, opts: { funnels: number; len: number; hull: string; deck: string; funnel: string; name?: string }): { group: THREE.Group; bow: THREE.Group; stern: THREE.Group } => {
+const buildShip = (M: Mats, opts: { funnels: number; len: number; hull: string; deck: string; funnel: string; name?: string }): { group: THREE.Group; bow: THREE.Group; stern: THREE.Group; winMat: THREE.MeshBasicMaterial } => {
   const len = opts.len, half = len / 2;
   const group = new THREE.Group();
   const bow = new THREE.Group();
@@ -129,8 +132,9 @@ const buildShip = (M: Mats, opts: { funnels: number; len: number; hull: string; 
       const top = new THREE.Mesh(new THREE.CylinderGeometry(1.65, 1.65, 2, 14), blackMat);
       top.position.set(fx, 17.85, 0); bow.add(top);
     }
-    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 17, 8), blackMat);
-    mast.position.set(half - 8, 13.5, 0); bow.add(mast); // P7 R2: tiang dipanjangkan 16→17 (puncak 21→22) agar masuk ke sarang yang diturunkan ke 21,6
+    const mastH = opts.funnels === 4 ? 19 : 17; // v3: tiang Titanic 19 (puncak 24) — lengan lonceng H-V3-2 di y 23,5 menempel tiang; Carpathia tetap 17
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, mastH, 8), blackMat);
+    mast.position.set(half - 8, 5 + mastH / 2, 0); bow.add(mast); // P7 R2: tiang dipanjangkan 16→17 (puncak 21→22) agar masuk ke sarang yang diturunkan ke 21,6
     const nest = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.5, 10), blackMat);
     nest.position.set(half - 8, 21.6, 0); bow.add(nest); // P7 R2: sarang 22→21,6 — lantai sarang kini 21,35, DI BAWAH kaki pengintai (21,5); v2 kaki menggantung di bawah sarang, terlihat dari S1a/S4a (f5/f530 GAGAL)
     // P7 F1 (H10): diegetic ship name on the bow hull side (white on the dark
@@ -175,7 +179,7 @@ const buildShip = (M: Mats, opts: { funnels: number; len: number; hull: string; 
     }
   }
   group.add(bow, stern);
-  return { group, bow, stern };
+  return { group, bow, stern, winMat }; // v3: winMat dikembalikan agar update() bisa meredupkan jendela saat kapal tenggelam (S7b)
 };
 
 export class TitanicWorld {
@@ -189,10 +193,10 @@ export class TitanicWorld {
   private sunDisc: THREE.Sprite; private sunHalo: THREE.Sprite;
   private moonDisc: THREE.Sprite;
   private stars: THREE.Points;
-  private sunCache = new Map<number, THREE.Vector3>();
-  private cloudMaps: Record<"day" | "golden", THREE.Texture[]>;
+  private sunCache = new Map<string, THREE.Vector3>();
+  private cloudMaps: Record<Light, THREE.Texture[]>;
   private clouds: THREE.Mesh[] = [];
-  private ship = { group: new THREE.Group(), bow: new THREE.Group(), stern: new THREE.Group() };
+  private ship: { group: THREE.Group; bow: THREE.Group; stern: THREE.Group; winMat: THREE.MeshBasicMaterial | null } = { group: new THREE.Group(), bow: new THREE.Group(), stern: new THREE.Group(), winMat: null };
   private carpathia = { group: new THREE.Group(), bow: new THREE.Group(), stern: new THREE.Group() };
   private sea: THREE.Mesh;
   private seaBase: Float32Array;
@@ -218,6 +222,35 @@ export class TitanicWorld {
   private rocket: THREE.Mesh;
   private rocketLight: THREE.PointLight;
   private wreckLight: THREE.PointLight;
+  // ---- v3 (H-V3): helper + aset baru ----
+  private shipWinMat: THREE.MeshBasicMaterial | null = null; // jendela Titanic (peredupan S7b saat tenggelam)
+  private bell: THREE.Group | null = null; // H-V3-2 lonceng + tali (child of ship.bow, ayun saat S4a)
+  private engineRoom = new THREE.Group(); // H-V3-3 ruang mesin (id 5, f<999)
+  private engineWater: THREE.Mesh | null = null; // air naik di ruang mesin
+  private modelRoom = new THREE.Group(); // H-V3-4 meja + ruang model (id 5 f>=999 + id 8)
+  private pourStream: THREE.Mesh | null = null; // H-V3-5 aliran tuangan ceret -> meja (id 8)
+  private glass = new THREE.Group(); // H-V3-6 gelas es batu di meja samping (id 8)
+  private bucket: THREE.Mesh | null = null; // H-V3-7 ember penimba (child of boats[2])
+  private davitBoat: THREE.Object3D | null = null; // H-V3-8 sekoci davit turun (child of ship.stern, id 6)
+  private davitGroup = new THREE.Group(); // lengan davit + tali (id 6)
+  private davitRopes: THREE.Mesh[] = []; // tali davit (panjang diupdate per frame mengikuti sekoci turun)
+  private cockpit = new THREE.Group(); // H-V3-9 kokpit kapal selam (id 9, f<2076)
+  private cockpitCone: THREE.Mesh | null = null; // kerucut cahaya sapuan (animasi di update)
+  private sub: THREE.Group | null = null; // badan kapal selam luar (disembunyikan di S9a — mengintrusi kokpit; tampil S9b/S9b2)
+  private newspaper: THREE.Mesh | null = null; // H-V3-10 koran UNSINKABLE (id 9, f>=2076)
+  private gangplank = new THREE.Group(); // H-V3-11 gangplank + koper (id 2)
+  private plate30m: THREE.Mesh | null = null; // pelat diegetik "30 METER" (id 1, f70-150)
+  private plate5komp: THREE.Mesh | null = null; // pelat diegetik "5 KOMPARTEMEN" (id 5, f1010-1066)
+  private plate1178: THREE.Mesh | null = null; // pelat diegetik "KAPASITAS 1.178" (id 6, f1220-1308)
+  private radioWallPapers: THREE.Mesh[] = []; // 7 kertas dinding radio (ke-7 muncul f>=530)
+  private radioDeskPapers: THREE.Mesh[] = []; // 4 kertas meja (satu hilang f>=530)
+  private floes: THREE.Group[] = []; // es kecil ladang es (id 3b2 + 4)
+  private nestLight: THREE.PointLight | null = null; // H-V3-13 lentera sarang
+  private boatLight: THREE.PointLight | null = null; // H-V3-13 lentera sekoci 2
+  private radioLight: THREE.PointLight | null = null; // H-V3-13 lampu radio
+  private furnaceLight: THREE.PointLight | null = null; // H-V3-13 tungku oranye
+  private tableLight: THREE.PointLight | null = null; // H-V3-13 lampu meja model
+  private panelLight: THREE.PointLight | null = null; // H-V3-13 panel instrumen kokpit
   private dock = new THREE.Group();
   private smoke: THREE.Mesh[] = [];
   private smokeMat: THREE.MeshBasicMaterial;
@@ -271,7 +304,16 @@ export class TitanicWorld {
     this.sun.shadow.mapSize.set(4096, 4096);
     this.fill = new THREE.DirectionalLight("#9fb8ff", 0.35);
     R.add(this.hemi, this.sun, this.sun.target, this.fill, this.fill.target);
-    this.cloudMaps = { day: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.day.cloud)), golden: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.golden.cloud)) };
+    // checklist #7: cloud maps for all six presets (night/storm/indoor reuse
+    // the day maps — they are dimmed to 0.16 at night anyway; dusk reuses golden)
+    this.cloudMaps = {
+      day: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.day.cloud)),
+      golden: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.golden.cloud)),
+      night: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.night.cloud)),
+      storm: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.storm.cloud)),
+      dusk: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.dusk.cloud)),
+      indoor: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.indoor.cloud)),
+    };
     for (let i = 0; i < 9; i++) {
       const a = (i / 9) * Math.PI * 2 + 0.3, d = 620 + (i % 3) * 60;
       const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: this.cloudMaps.day[i % 4], color: new THREE.Color(1.1, 1.1, 1.1), transparent: true, depthWrite: false, fog: false }));
@@ -314,6 +356,68 @@ export class TitanicWorld {
     const nestLantern = kitClone(kit, "lantern", 0.5);
     if (nestLantern) { nestLantern.position.set(26.9, 21.0, -0.85); this.ship.bow.add(nestLantern); } // P7 R2: ikut sarang turun (21,3→21,0) agar tetap menggantung di bawah sarang
     R.add(this.ship.group);
+    this.shipWinMat = this.ship.winMat; // v3: peredupan jendela S7b
+    // ---- v3 H-V3-2: lonceng kuningan + tali di tiang sarang (child of bow —
+    // ikut kapal saat miring/tenggelam). Lengan di y 23,5 menempel tiang
+    // (puncak 24); lonceng menggantung di (27, 23,0, -0,85) di samping wajah
+    // pengintai — S4a2 membidiknya. Ayun di update() saat S4a.
+    {
+      const bellGroup = new THREE.Group();
+      bellGroup.position.set(27, 23.5, -0.85);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.9), M.iron);
+      arm.position.set(0, 0, 0.45); bellGroup.add(arm); // lengan dari tiang (z=0) ke lonceng (z=-0,85)
+      const brass = lam("brassTitanic", () => ({ color: "#c9a227" }));
+      const bellBody = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.28, 0.5, 12), brass);
+      bellBody.position.set(0, -0.55, 0); bellGroup.add(bellBody);
+      const bellTop = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), brass);
+      bellTop.position.set(0, -0.28, 0); bellGroup.add(bellTop);
+      const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.2, 6), M.dark);
+      rope.position.set(0, -1.1, 0.1); bellGroup.add(rope); // tali tarik ke tangan pengintai
+      this.ship.bow.add(bellGroup);
+      this.bell = bellGroup;
+      // H-V3-13: lentera sarang (PointLight hangat di samping lentera mesh)
+      this.nestLight = new THREE.PointLight("#ff9a3c", 250, 18, 1.8);
+      this.nestLight.position.set(26.9, 21.0, -0.85);
+      this.ship.bow.add(this.nestLight);
+      // pelat diegetik "30 METER" — menggantung di bawah sarang (id 1, f70-150)
+      this.plate30m = makeTextPlate("plate30m", ["30 METER"], 2.2, 1.1);
+      this.plate30m.position.set(27, 20.5, 0.9);
+      this.ship.bow.add(this.plate30m);
+      for (const hx of [-0.8, 0.8]) {
+        const hanger = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.6, 0.05), M.iron);
+        hanger.position.set(27 + hx, 20.9, 0.9); this.ship.bow.add(hanger);
+      }
+      // pelat diegetik "KAPASITAS 1.178" — di dek dekat davit (id 6, f1220-1308)
+      this.plate1178 = makeTextPlate("plate1178", ["KAPASITAS 1.178"], 3.4, 1.1);
+      this.plate1178.position.set(-8, 8.0, 4.5);
+      this.ship.stern.add(this.plate1178);
+      for (const hx of [-1.4, 1.4]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.6, 0.08), M.iron);
+        post.position.set(-8 + hx, 7.7, 4.5); this.ship.stern.add(post);
+      }
+    }
+    // ---- v3 H-V3-8: davit (2 lengan) + sekoci gantung (child of stern —
+    // ikut list kapal). Sekoci turun y 7,45 -> 0,5 selama S6b (f1220-1308);
+    // tali memanjang mengikutinya (update()).
+    {
+      for (const ax of [-10, -6]) {
+        const davitArm = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.08, 8, 16, Math.PI / 2), M.iron);
+        davitArm.position.set(ax, 8.0, 4.5); davitArm.rotation.y = Math.PI / 2;
+        this.davitGroup.add(davitArm);
+      }
+      const davitBoat = kitClone(kit, "canoe", 1.6);
+      if (davitBoat) {
+        davitBoat.position.set(-8, 7.45, 5.5); davitBoat.rotation.y = 1.1;
+        this.ship.stern.add(davitBoat);
+        this.davitBoat = davitBoat;
+      }
+      for (const rx of [-10, -6]) {
+        const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 6), M.dark);
+        rope.position.set(rx, 7.9, 5.5);
+        this.davitGroup.add(rope); this.davitRopes.push(rope);
+      }
+      this.ship.stern.add(this.davitGroup);
+    }
     this.carpathia = buildShip(M, { funnels: 2, len: 50, hull: "#23262e", deck: "#e8e2d2", funnel: "#c0392b", name: "CARPATHIA" }); // P7 F1 (H10): nama diegetik di lambung haluan
     this.carpathia.group.position.set(-30, 0, -10);
     this.carpathia.group.rotation.y = 0.5;
@@ -388,6 +492,84 @@ export class TitanicWorld {
     }
     R.add(this.cutaway);
 
+    // ---- v3 H-V3-3: ruang mesin (id 5, f<999 — cutaway disembunyikan selama
+    // S5a; cutaway muncul f>=999). Lantai + 2 tungku oranye + pipa + tumpukan
+    // batu bara + tangga + air naik di kaki kru.
+    {
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(10, 0.2, 8), M.dark);
+      floor.position.set(0, -0.1, 0); this.engineRoom.add(floor);
+      const furnaceMat = lam("furnaceTitanic", () => ({ color: "#3d3a34" }));
+      const doorMat = new THREE.MeshBasicMaterial({ color: "#ff7a1a" });
+      for (const fx of [-3, 3]) {
+        const fur = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 1.5), furnaceMat);
+        fur.position.set(fx, 1, -2.5); this.engineRoom.add(fur);
+        const door = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 0.1), doorMat);
+        door.position.set(fx, 1, -1.7); this.engineRoom.add(door);
+      }
+      for (const px of [-4.5, -1.5, 1.5, 4.5]) {
+        const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 4, 8), M.iron);
+        pipe.position.set(px, 2, -3.8); this.engineRoom.add(pipe);
+      }
+      const coal = new THREE.Mesh(new THREE.ConeGeometry(1.2, 1.2, 10), M.dark);
+      coal.position.set(4.2, 0.6, 2.5); this.engineRoom.add(coal);
+      // tangga (kru S5a lari ke sini)
+      for (let i = 0; i < 5; i++) {
+        const step = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.12, 0.4), M.wood);
+        step.position.set(2.5, 0.4 + i * 0.7, -2.5 - i * 0.3); this.engineRoom.add(step);
+      }
+      // air naik (plane biru, y naik 0,05 -> 1,0 selama S5a)
+      this.engineWater = new THREE.Mesh(new THREE.BoxGeometry(10, 0.1, 8), this.waterMat);
+      this.engineWater.position.set(0, 0.05, 0); this.engineRoom.add(this.engineWater);
+      this.furnaceLight = new THREE.PointLight("#ff6a1a", 500, 16, 1.8);
+      this.furnaceLight.position.set(-3, 2, -2); this.engineRoom.add(this.furnaceLight);
+      R.add(this.engineRoom);
+    }
+
+    // ---- v3 H-V3-4: ruang model — meja + lantai + dinding belakang + lampu
+    // gantung (id 5 f>=999 + id 8; cutaway duduk di atas meja y=0). Meja
+    // samping + gelas es batu (H-V3-6) ikut grup ini.
+    {
+      const top = new THREE.Mesh(new THREE.BoxGeometry(58, 0.8, 3), M.wood);
+      top.position.set(0, -0.4, 0); this.modelRoom.add(top);
+      for (const [lx, lz] of [[-28, -1.2], [28, -1.2], [-28, 1.2], [28, 1.2]] as const) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.5, 3, 0.5), M.wood);
+        leg.position.set(lx, -1.9, lz); this.modelRoom.add(leg);
+      }
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(60, 0.2, 12), M.dark);
+      floor.position.set(0, -3.3, 0); this.modelRoom.add(floor);
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(60, 12, 0.2), M.wall);
+      wall.position.set(0, 3, -2.5); this.modelRoom.add(wall);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 8), new THREE.MeshBasicMaterial({ color: "#ffcf8a" }));
+      lamp.position.set(-10, 9.5, 1.2); this.modelRoom.add(lamp);
+      const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.5, 6), M.dark);
+      cord.position.set(-10, 11, 1.2); this.modelRoom.add(cord);
+      this.tableLight = new THREE.PointLight("#ffcf8a", 220, 14, 1.8);
+      this.tableLight.position.set(-10, 9.5, 1.2); this.modelRoom.add(this.tableLight);
+      // pelat diegetik "5 KOMPARTEMEN" (id 5, f1010-1066)
+      this.plate5komp = makeTextPlate("plate5komp", ["5 KOMPARTEMEN"], 3.4, 1.1);
+      this.plate5komp.position.set(-13, 1.2, 1.0);
+      this.modelRoom.add(this.plate5komp);
+      const stand5 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.8, 0.12), M.cellWall);
+      stand5.position.set(-13, 0.4, 1.0); this.modelRoom.add(stand5);
+      // H-V3-5: aliran tuangan ceret -> meja (silinder tipis waterGlow,
+      // tumbuh selama S8a; mulut ceret terangkat di (-10,5, 2,6, 2,5))
+      this.pourStream = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.3, 8), this.waterGlow);
+      this.pourStream.position.set(-10.65, 1.45, 2.15);
+      this.pourStream.rotation.z = 0.06;
+      this.modelRoom.add(this.pourStream);
+      // H-V3-6: meja samping + gelas es batu (S8b2glass)
+      const sideTable = new THREE.Mesh(new THREE.BoxGeometry(1, 0.8, 1), M.wood);
+      sideTable.position.set(-9.5, -0.4, 3.5); this.modelRoom.add(sideTable);
+      const glassCup = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.12, 0.3, 12), new THREE.MeshBasicMaterial({ color: "#cfe0ff", transparent: true, opacity: 0.6 }));
+      glassCup.position.set(-9.5, 0.15, 3.5); this.glass.add(glassCup);
+      for (const [ix, iz] of [[-0.05, 0], [0.05, 0.04]] as const) {
+        const cube = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.09), M.ice);
+        cube.position.set(-9.5 + ix, 0.22, 3.5 + iz); cube.rotation.y = ix * 20; this.glass.add(cube);
+      }
+      this.modelRoom.add(this.glass);
+      R.add(this.modelRoom);
+    }
+
     // ---- radio room (shot 4a only): floor, back wall, desk, telegraph key, papers, lamp ----
     {
       const floor = new THREE.Mesh(new THREE.BoxGeometry(9, 0.2, 7), M.wood);
@@ -406,7 +588,19 @@ export class TitanicWorld {
         const paper = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.02, 0.9), paperMat);
         paper.position.set(0.8 + (i % 2) * 0.9, 0.92, -2.2 - Math.floor(i / 2) * 0.5);
         paper.rotation.y = (i - 1.5) * 0.3; this.radioRoom.add(paper);
+        this.radioDeskPapers.push(paper); // v3: satu kertas meja hilang f>=530 (dipindah ke dinding oleh utusan)
       }
+      // v3: 7 kertas peringatan di dinding belakang (6 selalu di S3a, ke-7
+      // muncul f>=530 saat utusan menempelkannya; dinding depan z=-3,3)
+      for (let i = 0; i < 7; i++) {
+        const wp = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.75, 0.02), paperMat);
+        wp.position.set(-2.4 + (i % 4) * 0.9, 2.6 - Math.floor(i / 4) * 0.9, -3.28);
+        wp.rotation.z = (i - 3) * 0.04; this.radioRoom.add(wp);
+        this.radioWallPapers.push(wp);
+      }
+      // H-V3-13: lampu radio (PointLight hangat di lampu gantung)
+      this.radioLight = new THREE.PointLight("#ffd98a", 180, 12, 1.8);
+      this.radioLight.position.set(0, 3.2, -1); this.radioRoom.add(this.radioLight);
       const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 8), new THREE.MeshBasicMaterial({ color: "#ffd98a" }));
       lamp.position.set(0, 3.4, 0); this.radioRoom.add(lamp);
       const shade = new THREE.Mesh(new THREE.ConeGeometry(0.7, 0.5, 12, 1, true), M.dark);
@@ -448,6 +642,15 @@ export class TitanicWorld {
       const ch = new THREE.Mesh(new THREE.IcosahedronGeometry(0.7, 0), M.ice);
       ch.position.set(cx, 8.0, cz); ch.visible = false; ch.castShadow = true; R.add(ch); this.iceChunks.push(ch);
     }
+    // v3: floes kecil — ladang es S3b2 (whip, kamera [20,4,40] -> [0,3,0])
+    // + S4 (di depan haluan, x 30-45, z 10-20)
+    for (const [fx, fz, fs] of [[32, 12, 1.1], [38, 16, 0.8], [44, 11, 1.4], [30, 18, 0.7], [42, 20, 0.9]] as const) {
+      const g = new THREE.Group();
+      const m = new THREE.Mesh(new THREE.IcosahedronGeometry(fs, 0), M.iceBlue);
+      m.position.y = 0.3 * fs; g.add(m);
+      g.position.set(fx, 0, fz);
+      R.add(g); this.floes.push(g);
+    }
 
     // ---- lifeboats (Kenney canoes, shots 6 + foreground 7): 20 boats, 3 with
     // people (cast.ts) — v2 had 5 boats for 700 survivors (H8). Canoes are a
@@ -461,6 +664,20 @@ export class TitanicWorld {
       if (!o) continue;
       o.position.set(x, 0.1, z); o.rotation.y = ry; R.add(o); this.boats.push(o);
       this.boatBase.push([x, z]);
+    }
+    // v3 H-V3-7: ember penimba (child of boats[2] = sekoci 2 di (4,10), di
+    // dekat penimba lokal (0.4, 0.3, -1.2)) + H-V3-13 lentera sekoci
+    // (PointLight hangat, ikut perahu). Animasi ember di update() (S6a/S7c).
+    {
+      const boat2 = this.boats[2];
+      if (boat2) {
+        this.bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.3, 10), M.iron);
+        this.bucket.position.set(0.4, 0.3, -1.2);
+        boat2.add(this.bucket);
+        this.boatLight = new THREE.PointLight("#ffb45e", 200, 20, 1.8);
+        this.boatLight.position.set(0, 1.5, 0);
+        boat2.add(this.boatLight);
+      }
     }
 
     // ---- the wreck (shot 9 only): seabed + broken bow half-buried + debris + lights ----
@@ -482,6 +699,7 @@ export class TitanicWorld {
       const cone = new THREE.Mesh(new THREE.ConeGeometry(6, 18, 16, 1, true),
         new THREE.MeshBasicMaterial({ color: "#bcd8ff", transparent: true, opacity: 0.10, side: THREE.DoubleSide, depthWrite: false }));
       cone.position.set(8, -9, 12); cone.rotation.set(0.5, 0, 0.9); this.wreck.add(cone);
+      this.cockpitCone = cone; // v3 H-V3-9: sapuan cahaya (animasi rotation.z di update)
       this.wreckLight = new THREE.PointLight("#cfe0ff", 900, 70, 1.8);
       this.wreckLight.position.set(8, -8, 12); this.wreck.add(this.wreckLight);
       // P7 F1 (H16): the submersible the searchlight comes from — a compact
@@ -491,6 +709,51 @@ export class TitanicWorld {
       const subEye = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 8), new THREE.MeshBasicMaterial({ color: "#e8f2ff" }));
       subEye.position.set(0, 0.1, 0.8); sub.add(subEye);
       sub.position.set(5, -9, 12); this.wreck.add(sub); // P7 R2: (10,5,-6,5,12)→(5,-9,12) — tadinya ~33° di luar sumbu kamera S9b (tak terlihat di f1860); kini di sumbu pandang S9b + menempel di tepi kerucut cahaya (pusat kerucut (8,-9,12))
+      this.sub = sub; // v3: disembunyikan di S9a (update) — kotaknya mengintrusi kokpit
+      // v3 H-V3-9: kokpit kapal selam — ruangan interior di (5,-11.5,12):
+      // lantai + dinding belakang + langit-langit + dinding depan dengan
+      // viewport 2x1,5 di (5,-10.5,9.5) (bangkai terlihat lewat viewport =
+      // P13a) + panel instrumen berdial menyala di depan pilot. Terlihat
+      // HANYA di S9a (f<2076); dari luar (S9b) ruangan disembunyikan (kamera
+      // di luar kapal selam — ruangan akan tampak sebagai kotak gelap
+      // melayang di atas bangkai).
+      {
+        const floor = new THREE.Mesh(new THREE.BoxGeometry(6, 0.2, 4), M.dark);
+        floor.position.set(5, -11.6, 12); this.cockpit.add(floor);
+        const backWall = new THREE.Mesh(new THREE.BoxGeometry(6, 4, 0.2), M.dark);
+        backWall.position.set(5, -9.5, 14.5); this.cockpit.add(backWall);
+        const ceil = new THREE.Mesh(new THREE.BoxGeometry(6, 0.2, 4), M.dark);
+        ceil.position.set(5, -7.6, 12); this.cockpit.add(ceil);
+        // dinding depan: panel kiri/kanan + atas/bawah, menyisakan viewport 2x1,5 (x 4..6, y -11,25..-9,75)
+        const mkWall = (w: number, h: number, x: number, y: number) => {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.2), M.dark);
+          m.position.set(x, y, 9.5); this.cockpit.add(m);
+        };
+        mkWall(2, 4, 3, -9.5); mkWall(2, 4, 7, -9.5);
+        mkWall(2, 2.25, 5, -8.625); mkWall(2, 0.25, 5, -11.375);
+        // bingkai viewport: 4 bilah di sekeliling lubang
+        const frameMat = lam("frameTitanic", () => ({ color: "#8a6a44" }));
+        for (const [w, h, x, y] of [[2.3, 0.15, 5, -9.65], [2.3, 0.15, 5, -11.35], [0.15, 1.8, 3.9, -10.5], [0.15, 1.8, 6.1, -10.5]] as const) {
+          const bar = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.12), frameMat);
+          bar.position.set(x, y, 9.5); this.cockpit.add(bar);
+        }
+        // panel instrumen berdial menyala (di depan pilot, di bawah viewport)
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.9, 0.4), M.iron);
+        panel.position.set(5, -11.0, 11.2); this.cockpit.add(panel);
+        const dialMat = new THREE.MeshBasicMaterial({ color: "#7affc4" });
+        for (let i = 0; i < 4; i++) {
+          const dial = new THREE.Mesh(new THREE.CircleGeometry(0.14, 12), dialMat);
+          dial.position.set(4.3 + i * 0.45, -10.85, 10.98); this.cockpit.add(dial);
+        }
+        this.panelLight = new THREE.PointLight("#7affc4", 150, 10, 1.8);
+        this.panelLight.position.set(5, -10.5, 11.5); this.cockpit.add(this.panelLight);
+        this.wreck.add(this.cockpit);
+      }
+      // v3 H-V3-10: koran "UNSINKABLE" (Lambert — sapuan wreckLight terlihat
+      // di permukaannya) tergeletak di dasar laut, terlihat S9b/S9b2 (f>=2076)
+      this.newspaper = makeTextPlate("plateUnsinkable", ["UNSINKABLE"], 3.2, 1.6, "#e8dcc0", "#2a2018", true);
+      this.newspaper.position.set(3, -19.6, 8); this.newspaper.rotation.x = -1.2;
+      this.wreck.add(this.newspaper);
       // P7 F1 (H10/P18): "1985" expedition plate lying on the seabed near the
       // wreck — the year is never spoken in the VO, so without this plate the
       // viewer never learns when the wreck was found. Cream on dark, tilted
@@ -546,6 +809,30 @@ export class TitanicWorld {
     }
     R.add(this.dock);
 
+    // ---- v3 H-V3-11: gangplank (ramp dermaga -> dek) + 2 koper (id 2)
+    // Ramp dari (2,1.2,13) ke (2,7.45,4.5): panjang 10,55 m, sudut 36,3°
+    // (rotation.x +0,634: ujung +z turun ke dermaga, ujung -z naik ke dek).
+    {
+      const rampLen = Math.hypot(8.5, 6.25);
+      const rampAng = Math.atan2(6.25, 8.5);
+      const ramp = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.15, rampLen), M.wood);
+      ramp.position.set(2, 4.325, 8.75);
+      ramp.rotation.x = rampAng;
+      this.gangplank.add(ramp);
+      for (const sx of [-0.72, 0.72]) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.9, rampLen), M.iron);
+        rail.position.set(2 + sx, 4.75, 8.45);
+        rail.rotation.x = rampAng;
+        this.gangplank.add(rail);
+      }
+      for (const [sx, sz] of [[0.8, 12.5], [3.2, 13.5]] as const) {
+        const bag = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.5, 0.4), M.dark);
+        bag.position.set(sx, 1.45, sz); bag.rotation.y = sx;
+        this.gangplank.add(bag);
+      }
+      R.add(this.gangplank);
+    }
+
     // ---- funnel smoke (shot 2): grey puffs above funnels 1-2 ----
     this.smokeMat = new THREE.MeshBasicMaterial({ color: "#8a8578", transparent: true, opacity: 0.45, depthWrite: false });
     for (let i = 0; i < 6; i++) {
@@ -554,8 +841,8 @@ export class TitanicWorld {
     }
   }
 
-  private shotSun(id: number, s: ShotDef, L: LightPreset) {
-    let v = this.sunCache.get(id);
+  private shotSun(key: string, id: number, s: ShotDef, L: LightPreset) {
+    let v = this.sunCache.get(key);
     if (v) return v;
     let fx = 0, fz = 0;
     for (let f = s.a; f < s.b; f += 3) {
@@ -566,7 +853,7 @@ export class TitanicWorld {
     const az = THREE.MathUtils.degToRad(L.az), el = THREE.MathUtils.degToRad(L.el);
     const hx = fx * Math.cos(az) - fz * Math.sin(az), hz = fz * Math.cos(az) + fx * Math.sin(az);
     v = new THREE.Vector3(hx * Math.cos(el), Math.sin(el), hz * Math.cos(el)).normalize();
-    this.sunCache.set(id, v);
+    this.sunCache.set(key, v);
     return v;
   }
 
@@ -574,7 +861,7 @@ export class TitanicWorld {
   private fx(i: number) { while (this.fxs.length <= i) this.fxs.push(new Fx(this.root)); return this.fxs[i]; }
 
   update(id: number, f: number, cam: THREE.PerspectiveCamera, scene: THREE.Scene) {
-    const t = f / FPS, s = SHOTS[id - 1], L = LIGHTS[s.light];
+    const t = f / FPS, s = SHOTS[id - 1], light = lightAt(id, f), L = LIGHTS[light];
     const night = s.night;
     // ---- camera ----
     const c = camAt(id, f);
@@ -583,10 +870,13 @@ export class TitanicWorld {
     const focus = V(...c.look), dist = cam.position.distanceTo(focus);
     cam.layers.enable(NOINK);
     // ---- light rig: camera-relative sun frozen per shot; night dims it to moonlight ----
-    const K = LOOK[s.light], sunDir = this.shotSun(id, s, L);
-    this.hemi.color.set(night ? "#8fa8d8" : L.sky); this.hemi.groundColor.set(night ? "#0a1424" : L.ground);
+    // checklist #7: per-sub-shot preset (lightAt) drives the rig; the presets
+    // carry the hemi/sun colours now (night/storm/dusk/indoor each have their
+    // own) — the night flag only gates the dimming multipliers + moon/stars.
+    const K = LOOK[light], sunDir = this.shotSun(`${id}:${light}`, id, s, L);
+    this.hemi.color.set(L.sky); this.hemi.groundColor.set(L.ground);
     this.hemi.intensity = L.hemiI * (night ? 0.45 : 1);
-    this.sun.color.set(night ? "#a8c0e8" : L.sunCol); this.sun.intensity = L.sunI * (night ? 0.22 : 1);
+    this.sun.color.set(L.sunCol); this.sun.intensity = L.sunI * (night ? 0.22 : 1);
     const Rr = THREE.MathUtils.clamp(dist * 1.15 + 7, 12, 95);
     this.sun.position.copy(focus).addScaledVector(sunDir, 220); this.sun.target.position.copy(focus);
     const sc = this.sun.shadow.camera;
@@ -594,20 +884,20 @@ export class TitanicWorld {
     this.sun.shadow.bias = L.bias; this.sun.shadow.normalBias = L.normalBias * (Rr / 12);
     this.fill.intensity = 0;
     TONE.uLitCol.value.set(...L.lit); TONE.uShadeCol.value.set(...L.shade); TONE.uShadeLift.value.set(...L.lift);
-    TONE.uLambert.value = L.lambert; TONE.uSideK.value = L.sideK; TONE.uTerm.value = L.term; TONE.uBounce.value.set(...LOOK[s.light].bounce); TONE.uSat.value = LOOK[s.light].sat;
+    TONE.uLambert.value = L.lambert; TONE.uSideK.value = L.sideK; TONE.uTerm.value = L.term; TONE.uBounce.value.set(...K.bounce); TONE.uSat.value = K.sat;
     CHAR.uCharTint.value.set(...L.charTint); CHAR.uCharShade.value = L.charShade; CHAR.uGrad.value = L.charGrad;
     CHAR.uBodyGrad.value = L.bodyGrad; CHAR.uSideTint.value.set(...L.sideTint);
     // ---- sky, fog, sun/moon disc + halo, stars, clouds ----
     const su = this.skyMat.uniforms;
-    const stops = night ? NIGHT_SKY : K.sky.c;
+    const stops = K.sky.c; // checklist #7: the night preset's stops ARE the old NIGHT_SKY (lights.ts LOOK.night)
     stops.forEach((h, i) => untone(h, su["c" + i].value));
     const e = K.sky.e.map((deg) => THREE.MathUtils.degToRad(deg));
     su.e.value.set(e[1], e[2], e[3], e[4]);
     this.sky.position.copy(cam.position);
-    if (night) { untone(id === 9 ? "#050a14" : "#0a1226", this.fog.color); this.fog.near = 40; this.fog.far = id === 9 ? 160 : 380; }
+    if (night) { untone(light === "storm" ? "#0a101c" : light === "dusk" ? "#241a30" : id === 9 ? "#050a14" : "#0a1226", this.fog.color); this.fog.near = light === "storm" ? 25 : 40; this.fog.far = light === "storm" ? 220 : id === 9 ? 160 : 380; }
     else { untone(L.fog, this.fog.color); this.fog.near = L.fogNear; this.fog.far = L.fogFar; }
     scene.fog = this.fog; scene.background = null;
-    const showSun = s.light === "golden";
+    const showSun = light === "golden";
     this.sunDisc.visible = this.sunHalo.visible = showSun;
     this.moonDisc.visible = night && id !== 9;
     this.stars.visible = night;
@@ -627,7 +917,7 @@ export class TitanicWorld {
     for (let i = 0; i < this.clouds.length; i++) {
       const m = this.clouds[i], mat = m.material as THREE.MeshBasicMaterial;
       m.lookAt(cam.position.x, m.position.y, cam.position.z);
-      mat.map = this.cloudMaps[s.light][i % 4];
+      mat.map = this.cloudMaps[light][i % 4];
       // night dims the clouds to near-invisible dark blue
       const g = night ? 0.16 : 1.1;
       mat.color.setRGB(g, g * 0.97, g * 1.05);
@@ -675,6 +965,33 @@ export class TitanicWorld {
         this.ship.stern.position.y = -(sternSinkAt(t) - 4);
       }
     }
+    // ---- v3: peredupan jendela + lonceng + davit + pelat diegetik + lentera sarang ----
+    if (this.shipWinMat) {
+      // H-V3-13: jendela meredup ikut tenggelam (sinkAt 0->30 selama S7)
+      const dim = 1 - 0.8 * smooth(sinkAt(t) / 30);
+      this.shipWinMat.color.setHex(0xffd98a).multiplyScalar(dim);
+    }
+    if (this.bell) {
+      // H-V3-2: lonceng berayun saat ditarik (S4a, f687+) — ayun tumbuh ikut
+      // tarikan, meredam 80f setelah S4a berakhir
+      const pull = id === 4 ? clamp01((f - 687) / 12) : 0;
+      const decay = id === 4 && f >= 760 ? Math.max(0, 1 - (f - 760) / 80) : id === 4 ? 1 : 0;
+      this.bell.rotation.x = 0.3 * pull * decay * Math.sin((f - 687) * 0.21);
+    }
+    // H-V3-8: sekoci davit turun (id 6, S6b f1220-1308) + tali memanjang mengikutinya
+    this.davitGroup.visible = id === 6;
+    if (this.davitBoat) {
+      const boatY = id === 6 ? 7.45 - 6.95 * smooth((f - 1220) / 88) : 7.45;
+      this.davitBoat.position.y = boatY;
+      const len = Math.max(0.3, 8.0 - boatY);
+      for (const rope of this.davitRopes) {
+        rope.scale.y = len;
+        rope.position.y = boatY + len / 2;
+      }
+    }
+    if (this.plate30m) this.plate30m.visible = id === 1 && f >= 70 && f < 150;
+    if (this.plate1178) this.plate1178.visible = id === 6 && f >= 1220 && f < 1308;
+    if (this.nestLight) this.nestLight.intensity = (id === 1 || id === 4) ? 250 : 0;
     // ---- Carpathia (shot 10 only, Tigor 74.507-79.0 s): sails away into the sunrise ----
     this.carpathia.group.visible = id === 10;
     if (id === 10) {
@@ -684,7 +1001,27 @@ export class TitanicWorld {
     // ---- cutaway (shots 5 + 8): flood the 5 forward cells; in shot 5 the
     // section lists with the ship (listAt), in shot 8 the water glows and
     // spills over the bulkhead tops into cell 6 (spillAt) ----
-    this.cutaway.visible = id === 5 || id === 8;
+    // v3: S5a (f<999) = RUANG MESIN (engineRoom), cutaway disembunyikan;
+    // S5b (f>=999) + S8 = cutaway + ruang model (modelRoom).
+    this.cutaway.visible = (id === 5 && f >= 999) || id === 8;
+    this.engineRoom.visible = id === 5 && f < 999;
+    if (this.engineRoom.visible && this.engineWater) {
+      // H-V3-3: air naik di kaki kru (y 0,05 -> 1,0 selama S5a)
+      this.engineWater.position.y = 0.05 + 0.95 * smooth((f - 890) / 109);
+    }
+    this.modelRoom.visible = (id === 5 && f >= 999) || id === 8;
+    if (this.plate5komp) this.plate5komp.visible = id === 5 && f >= 1010 && f < 1066;
+    if (this.pourStream) {
+      // H-V3-5: aliran tuangan tumbuh dari mulut ceret ke bawah selama S8a
+      // (puncak tetap di y=2,6; skala + posisi dihitung dari puncak)
+      const ps = clamp01((f - 1642) / 73);
+      this.pourStream.visible = id === 8 && f < 1788;
+      this.pourStream.scale.y = Math.max(0.05, ps);
+      this.pourStream.position.y = 2.6 - 1.15 * this.pourStream.scale.y;
+    }
+    this.glass.visible = id === 8; // H-V3-6: gelas hanya di S8
+    if (this.tableLight) this.tableLight.intensity = this.modelRoom.visible ? 220 : 0;
+    if (this.furnaceLight) this.furnaceLight.intensity = this.engineRoom.visible ? 500 : 0;
     if (id === 5 || id === 8) {
       this.cutaway.rotation.z = -THREE.MathUtils.degToRad(listAt(t) * 0.5);
       const fl = floodAt(t);
@@ -736,6 +1073,10 @@ export class TitanicWorld {
       }
       this.lever.rotation.z = 0.4 - 0.25 * tap;
     }
+    // v3: kertas ke-7 muncul f>=530 (utusan menempelkannya); satu kertas meja hilang f>=530
+    if (this.radioWallPapers[6]) this.radioWallPapers[6].visible = inRoom && f >= 530;
+    if (this.radioDeskPapers[3]) this.radioDeskPapers[3].visible = f < 530;
+    if (this.radioLight) this.radioLight.intensity = inRoom ? 180 : 0;
     // ---- icebergs (shots 3b-4): drift toward the ship, bob on the swell ----
     const iceVisible = (id === 3 && !inRoom) || id === 4;
     for (let i = 0; i < this.icebergs.length; i++) {
@@ -747,6 +1088,13 @@ export class TitanicWorld {
         g.position.y = 0.15 * Math.sin(t * 0.9 + i * 2.1);
         g.rotation.z = 0.02 * Math.sin(t * 0.7 + i);
       }
+    }
+    // v3: floes kecil (ladang es S3b2 + S4)
+    const floeVisible = (id === 3 && !inRoom) || id === 4;
+    for (let i = 0; i < this.floes.length; i++) {
+      const g = this.floes[i];
+      g.visible = floeVisible;
+      if (floeVisible) g.position.y = 0.1 * Math.sin(t * 0.9 + i * 1.7);
     }
     // ---- ice chunks (shot 4b): fall to the deck at 28.814/29.514/30.114 s (Tigor) ----
     for (let i = 0; i < this.iceChunks.length; i++) {
@@ -771,6 +1119,21 @@ export class TitanicWorld {
         b.rotation.z = 0.04 * Math.sin(t * 0.9 + i);
       }
     }
+    // v3 H-V3-7: ember naik-turun + miring menuang mengikuti siklus timba
+    // (45f; S6a f0=1133, S7c f0=1530); H-V3-13 lentera sekoci menyala id 6+7
+    if (this.bucket) {
+      const f0 = id === 6 ? 1133 : id === 7 ? 1530 : -1;
+      const active = (id === 6 && f < 1220) || (id === 7 && f >= 1530 && f < 1586);
+      if (active && f0 >= 0) {
+        const s = Math.sin((2 * Math.PI * (f - f0)) / 45);
+        this.bucket.position.y = 0.3 + 0.4 * Math.max(0, s);
+        this.bucket.rotation.z = 0.8 * Math.max(0, (s - 0.8) / 0.2);
+      } else {
+        this.bucket.position.y = 0.3;
+        this.bucket.rotation.z = 0;
+      }
+    }
+    if (this.boatLight) this.boatLight.intensity = boatVisible ? 200 : 0;
     // ---- the wreck (shot 9): seabed, broken bow, marine snow ----
     this.wreck.visible = id === 9;
     if (id === 9 && this.snowPts) {
@@ -779,6 +1142,16 @@ export class TitanicWorld {
       const pos = this.snowPts.geometry.attributes.position as THREE.BufferAttribute;
       for (let i = 0; i < pos.count; i++) pos.array[i * 3 + 1] = -6 - ((this.snowBase[i] + t * 0.5) % 14);
       pos.needsUpdate = true;
+    }
+    // v3 H-V3-9: kokpit hanya S9a (f<2076); badan kapal selam + koran hanya S9b/S9b2 (f>=2076)
+    this.cockpit.visible = id === 9 && f < 2076;
+    if (this.sub) this.sub.visible = id === 9 && f >= 2076;
+    if (this.newspaper) this.newspaper.visible = id === 9 && f >= 2076;
+    if (this.panelLight) this.panelLight.intensity = this.cockpit.visible ? 150 : 0;
+    if (this.cockpitCone && id === 9) {
+      // sapuan cahaya: S9a satu sapuan penuh (sinus setengah periode),
+      // S9b/S9b2 sapuan kontinu — cahaya melewati koran
+      this.cockpitCone.rotation.z = f < 2076 ? 0.9 + 0.35 * Math.sin(((f - 1944) / 132) * Math.PI) : 0.9 + 0.35 * Math.sin(t * 0.5);
     }
     // ---- distress rocket (shot 7) ----
     const rk = rocketAt(t);
@@ -795,6 +1168,7 @@ export class TitanicWorld {
     }
     // ---- dock (shot 2) + funnel smoke rising ----
     this.dock.visible = id === 2;
+    this.gangplank.visible = id === 2; // v3 H-V3-11
     for (let i = 0; i < this.smoke.length; i++) {
       const s = this.smoke[i];
       s.visible = id === 2;
@@ -810,7 +1184,7 @@ export class TitanicWorld {
     const right = V(0, 0, 0).setFromMatrixColumn(cam.matrixWorld, 0);
     const st = titanicStage(id, t, { pos: cam.position, right });
     this.frustum.setFromProjectionMatrix(this.m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-    const tint = s.light === "golden" ? "#ffcf9e" : "#ffffff";
+    const tint = light === "golden" ? "#ffcf9e" : "#ffffff";
     let ai = 0;
     const used: Actor[] = [];
     for (const p of st.places) {

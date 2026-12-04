@@ -25,7 +25,7 @@ import { InkPass, noInkFallback } from "../bridge/ink";
 import { LensBlur, GrainEffect } from "../bridge/lensblur";
 import { GradeEffect, GRADES, GRADE_STRENGTH, gradeFor } from "../bridge/grade";
 import { Kit } from "../bridge/build";
-import { TOTAL, SHOTS, layersAt, dofAt } from "./story";
+import { TOTAL, SHOTS, layersAt, dofAt, lightAt } from "./story";
 
 export const TITANIC_FRAMES = TOTAL;
 
@@ -82,7 +82,7 @@ const Inner: React.FC<{ id: number; kit: Kit }> = ({ id, kit }) => {
   if (d.focus) fpt.set(...d.focus(f)); else fpt.copy(target);
   fx.lens.focus = Math.max(0.3, fpt.sub(cam.position).dot(fwd));
   fx.lens.cInf = d.cInf;
-  gradeFor(fx.grade, SHOTS[id - 1].light);
+  gradeFor(fx.grade, lightAt(id, f) === "golden" ? "golden" : "day"); // v3: grade follows the sub-shot preset (night/storm/dusk/indoor all use the day grade — GRADES only has day/golden)
   fx.grain.seed = f;
   return (
     <>
@@ -105,6 +105,15 @@ const ShotView: React.FC<{ id: number; kit: Kit; alpha: number }> = ({ id, kit, 
 export const TitanicShort: React.FC = () => {
   const f = useCurrentFrame();
   const kit = useKit();
+  // v3 overlay labels (P7/P21, kotak krem gaya Katanya): satu label per beat,
+  // maks ~4 dtk, hilang saat beat berganti. Jendela frame (Tigor):
+  // "02.20" f1310-1428 (S7a, penanda waktu P24) · "1.500 TEWAS" f1481-1560 ·
+  // "700 SELAMAT" f1560-1642 (S7c) · "1 DEK TERLALU PENDEK" f2194-2235 (S8b).
+  const lbl = (() => {
+    for (const [a, b, s] of [[1310, 1428, "02.20"], [1481, 1560, "1.500 TEWAS"], [1560, 1642, "700 SELAMAT"], [2194, 2235, "1 DEK TERLALU PENDEK"]] as const)
+      if (f >= a && f < b) return s;
+    return null;
+  })();
   if (!kit) return null;
   return (
     <AbsoluteFill style={{ background: "#0b1a2e" }}>
@@ -115,6 +124,13 @@ export const TitanicShort: React.FC = () => {
         color: "rgba(255,255,255,0.55)", fontFamily: "Arial, Helvetica, sans-serif",
         fontSize: 26, fontWeight: 700, letterSpacing: 4,
       }}>INK THE ARCHIVE</div>
+      {lbl ? (
+        <div style={{
+          position: "absolute", left: "50%", bottom: 420, transform: "translateX(-50%)", zIndex: 10, pointerEvents: "none",
+          background: "rgba(232,220,192,0.95)", color: "#2a2018", fontFamily: "Arial, Helvetica, sans-serif",
+          fontSize: 44, fontWeight: 800, letterSpacing: 2, padding: "14px 28px", borderRadius: 10, whiteSpace: "nowrap",
+        }}>{lbl}</div>
+      ) : null}
     </AbsoluteFill>
   );
 };
