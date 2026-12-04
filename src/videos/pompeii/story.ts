@@ -169,7 +169,7 @@ const S4a = (f: number) => dolly([-4, 2.0, 20], [-7, 1.5, 12], pushK(f, 621, 0.0
 // BUKAN street wide statis (twin S3b).
 const S4b = (f: number) => {
   const z = 8 + (f / FPS - 22.767) * 1.8;
-  return { pos: [-3, 5.5, z + 3] as V3, look: [0, 1.2, z] as V3, fov: 46, roll: shakeK(f, 683, 745, 0.015, 1.1) }; // P5v3 ronde-4: kamera ronde-3 (-6,2.2,z+2) MASUK KE DALAM pohon (kanopi hijau memenuhi frame) + atap rumah menutupi Titus (GAGAL f700, regresi). Kamera BARU TINGGI (y=5.5, di atas atap ~4m + kanopi pohon ~5m) + geser ke x=-3 (di antara pohon barat x=-6 dan Titus x=0) + mundur (z+3): Titus + jalanan + dinding surge terlihat dari atas-samping. Getar tanah selama lari (surge menyusul)
+  return { pos: [-4, 1.8, z + 2] as V3, look: [0, 1.2, z] as V3, fov: 46, roll: shakeK(f, 683, 745, 0.015, 1.1) }; // P5v3 ronde-5: kamera ronde-4 (-3,5.5,z+3) TERLALU TINGGI — top-down, atap rumah menutupi Titus + surge tak terlihat (GAGAL f700). KEMBALI ke kamera ronde-1 (-5,1.2,z+2, LOLOS-LEMAH) + geser ke x=-4, y=1.8 (di antara pohon barat x=-6 dan Titus x=0; sudut SIDE, cos~0.45 < 0.57, mode 'run' ter-render). // P5v3 ronde-4: kamera ronde-3 (-6,2.2,z+2) MASUK KE DALAM pohon (kanopi hijau memenuhi frame) + atap rumah menutupi Titus (GAGAL f700, regresi). Kamera BARU TINGGI (y=5.5, di atas atap ~4m + kanopi pohon ~5m) + geser ke x=-3 (di antara pohon barat x=-6 dan Titus x=0) + mundur (z+3): Titus + jalanan + dinding surge terlihat dari atas-samping. Getar tanah selama lari (surge menyusul)
 };
 // S4c: RESCUE close — Titus membungkuk + reach ke wanita jatuh (kontak tangan).
 // P5v2: look MENGIKUTI tangan yang menurun (y 1.2 -> 0.8, f745-782) lalu naik

@@ -469,6 +469,14 @@ export class PompeiiWorld {
         this.quill3d.add(vane);
         const tip = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.09, 6), M.dark);
         tip.rotation.z = Math.PI / 2; tip.position.set(-0.15, 0.01, 0); this.quill3d.add(tip);
+        // P5v3 ronde-5: TANGAN 3D memegang quill (S6b) — tangan 2D di sprite
+        // karakter tak pernah terlihat di atas meja (di bawah tepi meja y=1.9,
+        // terhalang meja; S6b LOLOS-LEMAH f1065: quill + tinta jelas, tangan
+        // TAK ADA). Tangan ini (bola pipih warna kulit, menggenggam batang
+        // quill) adalah anak quill3d — ikut bergerak mengikuti ujung tinta +
+        // sapuan, jadi 'tangan MEMEGANG quill' terbaca di insert.
+        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 8), new THREE.MeshLambertMaterial({ color: "#e8b88a" }));
+        hand.scale.set(1, 0.72, 1); hand.position.set(0.02, 0.07, 0); this.quill3d.add(hand);
         this.quill3d.scale.setScalar(1.3);
         this.quill3d.position.set(-1.54, 2.06, 97.0);
         this.quill3d.rotation.set(0, 0.6, 0.25);
@@ -536,6 +544,16 @@ export class PompeiiWorld {
       }
       const floor = new THREE.Mesh(new THREE.BoxGeometry(W, 0.15, L), M.mud);
       floor.position.set(px, -D, pz); this.pit.add(floor);
+      // P5v3 ronde-5: MULUT GALIAN (bidang gelap = lubang) — pit 2.6 m di bawah
+      // tanah kota (y=0) TERTUTUP bidang tanah, jadi dari kamera S9 pit terbaca
+      // DATAR (cetakan tampak melayang di atas tanah; tuangan tak terhubung;
+      // GAGAL f1615/f1791). Bidang gelap ini (6.8x4.8 m, y=0.05, anak pit —
+      // hanya terlihat saat dig>0) adalah mulut lubang: cetakan NAIK KELUAR
+      // dari kegelapan, aliran plester MASUK ke kegelapan. Warna gelap = dalam
+      // (sedikit cahaya mencapai dasar). Sedikit lebih kecil dari W x L agar
+      // tepi tanah/abu di sekeliling mulut tetap terlihat.
+      const pitMouth = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 4.8), M.dark);
+      pitMouth.rotation.x = -Math.PI / 2; pitMouth.position.set(px, 0.05, pz); this.pit.add(pitMouth);
       // exposed house wall fragment at the pit edge
       const frag = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.6, 0.5), M.plasterRed);
       frag.position.set(px - 1.5, 0.8, pz - L / 2 - 0.4); frag.rotation.y = 0.15; frag.castShadow = true; this.pit.add(frag);
