@@ -339,8 +339,8 @@ export class TitanicWorld {
         const streamMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 1.15, 2.5), transparent: true, opacity: 0.95 });
         // depth 1.5 > cell depth 1.3: the stream sits proud of the cell faces
         // (like the flood blocks at 1.36) instead of hiding inside them
-        this.spillStreamA = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.35, 1.5), streamMat);
-        this.spillStreamA.position.set(-11.35, 6.2, 0);
+        this.spillStreamA = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.35, 1.5), streamMat);
+        this.spillStreamA.position.set(-11.64, 6.12, 0);
         this.spillStreamA.rotation.z = 0.157;
         this.spill.add(this.spillStreamA);
         this.spillStreamB = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.35, 1.5), streamMat);
@@ -676,8 +676,11 @@ export class TitanicWorld {
         // below the cells (1.5*sp < 1.3 for sp<0.87) and the stream hid
         // INSIDE the cell boxes — invisible at f=1450 (sp=0.66).
         const s2 = Math.max(0.05, sp);
+        // A is 2.3 long (half-len 1.15) so it overlaps B by ~0.15 past the
+        // crest — without the overlap the two slabs left a dark wedge notch
+        // at the joint (visible in f1450/f1500/f1560 validation stills).
         this.spillStreamA.scale.set(s2, s2, 1);
-        this.spillStreamA.position.set(-10.5 - 0.99 * s2, 6.3 - 0.16 * s2, 0);
+        this.spillStreamA.position.set(-10.5 - 1.14 * s2, 6.3 - 0.18 * s2, 0);
         this.spillStreamB.scale.set(s2, s2, 1);
         this.spillStreamB.position.set(-10.5 + 1.52 * s2, 6.3 - 1.22 * s2, 0);
         this.spillCell.scale.y = Math.max(0.01, sp * 0.55);
