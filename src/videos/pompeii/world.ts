@@ -110,6 +110,8 @@ export class PompeiiWorld {
   // P5v3: stream plester + kolam plester (S9a, H2); tumbuhan timelapse (S8a).
   private pourStream: THREE.Mesh; private plasterPool: THREE.Mesh;
   private timelapsePlants: THREE.Object3D[] = [];
+  // P18 (L 2026-12-04 19:39): penanda garis waktu 79 -> 1748 -> 1863 (S8).
+  private timelineMarker: THREE.Mesh;
   private frustum = new THREE.Frustum();
   private m4 = new THREE.Matrix4(); private v = new THREE.Vector3(); private sph = new THREE.Sphere();
   private tmpC = new THREE.Color();
@@ -549,6 +551,52 @@ export class PompeiiWorld {
         const board = makeTextPlate("plate1748", ["1.700 TAHUN", "1748"], 2.2, 1.1, "#d8cba8", "#2a2018");
         board.position.set(5.5, 1.0, 5.0); board.rotation.y = 0.52; this.pit.add(board);
       }
+      // ---- P18 (L 2026-12-04 19:39): GARIS WAKTU 79 -> 1748 -> 1863 (S8) ----
+      // Kronologi WAJIB garis waktu berlabel tahun lengkap, bukan hanya subtitle.
+      // Monumen garis waktu di galian (papan museum): alas + papan belakang +
+      // 3 pelat tahun (79 / 1748 / 1863) + batang garis + 3 simpul + penanda
+      // pijar (bola oranye) yang BERGERAK 79 -> 1748 selama timelapse S8a
+      // (f1350-1451, waktu berlalu) lalu menetap di 1748 saat penggalian S8b
+      // (animasi di update() §(k)). Papan situs "1.700 TAHUN"/"1748" (§6.9)
+      // tetap ada (label situs) — garis waktu ini kronologinya (79 letusan ->
+      // 1748 gali -> 1863 cetakan). ORIENTASI UTARA-SELATAN (sepanjang sumbu
+      // z, x=6.5): frame S8a 9:16 fov 46 hanya ~±1,5 m di sekitar sumbu
+      // pandang — garis waktu timur-barat 3,6 m (versi pertama, di (3.2,4.3))
+      // terbukti probe OUT (ndc x 0.99-1.94); utara-selatan menempel sumbu
+      // pandang (79 di utara/jauh z=3.5, 1863 di selatan/dekat z=6.5) sehingga
+      // ketiga pelat IN. Pelat menghadap tenggara (rot y 0.4) ke kamera S8.
+      // Anak this.pit -> tampil hanya saat dig>0.02 (S8+, update(): pit.visible).
+      // Peta S2/S5 (P18): TIDAK ada papan peta terpisah — frame S5a sendiri
+      // adalah peta 3D-nya (teluk + kota + gunung + kapal BERLAYAR dalam satu
+      // frame, NDC-terverifikasi IN; S2 gunung + kota dari darat). Papan peta
+      // di teras tidak muat tanpa menutup Pliny/kapal (frame 9:16 fov 50,
+      // lebar terlihat ~±1,5 m di sekitar sumbu pandang) — didokumentasikan
+      // di audit §P18, bukan diam-diam.
+      {
+        const tl = new THREE.Group();
+        tl.position.set(6.5, 0, 5.0);
+        const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.25, 3.6), M.marbleDark);
+        plinth.position.set(0, 0.125, 0); plinth.castShadow = true; tl.add(plinth);
+        const back = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.7, 3.6), M.marbleDark);
+        back.position.set(0, 0.6, 0); back.castShadow = true; tl.add(back);
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 3.4), M.dark);
+        bar.position.set(0.08, 0.32, 0); tl.add(bar);
+        const years: [string, number, number, number][] = [
+          ["79", -1.5, 0.7, 0.35],
+          ["1748", 0, 0.9, 0.45],
+          ["1863", 1.5, 0.9, 0.45],
+        ];
+        for (const [label, lz, w, h] of years) {
+          const plate = makeTextPlate(`plateTL${label}`, [label], w, h);
+          plate.position.set(0.07, 0.62, lz); plate.rotation.y = 0.4; tl.add(plate);
+          const node = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), M.dark);
+          node.position.set(0.1, 0.32, lz); tl.add(node);
+        }
+        this.timelineMarker = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10),
+          new THREE.MeshBasicMaterial({ color: "#ff7a26" }));
+        this.timelineMarker.position.set(0.07, 1.08, -1.5); tl.add(this.timelineMarker);
+        this.pit.add(tl);
+      }
       // ---- P5v3 §6.6 (H2): stream plester + kolam plester (S9a) ----
       // Stream putih dari bejana Fiorelli (tangan ~y 1.5, z ~10.3) ke rongga
       // (kolam di dasar galian y -2.45): silinder r 0.12, panjang 3.9, TUMBUH
@@ -914,6 +962,16 @@ export class PompeiiWorld {
       p.visible = buried > 0.02 && plantK > 0.001;
       if (p.visible) p.scale.setScalar(1.4 * Math.max(0.001, plantK));
     });
+    // (k) P18: penanda garis waktu (S8) — BERGERAK 79 -> 1748 selama timelapse
+    // S8a (f1350-1451, waktu berlalu; bergerak sepanjang sumbu z, utara ->
+    // selatan), menetap di 1748 saat penggalian S8b. Hanya tampil di S8
+    // (di S9 garis waktu tetap ada sebagai set dressing galian, tapi
+    // penandanya disembunyikan — fokus S9 adalah 1863/Fiorelli).
+    if (this.timelineMarker) {
+      const mk = id === 8 ? smooth((f - 1350) / 101) : 1;
+      this.timelineMarker.position.z = -1.5 + 1.5 * mk;
+      this.timelineMarker.visible = id === 8;
+    }
     // ---- cast ----
     const right = V(0, 0, 0).setFromMatrixColumn(cam.matrixWorld, 0);
     const st = pompeiiStage(id, t, { pos: cam.position, right });
