@@ -159,9 +159,13 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
       // di bawah dek haluan + di belakang superstruktur = teroklusi ganda
       // (f695 R2: splash TAK terlihat). Kini di sisi DEKAT, di air terbuka
       // di depan haluan, terlihat penuh dari kamera S4b.
+      // P7 R4: KOREKSI R3 — (28, 2.6, 3) ternyata DI DALAM lambung haluan
+      // (lambung z ±4,5, y -2..5): splash teroklusi oleh sisi dekat lambung
+      // (f695 R3: splash TAK terlihat, es terlihat). Pindah ke (29, 2.6, 6.5)
+      // — DI LUAR sisi dekat lambung (z=4,5), di air terbuka di depan haluan.
       const u4 = clamp01((t - 22.1) / 1.4);
       if (u4 > 0 && u4 < 1) {
-        out.fx.push({ key: `splash4|${q(u4, 30)}`, cw: 800, ch: 800, draw: (p: Pen) => fxSplash(p, q(u4, 30)), x: 28, y: 2.6, z: 3, w: 7, h: 7 });
+        out.fx.push({ key: `splash4|${q(u4, 30)}`, cw: 800, ch: 800, draw: (p: Pen) => fxSplash(p, q(u4, 30)), x: 29, y: 2.6, z: 6.5, w: 7, h: 7 });
       }
       break;
     }

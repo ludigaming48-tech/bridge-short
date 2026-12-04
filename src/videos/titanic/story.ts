@@ -213,8 +213,8 @@ const S5b = (f: number) => dolly([-16, 5, 26], [-18, 3, 0], pushK(f, 835, 0.002)
 const S6a = (f: number) => {
   const d = boatDriftAt(f / FPS);
   const px = 4 - d * 0.7, pz = 10 + d * 0.25;
-  return dolly([px + 1.5, 2.2, pz + 7], [px, 1.4, pz], pushK(f, 945, 0.002), { fov: 50 });
-}; // P7 R3: kamera DITURUNKAN ke ketinggian mata penyintas (y 4,0→2,2) + dimundurkan (z +5,5→+7) — R2 (y 4,0) memandang KE BAWAH ke dalam kano: balok duduk (thwart) melintasi wajah penyintas (f950 GAGAL). Dari y 2,2 garis pandang ke wajah (y~1,4) melompati thwart; kano jadi foreground bawah, kepala/bahu di atasnya, kapal di latar (depth 3 lapis, P26); jarak ~7,2 m → penyintas ~30% (A4)
+  return dolly([px + 2, 3.5, pz + 9], [px, 1.8, pz], pushK(f, 945, 0.002), { fov: 50 });
+}; // P7 R4: kamera DINAIKKAN (y 2,2→3,5) + dimundurkan (z +7→+9, x +1,5→+2) + look dinaikkan (y 1,4→1,8) — R3 (y 2,2, z+7) GAGAL: kano sendiri memenuhi frame (kano 5 satuan > lebar frame 3,8 di jarak 7,2 m), penyintas hanya puncak kepala di balik tepi kano. R2 (y 4,0) gagal karena thwart melintasi wajah (sudut pandang curam 27°). R4 jalan tengah: jarak ~9,3 m (kano ~pas lebar frame), sudut pandang ~10,5° (garis pandang ke wajah melompati tepi kano + thwart di bawah wajah); penyintas ~16% H (A4 30% TIDAK tercapai — kano 5 satuan di frame portrait membuat CU 30% mustahil tanpa kano meluap; S6a jadi medium tracking shot, LEMAH A4 — lihat laporan)
 const S6b = (f: number) => dolly([25, 10, 48], [-10, 0, 0], pushK(f, 1009, 0.0015), { fov: 46 });
 // shot 7: low on the water, bow going down -> wide of the break
 const S7a = (f: number) => dolly([30, 3, 55], [0, 10, 0], pushK(f, 1081, 0.002), { fov: 52, roll: shakeK(f, 1165, 1200, 0.025, 1.1) }); // P7 F1 (H1): getar saat BREAK_T f1173 (39,1 dtk)
@@ -287,7 +287,7 @@ export const DOF: Dof[] = [
   { f: 612, cInf: 0, focus: () => [28, 3, -6] }, // collision wide
   { f: 733, cInf: 0, focus: () => [-19, 4, 0] }, // cutaway wide
   { f: 835, cInf: 0, focus: () => [-18, 3, 0] }, // flooded cells close
-  { f: 945, cInf: 0, focus: () => [4, 1.4, 10] }, // lifeboats close (R3: ikut look tracking S6a baru, y 1,4)
+  { f: 945, cInf: 0, focus: () => [4, 1.8, 10] }, // lifeboats close (R4: ikut look tracking S6a baru, y 1,8)
   { f: 1009, cInf: 0 },
   { f: 1081, cInf: 0, focus: () => [0, 10, 0] }, // sinking low
   { f: 1209, cInf: 0 },
