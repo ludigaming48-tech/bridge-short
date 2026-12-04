@@ -235,17 +235,19 @@ const S14b = (f: number) => dolly([3, 2.2, -8], [0.8, 1.0, -11], pushK(f, 1270, 
 // + dolly-in ke garis waktu (marker bergerak 79->1748).
 const S15a = (f: number) => dolly([11, 4.0, 13], [6.5, 0.8, 6.5], pushK(f, 1350, 0.0025), { fov: 46 });
 const S15b = (f: number) => dolly(orbitPos([11, 4.0, 13], [6.5, 0.8, 6.5], 5 * smooth((f - 1390) / 37)), [6.5, 0.8, 6.5], pushK(f, 1350, 0.0025), { fov: 44 });
-// P5v4 S16 (f1427-1556): R1-fix — kamera R1 (11,3,9)/(10,2.8,8.5)/(8,2.5,8)
-// GAGAL di stills: K2/K3 menempel dinding bata galian (frame penuh bata,
-// tanpa penggali/pelat) + K1 look (5.5,0.8,7) mendorong penggali ke tepi kiri
-// + lantai abu kosong 45% frame. K1/K2 kembali ke kamera v3 S8a yang TERBUKTI
-// (11,4,13) look (6.5,0.8,6.5) — digeser 0,5-1 m lebih dekat (penggali ≥30% H)
-// + K3 CU dari tenggara DI LUAR pit (z=11 > tepi pit 10,5), bukan dari dalam pit.
-// K1 f1427: wide galian (dig) | K2 f1480: dolly-in garis waktu + papan (fov 32,
-// pelat 1,1 m = ~45% lebar frame) | K3 f1520: CU tangan + pick (fov 36).
-const S16a = (f: number) => dolly([10.5, 3.8, 12], [5.5, 0.8, 6.5], pushK(f, 1427, 0.0025), { fov: 44 });
+// P5v4 S16 (f1427-1556): R1-fix-2 — re-render `26fa018` (run 47446469999):
+// K1 membaik (penggali terlihat, "1.70"/"63" sebagian terbaca) TAPI penggali
+// 24% H (<30%), pelat "1.70" terpotong dinding bata + "1863" hanya "63"
+// (pelat miring, "18" tersembunyi di balik sisi papan). K3 MASIH GAGAL:
+// dinding bata penahan pit (tinggi ~2,1 m) MENUTUPI penggali dari kamera
+// (9,2.5,11) — dinding di tengah frame, penggali tak terlihat sama sekali.
+// Fix: K1 1 m lebih dekat (penggali ~33% H) + K3 kamera DINAIKKAN y 2,5->4,5
+// (garis pandang 3,0 m di atas dinding, melewati dinding ~0,9 m).
+// Catatan R2: pelat "1863" perlu diputar menghadap kamera S16 (bukan miring)
+// + lantai abu kosong 40% frame bawah perlu foreground/prop.
+const S16a = (f: number) => dolly([9.5, 3.5, 11], [4.5, 1.0, 6.5], pushK(f, 1427, 0.0025), { fov: 44 });
 const S16b = (f: number) => dolly([11, 3.5, 12.5], [6.5, 0.9, 5], pushK(f, 1427, 0.0025), { fov: 32 });
-const S16c = (f: number) => dolly([9, 2.5, 11], [5.5, 0.8, 8], pushK(f, 1427, 0.0025), { fov: 36 });
+const S16c = (f: number) => dolly([9, 4.5, 11], [5.5, 0.8, 8], pushK(f, 1427, 0.0025), { fov: 36 });
 // P5v4 S17 (f1556-1693): R1-fix — S17b/S17c GAGAL di stills f1620/f1660:
 // S17b insertCU k=1,0 menyelam ke pit (Fiorelli terdorong ke tepi kanan);
 // S17c look (8,1.2,10) menaruh Fiorelli (10,10) 16° di luar sumbu (setengah
