@@ -12,7 +12,7 @@ import * as THREE from "three";
 import { Pen, bodyFront, townsfolk, KID, fxContact, fxSplash, fxBurst, Outfit, Expr, FrontOpts, type MouthK } from "../bridge/toon";
 import { Pool, Actor, Fx, type Place, type FxPlace, type Stage, type CamInfo } from "../bridge/cast";
 import { FPS, SHOTS, boatDriftAt, listAt, rocketAt, snap } from "./story";
-import { WORDS_TITANIC_V2 } from "./words-titanic-v2";
+import { WORDS_TITANIC_TIGOR } from "./words-titanic-v2"; // RETIME Tigor 5 Des 2026: timing kata VO final Tigor (words_est, 185 token)
 
 export { Pool, Actor, Fx };
 export type { Place, FxPlace, Stage, CamInfo };
@@ -30,24 +30,25 @@ const smooth = (x: number) => { const u = clamp01(x); return u * u * (3 - 2 * u)
  * Kata AKTIF (t di dalam [s, e] sebuah kata): mulut bersiklus
  * ["o", "O", "dash", "grin", "wave"] tiap 6 frame; 2 frame terakhir tiap kata
  * + antar-kata = mulut ekspresi (bentuk akhir kata = mulut ekspresi).
- * Timing kata = WORDS_TITANIC_V2 (Whisper v2 atas VO Ardi — PROXY; ganti ke
- * words_est_titanic_tigor.json saat retime Tigor — lihat words-titanic-v2.ts).
+ * Timing kata = WORDS_TITANIC_TIGOR (words_est_titanic_tigor.json — VO final
+ * Tigor, 185 token; retime 5 Des 2026 — v2/Ardi sudah diganti, lihat
+ * words-titanic-v2.ts).
  * Bila L menilai mulut bergerak tanpa dialog itu salah, matikan satu flag ini. */
 export const MOUTH_CYCLE = true;
 const MOUTH_KINDS: MouthK[] = ["o", "O", "dash", "grin", "wave"];
 const FACE_MOUTH: Partial<Record<Expr, MouthK>> = { neutral: "dash", shock: "O", nervous: "wave", sad: "frown", grin: "grin", laugh: "laugh" };
 const mouthFor = (t: number, f: number, expr: Expr): MouthK | undefined => {
   if (!MOUTH_CYCLE) return undefined;
-  const w = WORDS_TITANIC_V2.find((x) => t >= x.s && t < x.e);
+  const w = WORDS_TITANIC_TIGOR.find((x) => t >= x.s && t < x.e);
   if (!w) return undefined; // antar-kata: mulut ekspresi
   if (w.e - t < 2 / 30) return FACE_MOUTH[expr] ?? "dash"; // 2 frame terakhir kata: mulut ekspresi
   return MOUTH_KINDS[Math.floor(f / 6) % MOUTH_KINDS.length];
 };
 // Carpathia's deck in world coords: the ship (rotation.y 0.5) sails away in
-// shot 10 (62.12-67.5 s) — the same position formula as world.ts, so people
+// shot 10 (74.507-79.0 s, Tigor) — the same position formula as world.ts, so people
 // stay ON the deck. (lx, lz) = spot on the deck in the ship's local frame.
 const carpathiaAt = (t: number): [number, number] => {
-  const u = smooth(Math.max(0, t - 62.12) / 5.38);
+  const u = smooth(Math.max(0, t - 74.507) / 4.493);
   return [-36 - 10 * u, -6 - 4 * u];
 };
 const onCarpathia = (t: number, lx: number, lz: number): [number, number] => {
@@ -109,11 +110,11 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
     case 1: { // HOOK (BARU v2): the young lookout close-up in the crow's nest,
       // eyes wide (shock) at the black sea + moon; camera pushes in on him.
       // P7 F1 (A1/A2): S1a neutral, staring; S1b the hand RISES to shade his
-      // eyes (shieldK 0->1, f76-121) and the expression flips neutral->shock
+      // eyes (shieldK 0->1, f103-148) and the expression flips neutral->shock
       // as he spots something. START (arm down, neutral) -> END (arm at
       // forehead, shocked). v2 had shock + headTilt constant = pose frozen.
-      const sk = smooth(clamp01((f - 76) / 45)); // ekspresi: ramp lambat (wajah berubah per beat)
-      const skSnap = snap(clamp01((f - 86) / 5)); // P0-2: LENGAN snap — tangan NAIK ke dahi dalam 5 frame (f86-91) lalu HOLD; mulai 10 frame setelah cut S1b agar penonton melihat gerakannya
+      const sk = smooth(clamp01((f - 103) / 45)); // ekspresi: ramp lambat (wajah berubah per beat)
+      const skSnap = snap(clamp01((f - 113) / 5)); // P0-2: LENGAN snap — tangan NAIK ke dahi dalam 5 frame (f113-118) lalu HOLD; mulai 10 frame setelah cut S1b agar penonton melihat gerakannya
       const [nx, ny, nz] = nestPos(t);
       const expr1 = sk > 0.5 ? "shock" : "neutral";
       putAir({ i: 51, o: LOOKOUT, okey: "look" }, nx, ny, nz, { mode: "stand", expr: expr1, headTilt: -0.2 + 0.2 * sk, shield: true, shieldK: skSnap, mouth: mouthFor(t, f, expr1) });
@@ -122,7 +123,7 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
     case 2: { // Southampton: passengers wave from the quay as the ship leaves
       // P7 F1 (A2): passenger-0 grin -> laugh halfway through S2b (departure
       // is joyful — P6 is not violated, no tragedy has happened yet).
-      const u2 = clamp01((f - 258) / 50);
+      const u2 = clamp01((f - 362) / 50);
       put({ i: 21, o: PASSENGER[0], okey: "p0" }, 2, 1.2, 15, { mode: "stand", expr: u2 > 0.5 ? "laugh" : "grin", wave: 0.5 + 0.5 * Math.sin(t * 8) });
       put({ i: 22, o: PASSENGER[1], okey: "p1" }, 6, 1.2, 16, { mode: "stand", expr: "laugh", wave: 0.5 + 0.5 * Math.sin(t * 8 + 1) });
       put({ i: 23, o: KID, okey: "kid" }, 9, 1.2, 15, { mode: "stand", expr: "laugh", wave: 0.5 + 0.5 * Math.sin(t * 8 + 2) }, 0.72);
@@ -132,28 +133,30 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
     case 3: { // radio room (first half of the shot only; ice field after):
       // the operator at the key, taking down ice warnings.
       // P7 F1 (H4, A1/A2): the arms PULSE on the telegraph key in sync with
-      // the 3 telegraph SFX clicks (12.35/13.15/13.85 s) — reachK 0->1->0 per
-      // click (the lever in world.ts taps in sync). Expression stern ->
-      // nervous as the warnings pile up. v2: hands totally still, static key.
-      if (t < 14.53) {
+      // the 3 telegraph SFX clicks (15.921/17.139/17.969 s, Tigor — SFX mix
+      // di-anchor "es" 15.921 / "ruang" 17.139 / gap sebelum "Tapi" 17.969)
+      // — reachK 0->1->0 per click (the lever in world.ts taps in sync).
+      // Expression stern -> nervous as the warnings pile up. v2: hands totally
+      // still, static key. RETIME Tigor: klik v2 12.35/13.15/13.85.
+      if (t < 18.2) {
         let rk = 0;
-        for (const tc of [12.35, 13.15, 13.85]) { const d = Math.abs(t - tc); if (d < 0.22) rk = Math.max(rk, 1 - d / 0.22); }
-        put({ i: 41, o: OPERATOR, okey: "op" }, -0.5, 0, -1.7, { mode: "stand", expr: t > 13.5 ? "nervous" : "stern", headTilt: -0.15, reach: true, reachK: rk });
+        for (const tc of [15.921, 17.139, 17.969]) { const d = Math.abs(t - tc); if (d < 0.22) rk = Math.max(rk, 1 - d / 0.22); }
+        put({ i: 41, o: OPERATOR, okey: "op" }, -0.5, 0, -1.7, { mode: "stand", expr: t > 17.489 ? "nervous" : "stern", headTilt: -0.15, reach: true, reachK: rk });
       }
       break;
     }
     case 4: { // the lookout in the crow's nest, POINTING at the berg.
-      // P7 F1 (H2, A1/A2): `point` + `pointK` 0->1 (arm RISES f524-584) +
+      // P7 F1 (H2, A1/A2): `point` + `pointK` 0->1 (arm RISES f677-737) +
       // neutral -> shock halfway up + head tilts back. Pattern from Pompeii
       // v3 S5a. v2 used `wave: 1` (a wave, no pointing finger, arm already
       // raised in frame one — A1 failed); the "no pointing prop" comment was
       // stale — `point` exists in the kit since D8.
       const [nx, ny, nz] = nestPos(t);
-      const pk = smooth(clamp01((f - 524) / 60)); // ekspresi: ramp lambat
-      const pkSnap = snap(clamp01((f - 534) / 5)); // P0-2: LENGAN snap — menunjuk selesai dalam 5 frame (f534-539) lalu HOLD
+      const pk = smooth(clamp01((f - 677) / 60)); // ekspresi: ramp lambat
+      const pkSnap = snap(clamp01((f - 687) / 5)); // P0-2: LENGAN snap — menunjuk selesai dalam 5 frame (f687-692) lalu HOLD
       const expr4 = pk > 0.5 ? "shock" : "neutral";
       putAir({ i: 51, o: LOOKOUT, okey: "look" }, nx, ny, nz, { mode: "stand", expr: expr4, headTilt: -0.2 - 0.15 * pk, point: true, pointK: pkSnap, mouth: mouthFor(t, f, expr4) });
-      // P7 F1 (H3): splash at the bow waterline on impact (t 22.1-23.5)
+      // P7 F1 (H3): splash at the bow waterline on impact (t 28.014-29.414, Tigor — onset "berbelok"; SFX impact_boom mix 28.014)
       // P7 R3: splash PINDAH dari (24, 2.6, -6) ke (28, 2.6, 3) — posisi lama di
       // sisi JAUH (z=-6): garis pandang kamera S4b (52,9,62) ke splash lewat
       // di bawah dek haluan + di belakang superstruktur = teroklusi ganda
@@ -163,7 +166,7 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
       // (lambung z ±4,5, y -2..5): splash teroklusi oleh sisi dekat lambung
       // (f695 R3: splash TAK terlihat, es terlihat). Pindah ke (29, 2.6, 6.5)
       // — DI LUAR sisi dekat lambung (z=4,5), di air terbuka di depan haluan.
-      const u4 = clamp01((t - 22.1) / 1.4);
+      const u4 = clamp01((t - 28.014) / 1.4);
       if (u4 > 0 && u4 < 1) {
         out.fx.push({ key: `splash4|${q(u4, 30)}`, cw: 800, ch: 800, draw: (p: Pen) => fxSplash(p, q(u4, 30)), x: 29, y: 2.6, z: 6.5, w: 7, h: 7 });
       }
@@ -174,11 +177,11 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
       // the sinking ship (which IS visible in S6 now — world.ts shipVisible
       // includes id 6; v2 hid it, so they stared at nothing — P13a).
       // P7 F1 (A1/A2, H6): the nearest survivor POINTS at the ship (pointK
-      // rises f945-1005) + shock -> sad; the others are sad, heads turned to
+      // rises f1133-1193) + shock -> sad; the others are sad, heads turned to
       // the ship. No cheerful waving here — tragic tone (P6).
       const drift = boatDriftAt(t);
-      const u6 = smooth(clamp01((f - 945) / 60)); // ekspresi: ramp lambat
-      const u6Snap = snap(clamp01((f - 955) / 5)); // P0-2: LENGAN snap — menunjuk selesai dalam 5 frame (f955-960) lalu HOLD
+      const u6 = smooth(clamp01((f - 1133) / 60)); // ekspresi: ramp lambat
+      const u6Snap = snap(clamp01((f - 1143) / 5)); // P0-2: LENGAN snap — menunjuk selesai dalam 5 frame (f1143-1148) lalu HOLD
       putAir({ i: 71, o: FOLK[2], okey: "f2" }, -12 - drift * 0.7, 0.15, 6 + drift * 0.25, { mode: "stand", expr: "sad", headTilt: -0.15 });
       putAir({ i: 72, o: FOLK[5], okey: "f5" }, 4 - drift * 0.7, 0.15, 10 + drift * 0.25, { mode: "stand", expr: u6 > 0.5 ? "sad" : "shock", point: true, pointK: u6Snap, headTilt: -0.1 * u6 });
       putAir({ i: 73, o: KID, okey: "kid" }, -4 - drift * 0.7, 0.15, -2 + drift * 0.25, { mode: "stand", expr: u6 > 0.5 ? "sad" : "nervous" }, 0.72);
@@ -190,16 +193,16 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
       const drift7 = boatDriftAt(t);
       putAir({ i: 71, o: FOLK[2], okey: "f2" }, -12 - drift7 * 0.7, 0.15, 6 + drift7 * 0.25, { mode: "stand", expr: "sad", point: true, pointK: 1 });
       putAir({ i: 72, o: FOLK[5], okey: "f5" }, 4 - drift7 * 0.7, 0.15, 10 + drift7 * 0.25, { mode: "stand", expr: "sad" });
-      // P7 F1 (H3): splashes where the bow plunges (t 39.1-40.6)
-      const u7 = clamp01((t - 39.1) / 1.5);
+      // P7 F1 (H3): splashes where the bow plunges (t 47.253-48.753, Tigor — BREAK_T; SFX break_splash mix 47.253)
+      const u7 = clamp01((t - 47.253) / 1.5);
       if (u7 > 0 && u7 < 1) {
         for (const [x, z] of [[8, 2], [24, -2]] as const)
           out.fx.push({ key: `splash7|${x}|${q(u7, 30)}`, cw: 800, ch: 800, draw: (p: Pen) => fxSplash(p, q(u7, 30)), x, y: 3, z, w: 8, h: 8 });
       }
-      // P7 F1 (H12): burst flash when the distress rocket bursts (t 41.1-42.4)
+      // P7 F1 (H12): burst flash when the distress rocket bursts (t 49.253-50.553, Tigor — rocket fired BREAK_T+0,4 = 47,653, burst +1,6 dtk)
       const rk7 = rocketAt(t);
       if (rk7.burst > 0.05) {
-        const ub = clamp01((t - 41.1) / 1.3);
+        const ub = clamp01((t - 49.253) / 1.3);
         out.fx.push({ key: `burst7|${q(ub, 30)}`, cw: 500, ch: 500, draw: (p: Pen) => fxBurst(p, q(ub, 30), "#ff6a3a"), x: 6, y: rk7.y, z: 4, w: 6, h: 6 });
       }
       break;

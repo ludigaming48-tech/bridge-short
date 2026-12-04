@@ -4,7 +4,7 @@
 // with the glowing spillover over the bulkhead tops), the radio room, icebergs,
 // lifeboats (Kenney canoes), the rescue ship Carpathia, and the wreck on the
 // seabed. update(id, f, camera) poses everything for shot `id` at frame f.
-// Shot order is v2 (NASKAH-07-TITANIC-V2.md): 1 lookout close-up, 2 dock,
+// Shot order is v2, RETIME TIGOR 5 Des 2026 (NASKAH-07-TITANIC-V2.md): 1 lookout close-up, 2 dock,
 // 3 radio+ice, 4 lookout+collision, 5 cutaway (5 flooded), 6 lifeboats,
 // 7 break+sink, 8 spillover diagram, 9 wreck, 10 sunrise+Carpathia.
 // Night is a per-shot override (dark sky stops + dimmed rig + moon/stars),
@@ -438,8 +438,12 @@ export class TitanicWorld {
       g.position.set(x, 0, z); g.rotation.y = ry;
       R.add(g); this.icebergs.push(g);
     }
-    // P7 F1 (H7): three ice chunks that fall to the deck at 22.9/23.6/24.2 s
-    // (SFX ice_clink x3 finally has a visual). Rest on deck1 (top y=7.45).
+    // P7 F1 (H7): three ice chunks that fall to the deck at 28.814/29.514/30.114 s
+    // (SFX ice_clink x3, Tigor — offset +0,8/+1,5/+2,1 dtk dari impact 28,014,
+    // sama seperti v2 dari 22,1). CATATAN: clink ke-3 (30,114) jatuh SETELAH
+    // S4 berakhir (29,683) — chunk ke-3 tak pernah terlihat (hanya id 4),
+    // bunyinya terdengar di atas cutaway S5, sesuai penempatan SFX di mix.
+    // Rest on deck1 (top y=7.45).
     for (const [cx, cz] of [[28, 1.5], [30, 1.5], [32, 1.5]] as const) { // P7 R3: x 18/21/24→28/30/32 — KOREKSI R2: posisi lama (x 18-24) berada DI DALAM deck2 haluan (x 5..26, y 7,35..9,85) sehingga es terkubur di dalamnya (f695/f720 R2: tak terlihat). Dek haluan TERBUKA hanya x 26..32 (deck2 berakhir di 26, deck1 sampai 32). r 0,5→0,7, sandar y 7,7→8,0 (icosahedron tak setengah tenggelam di bawah atas dek 7,45)
       const ch = new THREE.Mesh(new THREE.IcosahedronGeometry(0.7, 0), M.ice);
       ch.position.set(cx, 8.0, cz); ch.visible = false; ch.castShadow = true; R.add(ch); this.iceChunks.push(ch);
@@ -648,7 +652,7 @@ export class TitanicWorld {
       this.sea.geometry.computeVertexNormals();
     }
     // ---- the ship: pose per the sinking envelope; hidden in cutaway/radio/wreck shots ----
-    const inRoom = id === 3 && f < 436;
+    const inRoom = id === 3 && f < 546; // RETIME Tigor: cut S3b f546 = onset "Tapi" 18,189 dtk (v2 f436)
     const shipVisible = id === 1 || id === 2 || id === 4 || id === 6 || id === 7 || (id === 3 && !inRoom); // P7 F1 (P13a): ship VISIBLE in S6 — v2 hid it, so survivors stared at nothing
     this.ship.group.visible = shipVisible;
     if (shipVisible) {
@@ -671,10 +675,10 @@ export class TitanicWorld {
         this.ship.stern.position.y = -(sternSinkAt(t) - 4);
       }
     }
-    // ---- Carpathia (shot 10 only, v2): sails away into the sunrise ----
+    // ---- Carpathia (shot 10 only, Tigor 74.507-79.0 s): sails away into the sunrise ----
     this.carpathia.group.visible = id === 10;
     if (id === 10) {
-      const u = smooth((t - 62.12) / 5.38);
+      const u = smooth((t - 74.507) / 4.493);
       this.carpathia.group.position.set(-36 - 10 * u, 0.15 * Math.sin(t * 1.1), -6 - 4 * u);
     }
     // ---- cutaway (shots 5 + 8): flood the 5 forward cells; in shot 5 the
@@ -723,10 +727,10 @@ export class TitanicWorld {
     this.radioRoom.visible = inRoom;
     if (inRoom && this.lever) {
       // P7 F1 (H4): the telegraph lever taps on each of the 3 SFX clicks
-      // (12.35 / 13.15 / 13.85 s) — same clock as the operator's reachK pulse
-      // (cast.ts), so hands + key read as one act.
+      // (15.921 / 17.139 / 17.969 s, Tigor) — same clock as the operator's
+      // reachK pulse (cast.ts), so hands + key read as one act.
       let tap = 0;
-      for (const tc of [12.35, 13.15, 13.85]) {
+      for (const tc of [15.921, 17.139, 17.969]) {
         const dt = Math.abs(t - tc);
         if (dt < 0.22) tap = Math.max(tap, 1 - dt / 0.22);
       }
@@ -744,10 +748,10 @@ export class TitanicWorld {
         g.rotation.z = 0.02 * Math.sin(t * 0.7 + i);
       }
     }
-    // ---- ice chunks (shot 4b): fall to the deck at 22.9/23.6/24.2 s ----
+    // ---- ice chunks (shot 4b): fall to the deck at 28.814/29.514/30.114 s (Tigor) ----
     for (let i = 0; i < this.iceChunks.length; i++) {
       const ch = this.iceChunks[i];
-      const tc = 22.9 + i * 0.7;
+      const tc = [28.814, 29.514, 30.114][i];
       ch.visible = id === 4 && t >= tc;
       if (ch.visible) {
         const dt = t - tc;

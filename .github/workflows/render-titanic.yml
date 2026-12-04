@@ -1,5 +1,6 @@
-# Render TitanicShort ("Titanic: Kapal yang 'Tidak Bisa Tenggelam'", 67.5 s, 2025 frames,
-# 1080x1920 @30fps) di GitHub Actions — GRATIS.
+# Render TitanicShort ("Titanic: Kapal yang 'Tidak Bisa Tenggelam'", 79 s, 2370 frames,
+# 1080x1920 @30fps) di GitHub Actions — GRATIS. RETIME TIGOR 5 Des 2026
+# (v2: 67,5 dtk, 2025 frame — lihat story.ts SHOT_STARTS_S Tigor).
 #
 # Adaptasi dari pola render-fomo.yml yang TERBUKTI (repo
 # ludigaming48-tech/perbedaan-saham-vs-kripto, 29 Nov 2026: 13/13 job,
@@ -7,11 +8,11 @@
 # (4 vCPU / 16 GB) GRATIS dan TANPA BATAS menit. Bedanya dari pola:
 #   - Komposisi TitanicShort, script scripts/render-frames-titanic.mjs
 #     (swangle + disable-dev-shm-usage; DPR via inputProps {post:{dpr}}).
-#   - Test = 10 frame di sekitar frame 100 (shot 1 v2: close-up pengintai
+#   - Test = 10 frame di sekitar frame 100 (shot 1: close-up pengintai
 #     di sarang gagak, bulan + laut hitam).
-#   - Full = 13 job paralel, rentang genap ~156 frame (total 2025 frame).
+#   - Full = 13 job paralel, rentang ~182-183 frame (total 2370 frame).
 #   - Output = frame JPEG per chunk (bukan mp4); mux + audio dilakukan
-#     lokal dengan work/audio/mix-titanic-tigor.wav (67,5 dtk, mix final VO Tigor).
+#     lokal dengan work/audio/mix-titanic-tigor.wav (79,0 dtk, mix final VO Tigor).
 #
 # Cara pakai:
 #   1. Push repo ini (termasuk src/videos/titanic/ + workflow ini) ke main.
@@ -22,7 +23,7 @@
 #      BUKAN biru polos. Bila blank, ulangi test dengan dpr: 0.5.
 #   3. Kalau test lolos, Run workflow > mode: full, dpr: sama seperti test
 #      yang lolos — 13 job paralel, total dinding ~20-30 menit.
-#   4. Download 13 artifact titanic-c01..c13, gabung jadi 2025 frame,
+#   4. Download 13 artifact titanic-c01..c13, gabung jadi 2370 frame,
 #      mux lokal dengan mix-titanic-tigor.wav jadi titanic-short-1080p.mp4.
 #
 # 2K (1440x2560, scale 1.3333): sama seperti di atas dengan scale: 1.3333.
@@ -36,8 +37,8 @@
 # 'all' = 13 chunk sekaligus (hanya untuk 1080p; JANGAN untuk 2K).
 #
 # Kualitas: FULL (dpr 1) dulu — di runner Actions 6 dtk/frame masih murah;
-# job terbesar (156f) ~16 mnt, jauh di bawah timeout 330 mnt. Artifact
-# total ~2025 JPEG, di bawah jatah 500 MB akun Free.
+# job terbesar (183f) ~18 mnt, jauh di bawah timeout 330 mnt. Artifact
+# total ~2370 JPEG, di bawah jatah 500 MB akun Free.
 # TIDAK ada mining / crypto — ini render video biasa (Remotion + Three.js).
 
 name: Render TitanicShort chunks
@@ -46,7 +47,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "test = 10 frame di sekitar frame 100 (validasi pipeline + DPR); full = 13 rentang paralel, 2025 frame; stills = 1 rentang frame apa pun (input frames) untuk QA stills Fase 1"
+        description: "test = 10 frame di sekitar frame 100 (validasi pipeline + DPR); full = 13 rentang paralel, 2370 frame; stills = 1 rentang frame apa pun (input frames) untuk QA stills Fase 1"
         required: true
         default: test
         type: choice
@@ -169,7 +170,11 @@ jobs:
           path: out/titanic/frames-stills
           retention-days: 5
 
-  # ---- Mode full: 13 job paralel, 2025 frame (0..2024), dua gelombang ----
+  # ---- Mode full: 13 job paralel, 2370 frame (0..2369), dua gelombang ----
+  # RETIME Tigor 5 Des 2026: c01 0-182, c02 183-365, c03 366-548, c04 549-731,
+  # c05 732-913, c06 914-1095, c07 1096-1277, c08 1278-1459, c09 1460-1641,
+  # c10 1642-1823, c11 1824-2005, c12 2006-2187, c13 2188-2369.
+  # Gelombang a = c01-c07 (0-1277), b = c08-c13 (1278-2369).
   # chunk_set waves keep peak artifact storage under the 500 MB free quota
   # (repo is PUBLIC; 2K frames total ~770 MB > jatah 500 MB). 'all' runs every chunk.
   # Dua job (a/b), bukan satu matrix dengan job-level `if`: konteks `matrix`
@@ -184,19 +189,19 @@ jobs:
       matrix:
         include:
           - chunk: "c01"
-            range: "0-155"
+            range: "0-182"
           - chunk: "c02"
-            range: "156-311"
+            range: "183-365"
           - chunk: "c03"
-            range: "312-467"
+            range: "366-548"
           - chunk: "c04"
-            range: "468-623"
+            range: "549-731"
           - chunk: "c05"
-            range: "624-779"
+            range: "732-913"
           - chunk: "c06"
-            range: "780-935"
+            range: "914-1095"
           - chunk: "c07"
-            range: "936-1091"
+            range: "1096-1277"
     steps: &render_steps
       - uses: actions/checkout@v4
       - name: Setup Node 22
@@ -240,15 +245,15 @@ jobs:
       matrix:
         include:
           - chunk: "c08"
-            range: "1092-1247"
+            range: "1278-1459"
           - chunk: "c09"
-            range: "1248-1403"
+            range: "1460-1641"
           - chunk: "c10"
-            range: "1404-1559"
+            range: "1642-1823"
           - chunk: "c11"
-            range: "1560-1715"
+            range: "1824-2005"
           - chunk: "c12"
-            range: "1716-1871"
+            range: "2006-2187"
           - chunk: "c13"
-            range: "1872-2024"
+            range: "2188-2369"
     steps: *render_steps
