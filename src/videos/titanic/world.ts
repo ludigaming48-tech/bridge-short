@@ -37,8 +37,7 @@ const discTex = () => ctex("sunDisc", 128, 128, (g) => {
   const gr = g.createRadialGradient(64, 64, 58, 64, 64, 64); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(1, "rgba(255,255,255,0)");
   g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
 });
-const haloTex = () => ctex("sunHalo", 256, 256, (g) => {
-  const im = g.createImageData(256, 256);
+const haloTex = () => ctex("sunHalo", 256, 256, (g) => {  const im = g.createImageData(256, 256);
   for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
     const u = Math.hypot(x - 127.5, y - 127.5) / 128;
     const a = (0.55 * Math.exp(-((u / 0.25) ** 2)) + 0.35 * Math.exp(-((u / 0.6) ** 2))) * (1 - Math.min(1, Math.max(0, (u - 0.8) / 0.2)));
@@ -46,6 +45,27 @@ const haloTex = () => ctex("sunHalo", 256, 256, (g) => {
   }
   g.putImageData(im, 0, 0);
 });
+
+// P7 F1 (H10, port p5-pompeii-v3): pelat teks diegetik — tekstur canvas
+// 512x256 (rasio 2:1), bg krem/gelap + fg terang/gelap, huruf kapital tebal
+// yang mengecil otomatis bila terlalu lebar. Dipakai untuk nama kapal di
+// lambung (TITANIC / CARPATHIA), papan dermaga (SOUTHAMPTON + 1912), pelat
+// model (16 KOMPARTEMEN), pelat ekspedisi (1985). Teks yang hidup di dunia,
+// BUKAN overlay — sintesis studi Cashiers/Katanya (P7).
+const makeTextPlate = (key: string, lines: string[], w: number, h: number, bg = "#e8dcc0", fg = "#2a2018") => {
+  const tex = ctex(key, 512, 256, (g) => {
+    g.fillStyle = bg; g.fillRect(0, 0, 512, 256);
+    g.strokeStyle = fg; g.lineWidth = 8; g.strokeRect(14, 14, 484, 228);
+    g.fillStyle = fg; g.textAlign = "center"; g.textBaseline = "middle";
+    const n = lines.length;
+    const size = n === 1 ? 76 : 58;
+    g.font = `bold ${size}px sans-serif`;
+    const tw = Math.max(...lines.map((s) => g.measureText(s).width));
+    if (tw > 440) g.font = `bold ${Math.floor(size * 440 / tw)}px sans-serif`;
+    lines.forEach((s, i) => g.fillText(s, 256, n === 1 ? 128 : 82 + i * 92));
+  });
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex }));
+};
 
 // night sky stops (shots 1, 3-7, 9): near-black blue, moonlit horizon band
 const NIGHT_SKY = ["#04060d", "#070d1d", "#0d1830", "#0a1226", "#030510"];
@@ -56,7 +76,7 @@ type Mats = Record<string, THREE.Material>;
 
 /** One ocean liner, built as two halves (bow + stern) so it can break in two.
  *  Axis: bow +X, waterline y=0, deck y=5, funnels top y=20, masts y=26. */
-const buildShip = (M: Mats, opts: { funnels: number; len: number; hull: string; deck: string; funnel: string }): { group: THREE.Group; bow: THREE.Group; stern: THREE.Group } => {
+const buildShip = (M: Mats, opts: { funnels: number; len: number; hull: string; deck: string; funnel: string; name?: string }): { group: THREE.Group; bow: THREE.Group; stern: THREE.Group } => {
   const len = opts.len, half = len / 2;
   const group = new THREE.Group();
   const bow = new THREE.Group();
@@ -95,6 +115,14 @@ const buildShip = (M: Mats, opts: { funnels: number; len: number; hull: string; 
     mast.position.set(half - 8, 13, 0); bow.add(mast);
     const nest = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.5, 10), blackMat);
     nest.position.set(half - 8, 22, 0); bow.add(nest);
+    // P7 F1 (H10): diegetic ship name on the bow hull side (white on the dark
+    // hull — authentic 1912, names were painted on the bow). x = half-5 keeps
+    // it on the hull box for any length; it covers one porthole — reads as a
+    // name board. The wreck bow (funnels 0) gets no name (eroded/gone).
+    if (opts.name) {
+      const plate = makeTextPlate(`plate${opts.name}`, [opts.name], opts.name.length > 8 ? 4.2 : 3.6, 0.9, opts.hull, "#f5f0e6");
+      plate.position.set(half - 5, 2.5, 4.58); bow.add(plate);
+    }
   }
   // ---- stern half: hull rear + rounded stern + aft superstructure + funnels 1-2 + aft mast
   {
@@ -151,15 +179,20 @@ export class TitanicWorld {
   private cutaway = new THREE.Group();
   private floodCells: THREE.Mesh[] = [];
   private spill = new THREE.Group();
-  private spillStream: THREE.Mesh;
+  private spillStreamA: THREE.Mesh;
+  private spillStreamB: THREE.Mesh;
   private spillCell: THREE.Mesh;
   private waterMat: THREE.MeshBasicMaterial;
   private waterGlow: THREE.MeshBasicMaterial;
   private radioRoom = new THREE.Group();
+  private lever: THREE.Mesh;
   private icebergs: THREE.Group[] = [];
+  private iceChunks: THREE.Mesh[] = [];
   private boats: THREE.Object3D[] = [];
   private boatBase: [number, number][] = [];
   private wreck = new THREE.Group();
+  private snowPts: THREE.Points;
+  private snowBase: Float32Array;
   private seabed: THREE.Mesh;
   private rocket: THREE.Mesh;
   private rocketLight: THREE.PointLight;
@@ -254,9 +287,13 @@ export class TitanicWorld {
     this.sea.position.y = -0.6; this.sea.receiveShadow = true; R.add(this.sea);
 
     // ---- Titanic (4 funnels, 70 m) + Carpathia (2 funnels, 50 m) ----
-    this.ship = buildShip(M, { funnels: 4, len: 70, hull: "#1c1e24", deck: "#f1efe6", funnel: "#d8a03c" });
+    this.ship = buildShip(M, { funnels: 4, len: 70, hull: "#1c1e24", deck: "#f1efe6", funnel: "#d8a03c", name: "TITANIC" }); // P7 F1 (H10): nama diegetik di lambung haluan
+    // P7 F1 (A5): lantern hanging under the crow's nest, on the mast's far
+    // side (z=-0.85) — never between the S1b camera and the lookout's face.
+    const nestLantern = kitClone(kit, "lantern", 0.5);
+    if (nestLantern) { nestLantern.position.set(26.9, 21.3, -0.85); this.ship.bow.add(nestLantern); }
     R.add(this.ship.group);
-    this.carpathia = buildShip(M, { funnels: 2, len: 50, hull: "#23262e", deck: "#e8e2d2", funnel: "#c0392b" });
+    this.carpathia = buildShip(M, { funnels: 2, len: 50, hull: "#23262e", deck: "#e8e2d2", funnel: "#c0392b", name: "CARPATHIA" }); // P7 F1 (H10): nama diegetik di lambung haluan
     this.carpathia.group.position.set(-30, 0, -10);
     this.carpathia.group.rotation.y = 0.5;
     R.add(this.carpathia.group);
@@ -275,7 +312,7 @@ export class TitanicWorld {
         const wall = new THREE.Mesh(new THREE.BoxGeometry(0.25, 5.6, 1.35), M.cellWall);
         wall.position.set(x + 1.75, 3.4, 0); this.cutaway.add(wall);
         if (i < 5) {
-          const water = new THREE.Mesh(new THREE.BoxGeometry(3.0, 5.4, 1.32), M.water);
+          const water = new THREE.Mesh(new THREE.BoxGeometry(3.0, 5.4, 1.36), M.water); // P7 F1: depth 1.36 (front z=0.68 > cell front 0.65) — v2 1.32 (front 0.66) nyaris z-fight dengan dinding sel
           water.position.set(x, 0.7, 0); water.scale.y = 0.01;
           this.cutaway.add(water); this.floodCells.push(water);
         }
@@ -286,20 +323,31 @@ export class TitanicWorld {
         const f = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.7, 9, 12), cutFunnelMat);
         f.position.set(fx, 12, 0); this.cutaway.add(f);
       }
+      // P7 F1 (H10): museum-placard plate above the cutaway deck — the label
+      // lives in the world as a model placard, not an overlay.
+      const placard = makeTextPlate("plate16kompartemen", ["16 KOMPARTEMEN"], 3.4, 1.1);
+      placard.position.set(-19, 8.8, 0); this.cutaway.add(placard);
+      const stand = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.6, 0.15), M.cellWall);
+      stand.position.set(-19, 8.1, 0); this.cutaway.add(stand);
       // ---- spillover (shot 8 only, DIAGRAM = DUNIA): glowing water cresting
       // the bulkhead between cell 5 (index 4, centre x=-12.25) and cell 6
-      // (index 5, centre x=-8.75); the wall top is at y=6.2. The stream is a
-      // tilted slab arcing over the wall; the cell-6 block rises with spillAt.
-      // Lives inside the cutaway group so it inherits the shot-5 list tilt.
+      // (index 5, centre x=-8.75); the wall top is at y=6.2. TWO segments
+      // sharing the crest anchor (-10.5, 6.3): A runs near-flat from the
+      // cell-5 water surface (y≈6.0) up to the crest, B falls steeply into
+      // cell 6. Lives inside the cutaway group so it inherits the shot-5 list tilt.
       {
         const streamMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 1.15, 2.5), transparent: true, opacity: 0.95 });
         // depth 1.5 > cell depth 1.3: the stream sits proud of the cell faces
-        // (like the flood blocks at 1.32) instead of hiding inside them
-        this.spillStream = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.4, 1.5), streamMat);
-        this.spillStream.position.set(-10.0, 6.0, 0);
-        this.spillStream.rotation.z = -0.55;
-        this.spill.add(this.spillStream);
-        this.spillCell = new THREE.Mesh(new THREE.BoxGeometry(3.0, 5.4, 1.32), M.waterGlow);
+        // (like the flood blocks at 1.36) instead of hiding inside them
+        this.spillStreamA = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.35, 1.5), streamMat);
+        this.spillStreamA.position.set(-11.35, 6.2, 0);
+        this.spillStreamA.rotation.z = 0.157;
+        this.spill.add(this.spillStreamA);
+        this.spillStreamB = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.35, 1.5), streamMat);
+        this.spillStreamB.position.set(-9.2, 5.0, 0);
+        this.spillStreamB.rotation.z = -0.678;
+        this.spill.add(this.spillStreamB);
+        this.spillCell = new THREE.Mesh(new THREE.BoxGeometry(3.0, 5.4, 1.36), M.waterGlow);
         this.spillCell.position.set(-8.75, 0.7, 0);
         this.spillCell.scale.y = 0.01;
         this.spill.add(this.spillCell);
@@ -318,9 +366,10 @@ export class TitanicWorld {
       const desk = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.9, 1.6), M.wood);
       desk.position.set(-0.5, 0.45, -2.4); desk.castShadow = true; this.radioRoom.add(desk);
       const key = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.15, 0.3), M.iron);
-      key.position.set(-0.5, 0.98, -2.4); this.radioRoom.add(key);
+      key.position.set(-0.5, 0.98, -2.1); this.radioRoom.add(key); // P7 F1: key moved z -2.4→-2.1, closer to the operator's hands (operator z=-1.7)
       const lever = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.5, 0.08), M.iron);
-      lever.position.set(-0.5, 1.2, -2.4); lever.rotation.z = 0.4; this.radioRoom.add(lever);
+      lever.position.set(-0.5, 1.2, -2.1); lever.rotation.z = 0.4; this.radioRoom.add(lever);
+      this.lever = lever; // P7 F1 (H4): animated in update() — taps on each SFX click
       const paperMat = lam("paperTitanic", () => ({ color: "#f5f0e6" }));
       for (let i = 0; i < 4; i++) {
         const paper = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.02, 0.9), paperMat);
@@ -331,11 +380,23 @@ export class TitanicWorld {
       lamp.position.set(0, 3.4, 0); this.radioRoom.add(lamp);
       const shade = new THREE.Mesh(new THREE.ConeGeometry(0.7, 0.5, 12, 1, true), M.dark);
       shade.position.set(0, 3.7, 0); this.radioRoom.add(shade);
+      // P7 F1 (A5): wall clock — fifth prop in the radio room, hands at
+      // 11:40 (the collision time). Rim + face + two static hands on the wall.
+      const clockRim = new THREE.Mesh(new THREE.CircleGeometry(0.48, 20), M.dark);
+      clockRim.position.set(1.8, 3.0, -3.28); this.radioRoom.add(clockRim);
+      const clockFace = new THREE.Mesh(new THREE.CircleGeometry(0.42, 20), paperMat);
+      clockFace.position.set(1.8, 3.0, -3.27); this.radioRoom.add(clockFace);
+      const handH = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.22, 0.02), M.dark);
+      handH.position.set(1.72, 3.08, -3.26); handH.rotation.z = 0.9; this.radioRoom.add(handH);
+      const handM = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.32, 0.02), M.dark);
+      handM.position.set(1.88, 3.06, -3.26); handM.rotation.z = -1.1; this.radioRoom.add(handM);
     }
     R.add(this.radioRoom);
 
     // ---- icebergs (shots 4b-5): faceted white-blue masses ----
-    for (const [x, z, s, ry] of [[30, -25, 1.2, 0.4], [-22, -40, 0.9, 1.2], [48, -8, 0.7, 2.1]] as const) {
+    // P7 F1: berg 0 moved (30,-25)→(26,-14) — v2 position put it ~20° off the
+    // S4b camera axis (half-FOV ~13°), so it may never have been in frame.
+    for (const [x, z, s, ry] of [[26, -14, 1.2, 0.4], [-22, -40, 0.9, 1.2], [48, -8, 0.7, 2.1]] as const) {
       const g = new THREE.Group();
       const main = new THREE.Mesh(new THREE.IcosahedronGeometry(7 * s, 0), M.ice);
       main.position.y = 2.5 * s; main.castShadow = true; g.add(main);
@@ -346,9 +407,20 @@ export class TitanicWorld {
       g.position.set(x, 0, z); g.rotation.y = ry;
       R.add(g); this.icebergs.push(g);
     }
+    // P7 F1 (H7): three ice chunks that fall to the deck at 22.9/23.6/24.2 s
+    // (SFX ice_clink x3 finally has a visual). Rest on deck1 (top y=7.45).
+    for (const [cx, cz] of [[18, -2.5], [21, -2.5], [24, -2.5]] as const) {
+      const ch = new THREE.Mesh(new THREE.IcosahedronGeometry(0.5, 0), M.ice);
+      ch.position.set(cx, 7.7, cz); ch.visible = false; R.add(ch); this.iceChunks.push(ch);
+    }
 
-    // ---- lifeboats (Kenney canoes, shots 7-8): 5 boats, 2 with people (cast.ts) ----
-    const boatSpots: [number, number, number][] = [[-12, 6, 0.4], [-4, -2, -0.5], [4, 10, 1.1], [10, -6, -0.9], [-18, -8, 0.2]];
+    // ---- lifeboats (Kenney canoes, shots 6 + foreground 7): 20 boats, 3 with
+    // people (cast.ts) — v2 had 5 boats for 700 survivors (H8). Canoes are a
+    // proxy for the ±9 m Titanic lifeboats, not true lifeboats — recorded
+    // honestly in QA (P17: a wrong type, openly declared, beats 5 vs 20).
+    const boatSpots: [number, number, number][] = [[-12, 6, 0.4], [-4, -2, -0.5], [4, 10, 1.1], [10, -6, -0.9], [-18, -8, 0.2],
+      [-20, 14, 0.7], [-8, 16, -0.3], [0, 18, 0.9], [8, 16, -1.2], [16, 12, 0.5], [20, 4, -0.7], [-24, 2, 1.3], [24, -2, 0.2],
+      [-16, -14, -0.6], [-8, -16, 0.8], [0, -14, -1.0], [8, -12, 0.4], [16, -8, -0.2], [-26, -4, 0.9], [26, 10, -0.4]];
     for (const [x, z, ry] of boatSpots) {
       const o = kitClone(kit, "canoe", 1.6);
       if (!o) continue;
@@ -377,17 +449,33 @@ export class TitanicWorld {
       cone.position.set(8, -9, 12); cone.rotation.set(0.5, 0, 0.9); this.wreck.add(cone);
       this.wreckLight = new THREE.PointLight("#cfe0ff", 900, 70, 1.8);
       this.wreckLight.position.set(8, -8, 12); this.wreck.add(this.wreckLight);
+      // P7 F1 (H16): the submersible the searchlight comes from — a compact
+      // dark body + lit viewport at the cone's upper end, near the light.
+      const sub = new THREE.Group();
+      sub.add(new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.3, 1.5), M.dark));
+      const subEye = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 8), new THREE.MeshBasicMaterial({ color: "#e8f2ff" }));
+      subEye.position.set(0, 0.1, 0.8); sub.add(subEye);
+      sub.position.set(10.5, -6.5, 12); this.wreck.add(sub);
+      // P7 F1 (H10/P18): "1985" expedition plate lying on the seabed near the
+      // wreck — the year is never spoken in the VO, so without this plate the
+      // viewer never learns when the wreck was found. Cream on dark, tilted
+      // up toward the S9 cameras.
+      const plate1985 = makeTextPlate("plate1985", ["1985"], 2.4, 1.2, "#e8dcc0", "#2a2018");
+      plate1985.position.set(5, -19.3, 6); plate1985.rotation.x = -1.2; this.wreck.add(plate1985);
       // drifting marine snow (points)
       const n = 220, pos = new Float32Array(n * 3);
+      this.snowBase = new Float32Array(n);
       for (let i = 0; i < n; i++) {
         pos[i * 3] = -30 + ((i * 7.3) % 60);
         pos[i * 3 + 1] = -20 + ((i * 3.7) % 14);
         pos[i * 3 + 2] = -20 + ((i * 5.1) % 40);
+        this.snowBase[i] = (i * 3.7) % 14;
       }
       const g = new THREE.BufferGeometry();
       g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
       const snow = new THREE.Points(g, new THREE.PointsMaterial({ color: "#cfe0ff", size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0.7 }));
       snow.frustumCulled = false; this.wreck.add(snow);
+      this.snowPts = snow; // P7 F1 (H16): animated falling in update()
     }
     R.add(this.wreck);
 
@@ -409,6 +497,14 @@ export class TitanicWorld {
         const o = kitClone(kit, "lantern", 1.6);
         if (!o) continue;
         o.position.set(x, 1.2, z); this.dock.add(o);
+      }
+      // P7 F1 (H10/P18): SOUTHAMPTON + 1912 dock sign — two-line diegetic
+      // plate on posts at the quay's left end, visible in the S2a wide.
+      const signPlate = makeTextPlate("plateSouthampton", ["SOUTHAMPTON", "1912"], 3.0, 1.5);
+      signPlate.position.set(-6, 3.3, 16.5); this.dock.add(signPlate);
+      for (const sx of [-7.2, -4.8]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.15, 2.1, 0.15), M.wood);
+        post.position.set(sx, 2.25, 16.5); this.dock.add(post);
       }
       const cart = kitClone(kit, "cart", 1.4);
       if (cart) { cart.position.set(-22, 1.2, 21); cart.rotation.y = 0.6; this.dock.add(cart); }
@@ -522,7 +618,7 @@ export class TitanicWorld {
     }
     // ---- the ship: pose per the sinking envelope; hidden in cutaway/radio/wreck shots ----
     const inRoom = id === 3 && f < 436;
-    const shipVisible = id === 1 || id === 2 || id === 4 || id === 7 || (id === 3 && !inRoom);
+    const shipVisible = id === 1 || id === 2 || id === 4 || id === 6 || id === 7 || (id === 3 && !inRoom); // P7 F1 (P13a): ship VISIBLE in S6 — v2 hid it, so survivors stared at nothing
     this.ship.group.visible = shipVisible;
     if (shipVisible) {
       const deg = THREE.MathUtils.degToRad;
@@ -562,22 +658,45 @@ export class TitanicWorld {
         cell.scale.y = Math.max(0.01, fl);
         cell.position.y = 0.6 + 2.7 * cell.scale.y;
         cell.material = id === 8 ? this.waterGlow : this.waterMat;
+        // P7 F1 (V5-3): counter-rotate the water so it stays LEVEL while the
+        // cutaway group lists (listAt*0.5) — water does not tilt with the ship.
+        cell.rotation.z = THREE.MathUtils.degToRad(listAt(t) * 0.5);
       }
       this.spill.visible = id === 8;
       if (id === 8) {
         const sp = spillAt(t);
-        // scale X/Y only — Z stays 1 so the stream keeps its 1.5 depth and
-        // stays proud of the cell faces (front z=0.75 > cell front 0.65).
-        // setScalar(sp) shrank the depth below the cells (1.5*sp < 1.3 for
-        // sp<0.87) and the stream hid INSIDE the cell boxes — invisible at
-        // f=1450 (sp=0.66) in the first still test.
-        this.spillStream.scale.set(Math.max(0.05, sp), Math.max(0.05, sp), 1);
+        // Two segments sharing the crest anchor (-10.5, 6.3) at the bulkhead
+        // top (y=6.2): A runs near-flat from the cell-5 water surface up to
+        // the crest, B falls steeply into cell 6. Both are scaled about the
+        // crest point (not their own centres) so the crest connection never
+        // breaks at partial sp — at sp=0.66 A's left end still touches the
+        // cell-5 water (y≈6.0). Scale X/Y only — Z stays 1 so the stream
+        // keeps its 1.5 depth and stays proud of the cell faces
+        // (front z=0.75 > cell front 0.65). setScalar(sp) shrank the depth
+        // below the cells (1.5*sp < 1.3 for sp<0.87) and the stream hid
+        // INSIDE the cell boxes — invisible at f=1450 (sp=0.66).
+        const s2 = Math.max(0.05, sp);
+        this.spillStreamA.scale.set(s2, s2, 1);
+        this.spillStreamA.position.set(-10.5 - 0.99 * s2, 6.3 - 0.16 * s2, 0);
+        this.spillStreamB.scale.set(s2, s2, 1);
+        this.spillStreamB.position.set(-10.5 + 1.52 * s2, 6.3 - 1.22 * s2, 0);
         this.spillCell.scale.y = Math.max(0.01, sp * 0.55);
         this.spillCell.position.y = 0.6 + 2.7 * this.spillCell.scale.y;
       }
     }
     // ---- radio room (shot 3a) ----
     this.radioRoom.visible = inRoom;
+    if (inRoom && this.lever) {
+      // P7 F1 (H4): the telegraph lever taps on each of the 3 SFX clicks
+      // (12.35 / 13.15 / 13.85 s) — same clock as the operator's reachK pulse
+      // (cast.ts), so hands + key read as one act.
+      let tap = 0;
+      for (const tc of [12.35, 13.15, 13.85]) {
+        const dt = Math.abs(t - tc);
+        if (dt < 0.22) tap = Math.max(tap, 1 - dt / 0.22);
+      }
+      this.lever.rotation.z = 0.4 - 0.25 * tap;
+    }
     // ---- icebergs (shots 3b-4): drift toward the ship, bob on the swell ----
     const iceVisible = (id === 3 && !inRoom) || id === 4;
     for (let i = 0; i < this.icebergs.length; i++) {
@@ -585,13 +704,24 @@ export class TitanicWorld {
       g.visible = iceVisible;
       if (iceVisible) {
         const drift = iceDriftAt(t);
-        g.position.x = [30, -22, 48][i] - drift * (i === 0 ? 1 : 0.4);
+        g.position.x = [26, -22, 48][i] - drift * (i === 0 ? 1 : 0.4);
         g.position.y = 0.15 * Math.sin(t * 0.9 + i * 2.1);
         g.rotation.z = 0.02 * Math.sin(t * 0.7 + i);
       }
     }
-    // ---- lifeboats (shot 6): bob + drift away from the wreck site ----
-    const boatVisible = id === 6;
+    // ---- ice chunks (shot 4b): fall to the deck at 22.9/23.6/24.2 s ----
+    for (let i = 0; i < this.iceChunks.length; i++) {
+      const ch = this.iceChunks[i];
+      const tc = 22.9 + i * 0.7;
+      ch.visible = id === 4 && t >= tc;
+      if (ch.visible) {
+        const dt = t - tc;
+        ch.position.y = Math.max(7.7, 10.5 - 4.9 * dt * dt);
+        ch.rotation.x = dt * 3;
+      }
+    }
+    // ---- lifeboats (shots 6 + foreground 7): bob + drift away from the wreck site ----
+    const boatVisible = id === 6 || id === 7;
     for (let i = 0; i < this.boats.length; i++) {
       const b = this.boats[i];
       b.visible = boatVisible;
@@ -604,6 +734,13 @@ export class TitanicWorld {
     }
     // ---- the wreck (shot 9): seabed, broken bow, marine snow ----
     this.wreck.visible = id === 9;
+    if (id === 9 && this.snowPts) {
+      // P7 F1 (H16): marine snow falls slowly (Pompeii ashFall pattern) —
+      // v2 snow was frozen in place.
+      const pos = this.snowPts.geometry.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < pos.count; i++) pos.array[i * 3 + 1] = -6 - ((this.snowBase[i] + t * 0.5) % 14);
+      pos.needsUpdate = true;
+    }
     // ---- distress rocket (shot 7) ----
     const rk = rocketAt(t);
     this.rocket.visible = rk.y > -50;

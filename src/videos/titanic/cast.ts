@@ -4,12 +4,14 @@
 // (yawed toward the camera). The lookout anchors shots 1 + 4 (close-up hook,
 // then pointing at the berg), passengers wave from the Southampton quay,
 // the radio operator works the key, survivors stand in the lifeboats and on
-// Carpathia's deck. No props: the toon kit only offers hammer/icecream/shako
-// as held props.
+// Carpathia's deck. P7 F1: gestures use the kit's K-interpolations
+// (pointK/shieldK/reachK/waveK) so arms RISE during the shot (A1) — never a
+// static raised arm; expressions change mid-shot (A2, pattern
+// `pk > 0.5 ? "shock" : "neutral"` from Pompeii/Majapahit).
 import * as THREE from "three";
-import { Pen, bodyFront, townsfolk, KID, fxContact, Outfit, Expr, FrontOpts } from "../bridge/toon";
+import { Pen, bodyFront, townsfolk, KID, fxContact, fxSplash, fxBurst, Outfit, Expr, FrontOpts } from "../bridge/toon";
 import { Pool, Actor, Fx, type Place, type FxPlace, type Stage, type CamInfo } from "../bridge/cast";
-import { FPS, SHOTS, boatDriftAt, listAt } from "./story";
+import { FPS, SHOTS, boatDriftAt, listAt, rocketAt } from "./story";
 
 export { Pool, Actor, Fx };
 export type { Place, FxPlace, Stage, CamInfo };
@@ -65,6 +67,7 @@ const blob = (out: Stage, x: number, y: number, z: number, sc = 1) => {
 /** everyone with a face in shot `id` at time t (t = seconds within the video) */
 export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
   const out: Stage = { places: [], fx: [] };
+  const f = Math.round(t * FPS);
   const put = (who: Who, x: number, y: number, z: number, fo: FrontOpts, scale = 1) => {
     out.places.push(person(cam, who, x, y, z, fo, scale));
     blob(out, x, y, z, scale);
@@ -81,49 +84,101 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
   };
   switch (id) {
     case 1: { // HOOK (BARU v2): the young lookout close-up in the crow's nest,
-      // eyes wide (shock) at the black sea + moon; camera pushes in on him
+      // eyes wide (shock) at the black sea + moon; camera pushes in on him.
+      // P7 F1 (A1/A2): S1a neutral, staring; S1b the hand RISES to shade his
+      // eyes (shieldK 0->1, f76-121) and the expression flips neutral->shock
+      // as he spots something. START (arm down, neutral) -> END (arm at
+      // forehead, shocked). v2 had shock + headTilt constant = pose frozen.
+      const sk = smooth(clamp01((f - 76) / 45));
       const [nx, ny, nz] = nestPos(t);
-      putAir({ i: 51, o: LOOKOUT, okey: "look" }, nx, ny, nz, { mode: "stand", expr: "shock", headTilt: -0.2 });
+      putAir({ i: 51, o: LOOKOUT, okey: "look" }, nx, ny, nz, { mode: "stand", expr: sk > 0.5 ? "shock" : "neutral", headTilt: -0.2 + 0.2 * sk, shield: true, shieldK: sk });
       break;
     }
     case 2: { // Southampton: passengers wave from the quay as the ship leaves
-      put({ i: 21, o: PASSENGER[0], okey: "p0" }, 2, 1.2, 15, { mode: "stand", expr: "grin", wave: 0.5 + 0.5 * Math.sin(t * 8) });
+      // P7 F1 (A2): passenger-0 grin -> laugh halfway through S2b (departure
+      // is joyful — P6 is not violated, no tragedy has happened yet).
+      const u2 = clamp01((f - 258) / 50);
+      put({ i: 21, o: PASSENGER[0], okey: "p0" }, 2, 1.2, 15, { mode: "stand", expr: u2 > 0.5 ? "laugh" : "grin", wave: 0.5 + 0.5 * Math.sin(t * 8) });
       put({ i: 22, o: PASSENGER[1], okey: "p1" }, 6, 1.2, 16, { mode: "stand", expr: "laugh", wave: 0.5 + 0.5 * Math.sin(t * 8 + 1) });
       put({ i: 23, o: KID, okey: "kid" }, 9, 1.2, 15, { mode: "stand", expr: "laugh", wave: 0.5 + 0.5 * Math.sin(t * 8 + 2) }, 0.72);
       put({ i: 24, o: PASSENGER[3], okey: "p3" }, 12, 1.2, 16, { mode: "stand", expr: "smile", wave: 0.5 + 0.5 * Math.sin(t * 8 + 3) });
       break;
     }
     case 3: { // radio room (first half of the shot only; ice field after):
-      // the operator at the key, taking down ice warnings
+      // the operator at the key, taking down ice warnings.
+      // P7 F1 (H4, A1/A2): the arms PULSE on the telegraph key in sync with
+      // the 3 telegraph SFX clicks (12.35/13.15/13.85 s) — reachK 0->1->0 per
+      // click (the lever in world.ts taps in sync). Expression stern ->
+      // nervous as the warnings pile up. v2: hands totally still, static key.
       if (t < 14.53) {
-        put({ i: 41, o: OPERATOR, okey: "op" }, -0.5, 0, -1.2, { mode: "stand", expr: "stern", headTilt: -0.15 });
+        let rk = 0;
+        for (const tc of [12.35, 13.15, 13.85]) { const d = Math.abs(t - tc); if (d < 0.22) rk = Math.max(rk, 1 - d / 0.22); }
+        put({ i: 41, o: OPERATOR, okey: "op" }, -0.5, 0, -1.7, { mode: "stand", expr: t > 13.5 ? "nervous" : "stern", headTilt: -0.15, reach: true, reachK: rk });
       }
       break;
     }
-    case 4: { // the lookout in the crow's nest, pointing at the berg (wave: 1
-      // = arm raised; the toon kit has no pointing prop)
+    case 4: { // the lookout in the crow's nest, POINTING at the berg.
+      // P7 F1 (H2, A1/A2): `point` + `pointK` 0->1 (arm RISES f524-584) +
+      // neutral -> shock halfway up + head tilts back. Pattern from Pompeii
+      // v3 S5a. v2 used `wave: 1` (a wave, no pointing finger, arm already
+      // raised in frame one — A1 failed); the "no pointing prop" comment was
+      // stale — `point` exists in the kit since D8.
       const [nx, ny, nz] = nestPos(t);
-      putAir({ i: 51, o: LOOKOUT, okey: "look" }, nx, ny, nz, { mode: "stand", expr: "shock", headTilt: -0.2, wave: 1 });
+      const pk = smooth(clamp01((f - 524) / 60));
+      putAir({ i: 51, o: LOOKOUT, okey: "look" }, nx, ny, nz, { mode: "stand", expr: pk > 0.5 ? "shock" : "neutral", headTilt: -0.2 - 0.15 * pk, point: true, pointK: pk });
+      // P7 F1 (H3): splash at the bow waterline on impact (t 22.1-23.5)
+      const u4 = clamp01((t - 22.1) / 1.4);
+      if (u4 > 0 && u4 < 1) {
+        out.fx.push({ key: `splash4|${q(u4, 30)}`, cw: 800, ch: 800, draw: (p: Pen) => fxSplash(p, q(u4, 30)), x: 24, y: 2.6, z: -6, w: 7, h: 7 });
+      }
       break;
     }
     case 5: break; // cutaway: the compartments alone, no people
-    case 6: { // lifeboats: survivors standing in two of the boats, staring back
+    case 6: { // lifeboats: survivors in three of the boats, staring back at
+      // the sinking ship (which IS visible in S6 now — world.ts shipVisible
+      // includes id 6; v2 hid it, so they stared at nothing — P13a).
+      // P7 F1 (A1/A2, H6): the nearest survivor POINTS at the ship (pointK
+      // rises f945-1005) + shock -> sad; the others are sad, heads turned to
+      // the ship. No cheerful waving here — tragic tone (P6).
       const drift = boatDriftAt(t);
-      putAir({ i: 71, o: FOLK[2], okey: "f2" }, -12 - drift * 0.7, 0.15, 6 + drift * 0.25, { mode: "stand", expr: "shock" });
-      putAir({ i: 72, o: FOLK[5], okey: "f5" }, 4 - drift * 0.7, 0.15, 10 + drift * 0.25, { mode: "stand", expr: "nervous" });
-      putAir({ i: 73, o: KID, okey: "kid" }, -4 - drift * 0.7, 0.15, -2 + drift * 0.25, { mode: "stand", expr: "nervous" }, 0.72);
+      const u6 = smooth(clamp01((f - 945) / 60));
+      putAir({ i: 71, o: FOLK[2], okey: "f2" }, -12 - drift * 0.7, 0.15, 6 + drift * 0.25, { mode: "stand", expr: "sad", headTilt: -0.15 });
+      putAir({ i: 72, o: FOLK[5], okey: "f5" }, 4 - drift * 0.7, 0.15, 10 + drift * 0.25, { mode: "stand", expr: u6 > 0.5 ? "sad" : "shock", point: true, pointK: u6, headTilt: -0.1 * u6 });
+      putAir({ i: 73, o: KID, okey: "kid" }, -4 - drift * 0.7, 0.15, -2 + drift * 0.25, { mode: "stand", expr: u6 > 0.5 ? "sad" : "nervous" }, 0.72);
       break;
     }
-    case 7: break; // the sinking: the ship alone, no people in frame
+    case 7: { // the sinking: survivors in the foreground boats watch the ship
+      // break (H11 — v2 had ZERO people in S7 while the VO counts 1,500 dead
+      // + 700 saved). Same three as S6, drifted further out.
+      const drift7 = boatDriftAt(t);
+      putAir({ i: 71, o: FOLK[2], okey: "f2" }, -12 - drift7 * 0.7, 0.15, 6 + drift7 * 0.25, { mode: "stand", expr: "sad", point: true, pointK: 1 });
+      putAir({ i: 72, o: FOLK[5], okey: "f5" }, 4 - drift7 * 0.7, 0.15, 10 + drift7 * 0.25, { mode: "stand", expr: "sad" });
+      // P7 F1 (H3): splashes where the bow plunges (t 39.1-40.6)
+      const u7 = clamp01((t - 39.1) / 1.5);
+      if (u7 > 0 && u7 < 1) {
+        for (const [x, z] of [[8, 2], [24, -2]] as const)
+          out.fx.push({ key: `splash7|${x}|${q(u7, 30)}`, cw: 800, ch: 800, draw: (p: Pen) => fxSplash(p, q(u7, 30)), x, y: 3, z, w: 8, h: 8 });
+      }
+      // P7 F1 (H12): burst flash when the distress rocket bursts (t 41.1-42.4)
+      const rk7 = rocketAt(t);
+      if (rk7.burst > 0.05) {
+        const ub = clamp01((t - 41.1) / 1.3);
+        out.fx.push({ key: `burst7|${q(ub, 30)}`, cw: 500, ch: 500, draw: (p: Pen) => fxBurst(p, q(ub, 30), "#ff6a3a"), x: 6, y: rk7.y, z: 4, w: 6, h: 6 });
+      }
+      break;
+    }
     case 8: break; // spillover diagram: the cutaway alone, no people
     case 9: break; // the wreck: no people, only the submersible's light
     case 10: { // sunrise close: a waving kid + survivors on Carpathia's deck (CTA, no text)
+      // P7 F1 (P6): relief, not celebration — the kid waves with `relief`
+      // (not `laugh`), the adults are `smile_closed`/`relief` (v2 `smile`/
+      // `grin` read as celebrating 1,500 deaths). Silent outro, no CTA.
       const [x1, z1] = onCarpathia(t, 12, 1);
       const [x2, z2] = onCarpathia(t, 8, -2);
       const [x3, z3] = onCarpathia(t, -12, 1);
-      put({ i: 101, o: KID, okey: "kid" }, x1, 7.45, z1, { mode: "stand", expr: "laugh", wave: 0.5 + 0.5 * Math.sin(t * 8) }, 0.72);
-      put({ i: 102, o: FOLK[2], okey: "f2" }, x2, 7.45, z2, { mode: "stand", expr: "smile" });
-      put({ i: 103, o: OFFICER, okey: "off" }, x3, 7.45, z3, { mode: "stand", expr: "grin" });
+      put({ i: 101, o: KID, okey: "kid" }, x1, 7.45, z1, { mode: "stand", expr: "relief", wave: 0.5 + 0.5 * Math.sin(t * 8) }, 0.72);
+      put({ i: 102, o: FOLK[2], okey: "f2" }, x2, 7.45, z2, { mode: "stand", expr: "smile_closed" });
+      put({ i: 103, o: OFFICER, okey: "off" }, x3, 7.45, z3, { mode: "stand", expr: "relief" });
       break;
     }
     default: break;
