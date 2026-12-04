@@ -156,7 +156,7 @@ const S2b = (f: number) => dolly([-2, 3, 24], [-10, 30, -120], pushK(f, 316, 0.0
 // P5v2 (A3+A4): kamera LEBIH DEKAT (S3a z 16 -> 14, S3b z 16 -> 14; Titus 28-34% ->
 // ~35-40%) + look MENENGADAH mengikuti tangan yang naik ke atas kepala.
 const S3a = (f: number) => dolly([2, 4, 14], [2, 1.8 + 0.5 * smooth((f - 415) / 65), 8], pushK(f, 415, 0.002), { fov: 46, roll: shakeK(f, 490, 508, 0.02, 1.2) }); // P5v3: getar saat balok ke-1 jatuh (roof_thud f495)
-const S3b = (f: number) => dolly([5, 2.5, 14], [1, 1.5 + 0.5 * smooth((f - 520) / 65), 8], pushK(f, 520, 0.002), { fov: 46, roll: shakeK(f, 550, 568, 0.025, 1.2) + shakeK(f, 595, 613, 0.025, 1.2) }); // P5v3: getar saat balok ke-2 (f555) + ke-3 (f600) jatuh
+const S3b = (f: number) => dolly([5, 2.5, 14], [0.5, 1.5 + 0.5 * smooth((f - 520) / 65), 8], pushK(f, 520, 0.002), { fov: 46, roll: shakeK(f, 550, 568, 0.025, 1.2) + shakeK(f, 595, 613, 0.025, 1.2) }); // P5v3 rev: look x 1 -> 0.5 (kanopi (1,10) tetap IN saat panel jatuh f600 — NDC probe v3: panel drift OUT ke -1.06 saat dolly mendekat). P5v3: getar saat balok ke-2 (f555) + ke-3 (f600) jatuh
 // shot 4 (awan panas): dilemma — Titus TORN close-up dari sisi LAIN (front, kamera
 // selatan; oven di bg kiri, jalan keluar di kanan), lalu TRACKING low dia lari,
 // lalu RESCUE close (membungkuk menolong wanita jatuh).
@@ -212,7 +212,7 @@ const S5b = (f: number) => dolly([-4, 2.2, 103.5], [-3, 2 + 0.5 * smooth((f - 88
 // (y 1.5 -> 1.1, f1063-1100) lalu MENENGADAH saat ia mengangkat quill + menoleh
 // (1.1 -> 1.4, f1100-1140) — kamera mengikuti tangan + kepala, bukan statis.
 const S6a = (f: number) => dolly([2, 2.0, 103], [-2, 1.2 - 0.3 * smooth((f - 959) / 41), 97.5], pushK(f, 959, 0.002), { fov: 40 });
-const S6b = (f: number) => dolly([-1, 4.0, 99.5], [-1.5, 2.0, 97], pushK(f, 1030, 0.001), { fov: 40 }); // P5v3 INSERT top-down/45° (~38°) di atas meja — tangan + quill + kertas + garis tinta TUMBUH; DUA gulungan terlihat (world.ts). GANTI v2 S6b (kamera selatan fov 30 = kepala ~40% frame + kertas tertutup badan Pliny, firsthand t=37 GAGAL).
+const S6b = (f: number) => dolly([-1, 4.5, 95], [-1.5, 1.8, 97.5], pushK(f, 1030, 0.001), { fov: 40 }); // P5v3 rev: INSERT dari UTARA (was (-1,4,99.5) selatan — Pliny hadap utara ke meja = SIDE ke kamera selatan, bodySide kosong = reachK/sweepK TIDAK ter-render = MOTION FAIL probe v3. Kamera utara -> Pliny hadap kamera (viewOf c=0.95 FRONT), tangan + quill + kertas + garis tinta TUMBUH ter-render. Sudut ~47° top-down/45°. DUA gulungan terlihat di S6a (wajah).
 const S6c = (f: number) => dolly([0, 2.5, 104], [-2, 2.5 - 0.5 * smooth((f - 1100) / 40), 90], pushK(f, 1100, 0.001), { fov: 46 }); // P5v3: wajah KEMBALI — muram ("pained") + menengadah (shield) ke kapal pamannya; kapal + gunung + teluk di bg. Beda dari S5a (kamera x=0 vs -3, fov 46 vs 50, ekspresi + gestur baru) = 3/3 beda (R1).
 // shot 7: DIAGRAM = DUNIA — strata cutaway, Fiorelli TRACE profile (push) face-on,
 // lalu oblique dari sisi lain (sudut berubah = yang terlihat berubah, R7)
@@ -256,11 +256,12 @@ const S8b = (f: number) => dolly([11.5, 3.0, 9.5], [6.9 - 0.15 * smooth((f - 145
 // S9b = cetakan plester NAIK keluar dari rongga — wajah muncul kembali (castFigure
 // naik, world.ts) + Fiorelli menjangkau.
 // Kamera S9a dari SELATAN (8,2.2,3) look (8,~1,9): Fiorelli + galian + stream;
-// S9b lebih dekat dari selatan (8,2,5) look (8,0->0.8,8): cetakan naik + Fiorelli
-// di belakang galian. Lencana "FIORELLI" + "1863" diegetic di peti peralatan
-// tepi galian (world.ts).
+// S9b MUNDUR + LEBAR dari selatan (8,2.5,2) look (8,0.5->1,8.5) fov 44: cetakan
+// naik + kepala Fiorelli + papan tanda — kamera lama (8,2,5) fov 36 membuat ketiganya
+// OUT (NDC probe v3). Lencana "FIORELLI" + "1863" diegetic di tiang tepi galian
+// selatan (8,5.0) (world.ts).
 const S9a = (f: number) => dolly([8, 2.2, 3], [8, 1.2 - 0.4 * smooth((f - 1556) / 44), 9], pushK(f, 1556, 0.002), { fov: 40 });
-const S9b = (f: number) => dolly([8, 2.0, 5], [8, 0 + 0.8 * smooth((f - 1674) / 46), 8], pushK(f, 1674, 0.002), { fov: 36 }); // P5v3: look MENGIKUTI cetakan yang NAIK dari rongga (y 0 -> 0.8)
+const S9b = (f: number) => dolly([8, 2.5, 2], [8, 0.5 + 0.5 * smooth((f - 1674) / 46), 8.5], pushK(f, 1674, 0.002), { fov: 44 }); // P5v3 rev: look MENGIKUTI cetakan yang NAIK dari rongga (y 0.5 -> 1.0)
 // shot 10: golden medium — pengunjung POINT ke Vesuvius (kamera dekat, Vesuvius di bg atas)
 // -> CUT ke CU shard (bukan crane glide — twin S10a)
 // FIX restill-1 S10a: look y 4 -> 2.5 (karakter lebih ke tengah, Vesuvius tetap di bg).

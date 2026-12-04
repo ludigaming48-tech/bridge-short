@@ -292,20 +292,30 @@ export class PompeiiWorld {
       const o = kitClone(kit, "plant_bushDetailed", 1.4);
       if (o) { o.position.set(x, 0, z); this.town.add(o); }
     }
-    // ---- P5v3 §6.1: atap runtuh (S3b) — panel + 3 balok di atas stan (4,12),
-    // jatuh 3 tahap sinkron roof_thud f495/555/600 (animasi di update()).
-    // Di S1-S2 atap UTUH (atap stan); di S3 jatuh; di S4 tergeletak di tanah.
+    // ---- P5v3 §6.1: atap runtuh (S3b) — kanopi jalan di (1,10), BUKAN stan (4,12).
+    // NDC probe v3: atap di stan OUT dari frame S3 (ndc x s.d. 7,96) — kamera S3
+    // tidak bisa memuat Titus + stan sekaligus (jarak sudut ~50° vs lebar frame
+    // ~27°). Kanopi (1,10) ada di sumbu pandang S3b (panel ~atas-tengah frame).
+    // 2 tiang kayu di (-0.5,10)/(2.5,10) — di luar jalur lari S4b (Titus x=0,
+    // tiang barat 0,5 m di kiri jalurnya) + tidak menutup Titus di S3a (tiang
+    // timur 0,5 m di kanan garis pandang). Panel + 3 balok jatuh 3 tahap sinkron
+    // roof_thud f495/555/600 (animasi di update()). Di S1-S2 kanopi UTUH; di S3
+    // jatuh; di S4 tergeletak di tanah.
     {
+      for (const px of [-0.5, 2.5] as const) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.15, 3, 0.15), M.wood);
+        post.position.set(px, 1.5, 10); post.castShadow = true; this.town.add(post);
+      }
       const panel = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.15, 2.6), M.roof);
-      panel.position.set(4, 3.5, 12); panel.castShadow = true; this.town.add(panel);
+      panel.position.set(1, 3.5, 10); panel.castShadow = true; this.town.add(panel);
       this.roofPanel = panel;
       for (let k = 0; k < 3; k++) {
         const beam = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 3.2), M.wood);
-        beam.position.set(3.1 + k * 0.9, 3.2, 12); beam.rotation.y = 0.06 * (k - 1); beam.castShadow = true;
+        beam.position.set(0.1 + k * 0.9, 3.2, 10); beam.rotation.y = 0.06 * (k - 1); beam.castShadow = true;
         this.town.add(beam); this.roofBeams.push(beam);
         const dust = new THREE.Mesh(new THREE.SphereGeometry(0.9, 10, 8),
           new THREE.MeshBasicMaterial({ color: "#cfc8bc", transparent: true, opacity: 0, depthWrite: false }));
-        dust.position.set(3.1 + k * 0.9, 0.7, 12.5); dust.scale.setScalar(0.001);
+        dust.position.set(0.1 + k * 0.9, 0.7, 10.5); dust.scale.setScalar(0.001);
         this.town.add(dust); this.roofDust.push(dust);
       }
     }
@@ -513,16 +523,19 @@ export class PompeiiWorld {
       this.castDust.rotation.z = Math.PI / 2 - 0.12; this.castDust.position.set(px, -D + 0.35, pz);
       this.pit.add(this.castDust);
       // ---- P5v3 §6.9: papan tanda "FIORELLI" + "1863" (S9) ----
-      // Tiang penanda di tepi selatan galian (8.3,5.0) — di sumbu pandang S9
-      // (kamera (8,2.2,3) -> (8,1,9); ~8.5° dari sumbu, dalam frame). Dua papan
-      // kecil menghadap selatan (ke kamera): FIORELLI di atas, 1863 di bawah.
+      // Tiang penanda di tepi selatan galian (8,5.0) — TEPAT di sumbu pandang S9
+      // (kamera S9a (8,2.2,3) -> (8,1,9); kamera S9b (8,2.5,2) -> (8,0.5-1,8.5)).
+      // NDC probe v3: tiang lama (8.3,5.0) OUT di S9b (di samping kamera (8,2,5),
+      // 0,3 m) + papan 1863 di bawah frame S9a. Papan DINAIKKAN (FIORELLI 1.6,
+      // 1863 1.25) agar masuk frame S9a (garis pandang y~1.87 di z=5) + S9b.
+      // Dua papan kecil menghadap selatan (ke kamera): FIORELLI di atas, 1863 di bawah.
       {
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.6, 0.1), M.wood);
-        post.position.set(8.3, 0.8, 5.0); this.pit.add(post);
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.9, 0.1), M.wood);
+        post.position.set(8, 0.95, 5.0); this.pit.add(post);
         const fiorelli = makeTextPlate("plateFiorelli", ["FIORELLI"], 0.8, 0.4);
-        fiorelli.position.set(8.3, 1.35, 5.0); this.pit.add(fiorelli);
+        fiorelli.position.set(8, 1.6, 5.0); this.pit.add(fiorelli);
         const y1863 = makeTextPlate("plate1863", ["1863"], 0.6, 0.3);
-        y1863.position.set(8.3, 0.9, 5.0); this.pit.add(y1863);
+        y1863.position.set(8, 1.25, 5.0); this.pit.add(y1863);
         // peti peralatan (set dressing A5) di tepi galian tenggara.
         const crate = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.7, 0.9), M.wood);
         crate.position.set(9.3, 0.35, 4.6); crate.rotation.y = 0.3; crate.castShadow = true; this.pit.add(crate);
@@ -855,7 +868,7 @@ export class PompeiiWorld {
     this.roofBeams.forEach((b, k) => {
       const bk = smooth((f - fallF[k]) / 20);
       b.position.y = 3.2 - 2.7 * bk;
-      b.position.x = 3.1 + k * 0.9 + (k - 1) * 0.4 * bk;
+      b.position.x = 0.1 + k * 0.9 + (k - 1) * 0.4 * bk; // P5v3 rev: kanopi (1,10), bukan stan (4,12)
       b.rotation.z = 0.35 * bk + (k - 1) * 0.12 * bk;
       b.rotation.x = 0.2 * bk;
     });
