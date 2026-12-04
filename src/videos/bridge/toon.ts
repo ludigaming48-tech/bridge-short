@@ -434,7 +434,7 @@ export type Arms = [P2[], P2[]];
  *  "rope" = the warning-bell rope (hand stays near the body's midline so it tracks the
  *  vertical rope; the left hand joins it for a two-handed pull),
  *  "lever" = the lamp-room lever (a short handle + pivot, pulled down to light the lamp). */
-export type Prop = null | "icecream" | "shako" | "letter" | "jug" | "palm" | "loaf" | "quill" | "brush" | "shard" | ["hammer" | "rope" | "lever" | "pick", number];
+export type Prop = null | "icecream" | "shako" | "letter" | "jug" | "palm" | "loaf" | "quill" | "brush" | "shard" | "spoon" | ["hammer" | "rope" | "lever" | "pick", number];
 
 const BUILD: Record<Build, { a: number; torso: number; legs: number; tw: number }> = {
   adult: { a: 118, torso: 1.1, legs: 1.4, tw: 0.8 },
@@ -650,12 +650,13 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       const S = sh(1);
       const Hd: P2 = [tcx + 1.18 * T.a + 16 * u + 12 * u, S[1] - 0.6 * HH];
       arms.push({ pts: [S, [tcx + 1.1 * T.a + 10 * u + 3 * u, S[1] - 0.22 * HH], Hd], front: true });
-    } else if (prop === "jug" && drink) {
+    } else if ((prop === "jug" || prop === "spoon") && drink) {
       // D9: MINUM — the jug is raised to the mouth (palm arm geometry), so the
       // survivor drinks from it at face height in the last beat of S6b.
+      // #71: the same raised arm lifts the spoon to the mouth (eating beat).
       const S = sh(1);
       arms.push({ pts: [S, [tcx + 1.1 * T.a + 10 * u + 3 * u, S[1] - 0.22 * HH], [tcx + 1.18 * T.a + 16 * u + 12 * u, S[1] - 0.6 * HH]], front: true });
-    } else if (prop === "jug" || prop === "loaf" || prop === "shard") {
+    } else if (prop === "jug" || prop === "loaf" || prop === "shard" || prop === "spoon") {
       // D9: offering water needs the jug HELD OUT at chest height, far from the
       // torso — D8's 1.28*T.a hand left the jug hanging at the waist ("pot on his
       // belt"). Hand now at 1.6*T.a (~62u outside the torso) at chest height.
@@ -781,6 +782,25 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       // bottom edge, shard above it so the artefact, not the hand, is the point).
       p.poly([[hx - 12 * u, hy - 4 * u], [hx - 6 * u, hy - 26 * u], [hx + 8 * u, hy - 28 * u], [hx + 13 * u, hy - 6 * u]], "#b0563a", 2 * u);
       p.band([[hx - 8 * u, hy - 16 * u], [hx + 9 * u, hy - 18 * u]], "#7d3a24", 2.5 * u, 1 * u, "round");
+      p.dot(hx, hy, 5.5 * u);
+    } else if (prop === "spoon") {
+      // #71 (makan-cepat): a steel spoon with a bite of food on it. Raised
+      // (drink) the bowl sits up-left of the hand, toward the mouth; held out
+      // it dips down-forward toward the plate. Bowl = light steel, food = 3
+      // warm dots (rice/noodle mound) so the bite reads at a glance.
+      if (drink) {
+        p.band([[hx, hy + 2 * u], [hx + 12 * u, hy + 18 * u]], "#8d949c", 3.5 * u, 1.2 * u, "round");
+        p.ell(hx + 6 * u, hy - 12 * u, 7 * u, 9 * u, "#d7dade", 2 * u, 0, 360, -20);
+        p.dot(hx + 4 * u, hy - 14 * u, 2.6 * u, "#e8a33d");
+        p.dot(hx + 8 * u, hy - 11 * u, 2.2 * u, "#d98f2b");
+        p.dot(hx + 6 * u, hy - 9 * u, 2 * u, "#f0b45a");
+      } else {
+        p.band([[hx - 2 * u, hy - 2 * u], [hx + 12 * u, hy + 14 * u]], "#8d949c", 3.5 * u, 1.2 * u, "round");
+        p.ell(hx + 14 * u, hy + 18 * u, 7 * u, 9 * u, "#d7dade", 2 * u, 0, 360, 20);
+        p.dot(hx + 12 * u, hy + 16 * u, 2.6 * u, "#e8a33d");
+        p.dot(hx + 16 * u, hy + 19 * u, 2.2 * u, "#d98f2b");
+        p.dot(hx + 14 * u, hy + 21 * u, 2 * u, "#f0b45a");
+      }
       p.dot(hx, hy, 5.5 * u);
     } else if (prop === "palm") {
       // D9: open palm held out to catch falling ash — BIG flat hand (20x8u) with

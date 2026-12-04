@@ -7,6 +7,7 @@ import { BandungShort, BANDUNG_FRAMES } from "./videos/bandung/Bandung";
 import { TitanicShort, TITANIC_FRAMES } from "./videos/titanic/Titanic";
 import { PompeiiShort, POMPEII_FRAMES } from "./videos/pompeii/Pompeii";
 import { MajapahitShort, MAJAPAHIT_FRAMES } from "./videos/majapahit/Majapahit";
+import { MakanCepatShort, MAKAN_CEPAT_FRAMES } from "./videos/makan-cepat/MakanCepat";
 export const Root: React.FC = () => (
   <>
     <Composition id="BridgeShort" component={BridgeShort} durationInFrames={BRIDGE_FRAMES} fps={30} width={1080} height={1920} />
@@ -16,5 +17,6 @@ export const Root: React.FC = () => (
     <Composition id="TitanicShort" component={TitanicShort} durationInFrames={TITANIC_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="PompeiiShort" component={PompeiiShort} durationInFrames={POMPEII_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="MajapahitShort" component={MajapahitShort} durationInFrames={MAJAPAHIT_FRAMES} fps={30} width={1080} height={1920} />
+    <Composition id="MakanCepatShort" component={MakanCepatShort} durationInFrames={MAKAN_CEPAT_FRAMES} fps={30} width={1080} height={1920} />
   </>
 );
