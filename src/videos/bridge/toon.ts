@@ -231,7 +231,7 @@ const DEF_LIGHT = rad(-120);
 
 // ---------------- faces ----------------
 export type Expr = "neutral" | "stern" | "grin" | "laugh" | "whistle" | "nervous" | "shock" | "relief" | "relief_open" | "dazed"
-  | "pained" | "smile" | "smile_closed" | "lick";
+  | "pained" | "smile" | "smile_closed" | "lick" | "sad";
 type EyeK = "dot" | "small" | "lid" | "slit" | "happy" | "dash" | "squeeze" | "shock" | "shockHalf" | "spiral";
 type MouthK = "dash" | "frown" | "smirk" | "smile" | "smileWide" | "grin" | "laugh" | "o" | "O" | "wave" | "teeth" | "lick";
 /** eyes [back, front], brows [inner, outer] offsets in u (+ = down), mouth kind */
@@ -247,6 +247,11 @@ const FACE: Record<Expr, { eye: [EyeK, EyeK]; brow: [number, number]; mouth: Mou
   relief_open: { eye: ["happy", "happy"], brow: [-2, 1], mouth: "grin" },
   dazed: { eye: ["spiral", "spiral"], brow: [-3, 2], mouth: "wave" },
   pained: { eye: ["squeeze", "lid"], brow: [-3, 2], mouth: "teeth" },
+  // P5v3 H3: "sad" (muram/sedih — duka tenang, BUKAN kesakitan/panik).
+  // Mata setengah tiang (lid, menunduk) + alis dalam NAIK [-2,1] (lereng sedih:
+  // kebalikan stern yang alis dalamnya TURUN [3,-2] = marah/serius) + mulut frown
+  // (turun). Dipakai S6c (Plinius muram — pamannya baru tewas) + S7 (solemn).
+  sad: { eye: ["lid", "lid"], brow: [-2, 1], mouth: "frown" },
   smile: { eye: ["dot", "dot"], brow: [0, -1], mouth: "smirk" },
   smile_closed: { eye: ["happy", "happy"], brow: [0, -1], mouth: "smile" },
   lick: { eye: ["dot", "dot"], brow: [0, -1], mouth: "lick" },
@@ -925,7 +930,7 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
 };
 
 export type SideOpts = {
-  phase?: number; expr?: Expr; mode?: "march" | "stand" | "swing" | "push" | "row"; blink?: boolean | number; stomp?: number; pose?: number;
+  phase?: number; expr?: Expr; mode?: "march" | "stand" | "swing" | "push" | "row" | "run"; blink?: boolean | number; stomp?: number; pose?: number;
   /** step length as a multiple of 0.8 m (370 units): matches 1.6 m/s at 2 steps/s; scale by the view's foreshortening */
   stride?: number; light?: number; seed?: number;
   /** push mode: where the hands land at pose 1, in final canvas units (e.g. the swing kid's back) */
@@ -969,6 +974,31 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
     for (const [L, near] of [[fL, false], [nL, true]] as const)
       legs.push({ ank: [300 + L.x, ankY - L.h], pitch: L.stance ? 0 : rad(35 * Math.sin(Math.PI * L.s) * (1 - 1.6 * L.s)), near });
     lean = 4 + 3 * Math.cos(2 * two * phase); // 7 deg at contact, 1 deg at passing
+    nearFwd = nL.x / (S / 2);
+  } else if (mode === "run") {
+    // P5v3 H1: klip LARI sesungguhnya (bukan march dipercepat — Tahap 0 H1).
+    // Beda kunci dari march: (1) stance HANYA 35% siklus, flight 65%;
+    // (2) ada jendela FLIGHT — kedua kaki lepas tanah (nL.c in [0.35, 0.5),
+    // fL.c = nL.c + 0.5 in [0.85, 1.0)) — saat itulah pinggul NAIK
+    // (flightLift), sedangkan march pinggulnya SELALU turun dari tinggi berdiri;
+    // (3) lean 12° SUSTAINED ke depan (bukan osilasi 1-7° march);
+    // (4) kaki terangkat lebih tinggi (liftH 60+ vs 40+) + pitch kaki 50°.
+    const S = 370 * stride, liftH = Math.max(40, 60 + 70 * (stomp - 1));
+    const st = (ph: number) => {
+      const c = (((phase + ph) % 1) + 1) % 1;
+      if (c < 0.35) { const s = c / 0.35; return { x: S / 2 - S * s, h: 0, stance: true, s, c }; }
+      const s = (c - 0.35) / 0.65; // flight: cycloid, kaki terangkat
+      return { x: -S / 2 + S * s - (S / Math.PI) * Math.sin(2 * Math.PI * s), h: liftH * Math.sin(Math.PI * s), stance: false, s, c };
+    };
+    const nL = st(0), fL = st(0.5), stance = nL.stance ? nL : fL;
+    const Leff = legLen * (1 - 0.035 * Math.sin(Math.PI * stance.s));
+    const bothAir = !nL.stance && !fL.stance;
+    const flightS = bothAir ? (nL.c - 0.35) / 0.15 : 0;
+    const flightLift = bothAir ? Math.sin(Math.PI * flightS) * 0.06 * legLen : 0;
+    hipY = ankY - Math.sqrt(Math.max(1, Leff * Leff - stance.x * stance.x)) - flightLift;
+    for (const [L, near] of [[fL, false], [nL, true]] as const)
+      legs.push({ ank: [300 + L.x, ankY - L.h], pitch: L.stance ? 0 : rad(50 * Math.sin(Math.PI * L.s) * (1 - 1.6 * L.s)), near });
+    lean = 12; // badan condong ke depan (sustained)
     nearFwd = nL.x / (S / 2);
   } else if (mode === "push") {
     hipY = ankY - 0.87 * legLen;
@@ -1015,6 +1045,12 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
     const e: P2 = [S[0] + Math.sin(ang) * aLen * 0.5, S[1] + Math.cos(ang) * aLen * 0.5], a2 = ang + rad(16) * Math.sign(ang || 1);
     return [S, e, [e[0] + Math.sin(a2) * aLen * 0.5, e[1] + Math.cos(a2) * aLen * 0.5]];
   };
+  // P5v3 H1 (run): lengan MEMOMPA — siku ditekuk ~45° (bukan 16° jalan),
+  // ayunan lebih besar, tangan naik ke depan dada / ke belakang pinggul.
+  const pumpArm = (ang: number): [P2, P2, P2] => {
+    const e: P2 = [S[0] + Math.sin(ang) * aLen * 0.45, S[1] + Math.cos(ang) * aLen * 0.45], a2 = ang + rad(45) * Math.sign(ang || 1);
+    return [S, e, [e[0] + Math.sin(a2) * aLen * 0.55, e[1] + Math.cos(a2) * aLen * 0.55]];
+  };
   const rifle = !!o.rifle && (mode === "march" || mode === "stand");
   const B0: P2 = [tcx + 0.72 * T.a, chin + 0.58 * HH], B1: P2 = [tcx - 0.95 * T.a - 22 * u, crown - 0.4 * HH];
   let near: [P2, P2, P2], far: [P2, P2, P2] | null;
@@ -1036,6 +1072,7 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
     near = [S, [(S[0] + g[0]) / 2, (S[1] + g[1]) / 2 + 0.04 * HH], g];
     far = [S, [(S[0] + g[0]) / 2 - 5 * u, (S[1] + g[1]) / 2 - 0.03 * HH], [g[0] - 7 * u, g[1] - 0.06 * HH]];
   } else if (rifle) { near = [S, [S[0] - 4 * u, S[1] + 0.42 * HH], B0]; far = mode === "march" ? swingArm(rad(30) * nearFwd) : swingArm(0); }
+  else if (mode === "run") { near = pumpArm(rad(-45) * nearFwd); far = pumpArm(rad(45) * nearFwd); } // P5v3 H1: lengan memompa ±45°
   else { near = swingArm(rad(-30) * nearFwd); far = mode === "march" ? swingArm(rad(30) * nearFwd) : null; }
   if (far) { p.stroke(curve(far[0], far[1], far[2]), 5.2 * u, farArm); p.dot(far[2][0], far[2][1], 5.5 * u); }
   p.gradFill(tp, o.jacket, mul(o.jacket, SH_CLOTH), light);

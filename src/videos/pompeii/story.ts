@@ -12,6 +12,12 @@
 // S4 = torn + RUN tracking + RESCUE (awan panas: v2 S4+S5 digabung);
 // S5 = POINT + WAVE kapal (v2 S6a+S6c); S6 = WRITE 2 setup (v2 S6b, diperpanjang);
 // S9 = TOUCH + HOLD roti (callback, 2 setup); S10b = CUT ke CU shard (bukan crane glide).
+// P5v3 (shot list §D S9): bread callback DIGANTI tuang plester + cetakan terangkat
+// (narasi "menuang plester" — P1 literal). S9a = Fiorelli menuang plester dari
+// bejana ke rongga galian (8,8); S9b = cetakan plester DIANGKAT — wajah muncul.
+// P5v3 (S5/S6): Pliny pindah ke (-4,98) di S5 (barat meja — meja tidak lagi
+// tepat di belakangnya, kapal + teluk terlihat); S6 = 3 setup (wajah -> INSERT
+// top-down/45° -> wajah kembali, ekspresi + isyarat baru).
 // Shot plan: 1 bakery close-up (Titus + oven, hook), 2 busy town -> sky blackens,
 // 3 pumice rain + ash strata piling, 4 pyroclastic surge (Titus torn -> lari -> tolong),
 // 5 Pliny at Misenum (terrace + rescue ship), 6 Pliny writes the two letters,
@@ -118,6 +124,11 @@ const pushK = (f: number, f0: number, rate: number, punch = 0, n = 35) => {
   if (punch > rate) for (let i = 0; i < Math.min(x, n); i++) s += (punch - rate) * Math.max(0, Math.min(1, (i + 0.5) / 8, (n - i - 0.5) / 8));
   return Math.exp(-s);
 };
+/** P5v3 (audit §6.10, aturan C "getaran kamera"): getar kamera — jitter roll
+ *  kecil yang deterministik (sin), aktif hanya di jendela [f0, f1] (saat atap
+ *  jatuh / surge tiba). Di luar jendela = 0. Dipakai lewat `roll:` di dolly(). */
+const shakeK = (f: number, f0: number, f1: number, amp: number, freq: number) =>
+  f >= f0 && f <= f1 ? amp * Math.sin((f - f0) * freq) : 0;
 const dolly = (pos: V3, look: V3, k: number, rest: Partial<Cam> = {}): Shot =>
   ({ pos: [look[0] + (pos[0] - look[0]) * k, look[1] + (pos[1] - look[1]) * k, look[2] + (pos[2] - look[2]) * k], look, ...rest });
 const zoom = (pos: V3, look: V3, fov: number, k: number, rest: Partial<Cam> = {}): Shot =>
@@ -144,19 +155,19 @@ const S2b = (f: number) => dolly([-2, 3, 24], [-10, 30, -120], pushK(f, 316, 0.0
 // + 60% frame (OK-LEMAH) — pindah ke selatan Titus (2,16), atap tidak menghalangi.
 // P5v2 (A3+A4): kamera LEBIH DEKAT (S3a z 16 -> 14, S3b z 16 -> 14; Titus 28-34% ->
 // ~35-40%) + look MENENGADAH mengikuti tangan yang naik ke atas kepala.
-const S3a = (f: number) => dolly([2, 4, 14], [2, 1.8 + 0.5 * smooth((f - 415) / 65), 8], pushK(f, 415, 0.002), { fov: 46 });
-const S3b = (f: number) => dolly([5, 2.5, 14], [1, 1.5 + 0.5 * smooth((f - 520) / 65), 8], pushK(f, 520, 0.002), { fov: 46 });
+const S3a = (f: number) => dolly([2, 4, 14], [2, 1.8 + 0.5 * smooth((f - 415) / 65), 8], pushK(f, 415, 0.002), { fov: 46, roll: shakeK(f, 490, 508, 0.02, 1.2) }); // P5v3: getar saat balok ke-1 jatuh (roof_thud f495)
+const S3b = (f: number) => dolly([5, 2.5, 14], [1, 1.5 + 0.5 * smooth((f - 520) / 65), 8], pushK(f, 520, 0.002), { fov: 46, roll: shakeK(f, 550, 568, 0.025, 1.2) + shakeK(f, 595, 613, 0.025, 1.2) }); // P5v3: getar saat balok ke-2 (f555) + ke-3 (f600) jatuh
 // shot 4 (awan panas): dilemma — Titus TORN close-up dari sisi LAIN (front, kamera
 // selatan; oven di bg kiri, jalan keluar di kanan), lalu TRACKING low dia lari,
 // lalu RESCUE close (membungkuk menolong wanita jatuh).
-const S4a = (f: number) => dolly([-4, 2.0, 20], [-7, 1.5, 12], pushK(f, 621, 0.002), { fov: 36 });
+const S4a = (f: number) => dolly([-4, 2.0, 20], [-7, 1.5, 12], pushK(f, 621, 0.002), { fov: 36, roll: shakeK(f, 621, 645, 0.03, 1.1) }); // P5v3: getar kuat saat surge tiba (surge_hit f621)
 // S4b: TRACKING — kamera bergerak ke selatan BERSAMA Titus (lari +z 1.8 m/s dari z=8,
 // cast.ts S4b, mulai f683 t=22.767), tetap di baratnya (x=-5) di y=1.2, jadi profile
 // run + kaki + abu terbang tetap terbingkai sementara jalanan bergeser.
 // BUKAN street wide statis (twin S3b).
 const S4b = (f: number) => {
   const z = 8 + (f / FPS - 22.767) * 1.8;
-  return { pos: [-5, 1.2, z + 2] as V3, look: [0, 1.2, z] as V3, fov: 46, roll: 0 };
+  return { pos: [-5, 1.2, z + 2] as V3, look: [0, 1.2, z] as V3, fov: 46, roll: shakeK(f, 683, 745, 0.015, 1.1) }; // P5v3: getar tanah selama lari (surge menyusul)
 };
 // S4c: RESCUE close — Titus membungkuk + reach ke wanita jatuh (kontak tangan).
 // P5v2: look MENGIKUTI tangan yang menurun (y 1.2 -> 0.8, f745-782) lalu naik
@@ -168,12 +179,20 @@ const S4c = (f: number) => dolly([3, 2.5, 16], [0, 1.2 - 0.4 * smooth((f - 745) 
 // menutupi Pliny (kepala y=1.74) — hanya puncak kepala terlihat (GAGAL).
 // Pliny pindah ke (-2,98) (selatan meja, di depan meja); kamera digeser ke x=0
 // + S5b mundur jauh agar Pliny + kapal (x=2, world.ts) sama-sama masuk FOV 9:16.
-const S5a = (f: number) => dolly([0, 2.2, 104], [-2, 3, 92], pushK(f, 806, 0.001), { fov: 50 }); // FIX restill-1b: look (-2,85) -> (-2,92) — look lama ke kolom jauh = Pliny di ndc -0.96 (tepi kiri); look baru ke Pliny + kolom di bg atas
-// P5v2 (t=30s, A3+A4): S5b JAUH LEBIH DEKAT — kamera (-1,106) -> (-2,103.5), Pliny
-// 23-25% -> ~35-40% (v1 "cuman di zoom" kota, Pliny kecil). Kapal (2,~78) tetap
-// masuk FOV (5° di kanan sumbu pandang, setengah-FOV horizontal ~15°). Look naik
-// mengikuti tangan yang melambai (y 2 -> 2.5, f883-920).
-const S5b = (f: number) => dolly([-2, 2.2, 103.5], [-1, 2 + 0.5 * smooth((f - 883) / 37), 90], pushK(f, 883, 0.0008), { fov: 50 });
+// P5v3 (shot list §D S5, firsthand t=28/t=30): v2 GAGAL karena (a) meja tepat di
+// belakang Pliny (sumbu sama x=-2) sehingga meja MENDOMINASI tengah frame,
+// (b) kapal TIDAK TERLIHAT — lambung terhalang meja + layar putih di atas
+// kuil putih (white-on-white), (c) laut TIDAK PERNAH terlihat — tanah kota
+// (y=0) menutupi laut (y=-0.6) di z 55-90. Perbaikan v3: Pliny pindah ke
+// (-4,98) (BARAT meja — cast.ts), kapal ke (1,86) di atas laut yang terlihat
+// (world.ts: tanah kota dipendekkan ke z=55 + layar tan + wake), kamera S5a
+// dari (-3,104) look (-3,88) — Pliny kiri-foreground (~31%), meja di kanan
+// Pliny (bukan di belakangnya), kapal kanan-midground (~12°), gunung di bg.
+// S5b kamera tepat di selatan Pliny (-4,103.5) — Pliny ~34% + kapal di tepi
+// kanan frame (P13a: kapal/teluk tetap terlihat saat melambai).
+// Diverifikasi probe NDC v3 (kapal ≥10% lebar frame, Pliny ≥30%).
+const S5a = (f: number) => dolly([-3, 2.8, 104], [-3, 2.5, 88], pushK(f, 806, 0.001), { fov: 50 });
+const S5b = (f: number) => dolly([-4, 2.2, 103.5], [-3, 2 + 0.5 * smooth((f - 883) / 37), 90], pushK(f, 883, 0.0008), { fov: 50 });
 // shot 6 (dua surat): WRITE desk medium -> WRITE CU (quill + kertas dekat).
 // 2 setup untuk 208f (6.9 dtk) — framing baru tiap ~3.5 dtk, bukan 1 setup statis.
 // FIX restill-1: kamera LAMA (y=2.2/1.8, selatan meja) = meja menutupi Pliny
@@ -193,7 +212,8 @@ const S5b = (f: number) => dolly([-2, 2.2, 103.5], [-1, 2 + 0.5 * smooth((f - 88
 // (y 1.5 -> 1.1, f1063-1100) lalu MENENGADAH saat ia mengangkat quill + menoleh
 // (1.1 -> 1.4, f1100-1140) — kamera mengikuti tangan + kepala, bukan statis.
 const S6a = (f: number) => dolly([2, 2.0, 103], [-2, 1.2 - 0.3 * smooth((f - 959) / 41), 97.5], pushK(f, 959, 0.002), { fov: 40 });
-const S6b = (f: number) => dolly([0, 2.0, 103], [-2, 1.5 - 0.4 * smooth((f - 1063) / 37) + 0.3 * smooth((f - 1100) / 40), 97.3], pushK(f, 1063, 0.002), { fov: 30 }); // FIX restill-4: kamera TIMUR (2,1.8,98) = Pliny terlalu dekat + kepala setengah keluar kiri (ndc -0.69/-0.77) + quill/kertas TIDAK terlihat (tangan kanan di sisi jauh) + meja di tepi berlawanan (komposisi buruk, GAGAL). Kamera BARU dari SELATAN (0,103) + fov 30 (lebih ketat, fokus tangan + kertas) + look ke tangan/kertas (1.5,97.3) — tangan kanan (timur) + quill terlihat, kertas di atas meja terlihat. Beda dari S6a (tenggara, fov 40, look 1.2): fov + look + posisi kamera = 3/3 beda (R1).
+const S6b = (f: number) => dolly([-1, 4.0, 99.5], [-1.5, 2.0, 97], pushK(f, 1030, 0.001), { fov: 40 }); // P5v3 INSERT top-down/45° (~38°) di atas meja — tangan + quill + kertas + garis tinta TUMBUH; DUA gulungan terlihat (world.ts). GANTI v2 S6b (kamera selatan fov 30 = kepala ~40% frame + kertas tertutup badan Pliny, firsthand t=37 GAGAL).
+const S6c = (f: number) => dolly([0, 2.5, 104], [-2, 2.5 - 0.5 * smooth((f - 1100) / 40), 90], pushK(f, 1100, 0.001), { fov: 46 }); // P5v3: wajah KEMBALI — muram ("pained") + menengadah (shield) ke kapal pamannya; kapal + gunung + teluk di bg. Beda dari S5a (kamera x=0 vs -3, fov 46 vs 50, ekspresi + gestur baru) = 3/3 beda (R1).
 // shot 7: DIAGRAM = DUNIA — strata cutaway, Fiorelli TRACE profile (push) face-on,
 // lalu oblique dari sisi lain (sudut berubah = yang terlihat berubah, R7)
 // FIX restill-1: kamera LAMA dari timur (8,-10) = strata (0,-14) 4 m di utara
@@ -227,17 +247,20 @@ const S8a = (f: number) => dolly([9, 3.2, 11], [7, 0.8, 7], pushK(f, 1350, 0.001
 // cetakan terlihat + tinggi >=30% sekaligus) tapi di atas v1 (~20%) dan
 // brush kini ter-render (facing fix) — v1 LOLOS di ~20% tanpa brush.
 const S8b = (f: number) => dolly([11.5, 3.0, 9.5], [6.9 - 0.15 * smooth((f - 1451) / 105), 0.3, 8], pushK(f, 1451, 0), { fov: 34 }); // FIX restill-3b: kamera (14,3.0,10) = tinggi arkeolog 19.7% FAIL marginal (<20%) di f1451 — 0.5 m lebih dekat
-// shot 9 (Fiorelli 1863): bread callback — roti gosong CU dari utara (roti di
-// foreground bawah, arkeolog di belakangnya menjangkau menyentuh) -> HOLD roti
-// diangkat (close-up roti + tangan, sudut sisi — setup baru, bukan ulang S9a).
-// P5v2 (A3): S9a look MENGIKUTI tangan yang menurun ke roti (y 1.2 -> 0.8,
-// f1556-1600); S9b look MENGIKUTI roti yang diangkat ke atas kepala
-// (y 1.2 -> 2.2, f1674-1720) — kamera menengadah mengikuti roti.
-const S9a = (f: number) => dolly([2.5, 1.8, 8.5], [2, 1.2 - 0.4 * smooth((f - 1556) / 44), 12], pushK(f, 1556, 0.002), { fov: 40 });
-const S9b = (f: number) => dolly([2, 2.2, 17], [2, 1.2 + 1.0 * smooth((f - 1674) / 46), 12], pushK(f, 1674, 0.002), { fov: 36 });
-// FIX restill-1 S9b: kamera LAMA di tenggara (7,15) = arkeolog PROFILE (bodySide)
-// -> prop "loaf" (cabang bodyFront jug) TIDAK digambar = tangan kosong (GAGAL).
-// Kamera BARU di selatan (2,17): arkeolog menghadap kamera (front) -> loaf terangkat.
+// shot 9 (Fiorelli 1863): P5v3 — bread callback DIGANTI tuang plester + cetakan
+// terangkat (narasi "menuang plester" — P1 literal; v2 roti gosong = callback S1
+// yang TIDAK ADA di narasi Baris 9). S9a = Fiorelli di tepi SELATAN galian (8,11),
+// hadap UTARA (dz=-1, FRONT ke kamera selatan — facing fix: di tepi barat (5.5,8)
+// ia hadap timur = SIDE ke kamera, jug tidak ter-render) menuang plester dari
+// bejana ke rongga (stream putih TUMBUH + kolam plester mengisi rongga, world.ts);
+// S9b = cetakan plester NAIK keluar dari rongga — wajah muncul kembali (castFigure
+// naik, world.ts) + Fiorelli menjangkau.
+// Kamera S9a dari SELATAN (8,2.2,3) look (8,~1,9): Fiorelli + galian + stream;
+// S9b lebih dekat dari selatan (8,2,5) look (8,0->0.8,8): cetakan naik + Fiorelli
+// di belakang galian. Lencana "FIORELLI" + "1863" diegetic di peti peralatan
+// tepi galian (world.ts).
+const S9a = (f: number) => dolly([8, 2.2, 3], [8, 1.2 - 0.4 * smooth((f - 1556) / 44), 9], pushK(f, 1556, 0.002), { fov: 40 });
+const S9b = (f: number) => dolly([8, 2.0, 5], [8, 0 + 0.8 * smooth((f - 1674) / 46), 8], pushK(f, 1674, 0.002), { fov: 36 }); // P5v3: look MENGIKUTI cetakan yang NAIK dari rongga (y 0 -> 0.8)
 // shot 10: golden medium — pengunjung POINT ke Vesuvius (kamera dekat, Vesuvius di bg atas)
 // -> CUT ke CU shard (bukan crane glide — twin S10a)
 // FIX restill-1 S10a: look y 4 -> 2.5 (karakter lebih ke tengah, Vesuvius tetap di bg).
@@ -273,7 +296,8 @@ const CAMS: Record<number, Key[]> = {
   ],
   6: [
     { f: 959, s: S6a },
-    { f: 1063, cut: true, s: S6b },
+    { f: 1030, cut: true, s: S6b }, // P5v3: INSERT top-down/45° (wajah -> insert)
+    { f: 1100, cut: true, s: S6c }, // P5v3: wajah KEMBALI (insert -> wajah, ekspresi + isyarat baru)
   ],
   7: [
     { f: 1167, s: S7a },
@@ -314,7 +338,8 @@ export const DOF: Dof[] = [
   { f: 806, cInf: 0, focus: () => [-30, 60, -260] },
   { f: 883, cInf: 0 },
   { f: 959, cInf: 0, focus: () => [-2, 2, 97] },
-  { f: 1063, cInf: 0, focus: () => [-2, 1, 96] },
+  { f: 1030, cInf: 0, focus: () => [-1.5, 2, 97] }, // P5v3 S6b insert: fokus kertas
+  { f: 1100, cInf: 0, focus: () => [-2, 2, 97] }, // P5v3 S6c: fokus wajah Pliny
   { f: 1167, cInf: 0, focus: () => [0, 2.5, -14] },
   { f: 1259, cInf: 0, focus: () => [0, 2.5, -14] },
   { f: 1350, cInf: 0 },
