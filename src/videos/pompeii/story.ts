@@ -169,7 +169,7 @@ const S4a = (f: number) => dolly([-4, 2.0, 20], [-7, 1.5, 12], pushK(f, 621, 0.0
 // BUKAN street wide statis (twin S3b).
 const S4b = (f: number) => {
   const z = 8 + (f / FPS - 22.767) * 1.8;
-  return { pos: [-6, 2.2, z + 2] as V3, look: [0, 1.2, z] as V3, fov: 46, roll: shakeK(f, 683, 745, 0.015, 1.1) }; // P5v3 ronde-3: kamera LAMA y=1.2 (setinggi tanah) = atap rumah oranye di kanan memotong Titus (LOLOS-LEMAH f700). Kamera naik ke y=2.2 + geser barat (x -5 -> -6): Titus utuh di atas atap rumah. Getar tanah selama lari (surge menyusul)
+  return { pos: [-3, 5.5, z + 3] as V3, look: [0, 1.2, z] as V3, fov: 46, roll: shakeK(f, 683, 745, 0.015, 1.1) }; // P5v3 ronde-4: kamera ronde-3 (-6,2.2,z+2) MASUK KE DALAM pohon (kanopi hijau memenuhi frame) + atap rumah menutupi Titus (GAGAL f700, regresi). Kamera BARU TINGGI (y=5.5, di atas atap ~4m + kanopi pohon ~5m) + geser ke x=-3 (di antara pohon barat x=-6 dan Titus x=0) + mundur (z+3): Titus + jalanan + dinding surge terlihat dari atas-samping. Getar tanah selama lari (surge menyusul)
 };
 // S4c: RESCUE close — Titus membungkuk + reach ke wanita jatuh (kontak tangan).
 // P5v2: look MENGIKUTI tangan yang menurun (y 1.2 -> 0.8, f745-782) lalu naik
@@ -214,7 +214,7 @@ const S5b = (f: number) => dolly([-4, 3.0, 103.5], [-3, 2 + 0.5 * smooth((f - 88
 // (y 1.5 -> 1.1, f1063-1100) lalu MENENGADAH saat ia mengangkat quill + menoleh
 // (1.1 -> 1.4, f1100-1140) — kamera mengikuti tangan + kepala, bukan statis.
 const S6a = (f: number) => dolly([2, 2.0, 103], [-2, 1.2 - 0.3 * smooth((f - 959) / 41), 97.5], pushK(f, 959, 0.002), { fov: 40 });
-const S6b = (f: number) => dolly([-1, 3.6, 94.5], [-1.5, 1.9, 97.5], pushK(f, 1030, 0.001), { fov: 40 }); // P5v3 ronde-3: kamera LAMA (-1,4.5,95) sudut ~47° terlalu curam — tangan/quill (di bidang vertikal karakter, di bawah tepi meja y=1.9) terhalang meja + terpotong; kertas KOSONG, tinta tak terbaca (GAGAL f1030/f1065). Kamera turun ke y=3.6 (sudut ~33°) + quill 3D di atas kertas + tinta ditebalkan: tangan + quill + tinta terbaca. Tetap dari UTARA (Pliny FRONT, viewOf c~0.95).
+const S6b = (f: number) => dolly([-1, 3.8, 94.0], [-1.5, 1.9, 97.5], pushK(f, 1030, 0.001), { fov: 40 }); // P5v3 ronde-4: kamera mundur sedikit (z 94.5 -> 94.0, y 3.6 -> 3.8) — komposisi ronde-3 terlalu rapat (kertas memenuhi frame, quill kecil); kini meja + kertas + kepala Pliny + quill 3D (diperbesar) + tinta (diperpanjang) terbaca. Tetap dari UTARA (Pliny FRONT).
 const S6c = (f: number) => dolly([0, 2.5, 104], [-2, 2.5 - 0.5 * smooth((f - 1100) / 40), 90], pushK(f, 1100, 0.001), { fov: 46 }); // P5v3: wajah KEMBALI — muram ("pained") + menengadah (shield) ke kapal pamannya; kapal + gunung + teluk di bg. Beda dari S5a (kamera x=0 vs -3, fov 46 vs 50, ekspresi + gestur baru) = 3/3 beda (R1).
 // shot 7: DIAGRAM = DUNIA — strata cutaway, Fiorelli TRACE profile (push) face-on,
 // lalu oblique dari sisi lain (sudut berubah = yang terlihat berubah, R7)
@@ -262,8 +262,8 @@ const S8b = (f: number) => dolly([11.5, 3.0, 9.5], [6.9 - 0.15 * smooth((f - 145
 // naik + kepala Fiorelli + papan tanda — kamera lama (8,2,5) fov 36 membuat ketiganya
 // OUT (NDC probe v3). Lencana "FIORELLI" + "1863" diegetic di tiang tepi galian
 // selatan (8,5.0) (world.ts).
-const S9a = (f: number) => dolly([8, 2.2, 3], [8, 1.2 - 0.4 * smooth((f - 1556) / 44), 9], pushK(f, 1556, 0.002), { fov: 40 });
-const S9b = (f: number) => dolly([8, 2.5, 2], [8, 0.5 + 0.5 * smooth((f - 1674) / 46), 8.5], pushK(f, 1674, 0.002), { fov: 44 }); // P5v3 rev: look MENGIKUTI cetakan yang NAIK dari rongga (y 0.5 -> 1.0)
+const S9a = (f: number) => dolly([5.5, 3.5, 2], [8, 1.0 - 0.4 * smooth((f - 1556) / 44), 9], pushK(f, 1556, 0.002), { fov: 40 }); // P5v3 ronde-4: kamera LAMA (8,2.2,3) TEPAT di sumbu x=8 (tiang tanda FIORELLI di (8,5.0) TEPAT di tengah frame, memblokir pit + Fiorelli tampak berdiri di atas tiang; pit terbaca datar, bukan lubang — GAGAL f1615). Kamera BARU dari barat-daya + lebih tinggi (y=3.5): tiang tanda ke tepi kanan, kamera melihat KE DALAM pit (aliran + kolam plester + Fiorelli menuang).
+const S9b = (f: number) => dolly([5.5, 4.0, 1], [8, 0.8 + 0.5 * smooth((f - 1674) / 46), 8.5], pushK(f, 1674, 0.002), { fov: 44 }); // P5v3 ronde-4: kamera LAMA (8,2.5,2) di sumbu x=8 — tiang tanda membelah frame, cetakan (horizontal, 1.7m, 6m dari kamera) memenuhi 70% lebar frame seperti balok kayu (GAGAL f1791). Kamera BARU dari barat-daya + lebih tinggi (y=4.0): cetakan terlihat dari atas-samping sebagai sosok di dalam pit + Fiorelli meraih/mengangkat. Look MENGIKUTI cetakan yang NAIK (y 0.8 -> 1.3).
 // shot 10: golden medium — pengunjung POINT ke Vesuvius (kamera dekat, Vesuvius di bg atas)
 // -> CUT ke CU shard (bukan crane glide — twin S10a)
 // FIX restill-1 S10a: look y 4 -> 2.5 (karakter lebih ke tengah, Vesuvius tetap di bg).

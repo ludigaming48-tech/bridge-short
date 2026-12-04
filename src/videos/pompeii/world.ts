@@ -448,7 +448,10 @@ export class PompeiiWorld {
       // y=0.02 — hanya 2.5 mm di atas kertas, z-fighting/tak terbaca di S6b,
       // GAGAL f1030/f1065). Kini 0.03 tebal, 0.08 lebar, y=0.035 (jelas di atas
       // kertas, terbaca sebagai goresan).
-      this.inkLine = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.03, 0.08), M.dark);
+      // P5v3 ronde-4: tinta DIPERPANJANG (0.5 -> 0.7 m) + DIPERSempit (0.08 ->
+      // 0.06) — di ronde-3 tinta 0.33 m (ik=0.65) terbaca sebagai BLOK gelap,
+      // bukan goresan (LOLOS-LEMAH f1065). Kini 0.46 m di f1065, jelas garis.
+      this.inkLine = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.03, 0.06), M.dark);
       this.inkLine.position.set(-0.35, 0.035, 0); sheet.add(this.inkLine);
       // P5v3 ronde-3: QUILL 3D di atas kertas (S6b insert) — quill 2D di sprite
       // karakter TIDAK terbaca dari kamera top-down (tangan di bawah tepi meja,
@@ -456,13 +459,17 @@ export class PompeiiWorld {
       // garis tinta + sapuan (sweep) selama menulis (f1000-1100) — bukti visual
       // "tangan MEMEGANG quill" + tinta TUMBUH. Anak terrace (koordinat dunia).
       {
-        const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.02, 0.025), M.sail);
-        shaft.position.set(0.1, 0.05, 0); this.quill3d.add(shaft);
-        const vane = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.14), M.sailShip);
-        vane.position.set(0.12, 0.12, 0); vane.rotation.x = -0.5; vane.rotation.z = 0.4;
+        // P5v3 ronde-4: quill DIPERBESAR (skala grup 1.3x) + vane BERBENTUK BULU
+        // (0.45 x 0.10, memanjang, bukan 0.3 x 0.14 yang dari kamera tampak
+        // seperti berlian/layang-layang — LOLOS-LEMAH f1065).
+        const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.02, 0.025), M.sail);
+        shaft.position.set(0.12, 0.05, 0); this.quill3d.add(shaft);
+        const vane = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 0.10), M.sailShip);
+        vane.position.set(0.14, 0.13, 0); vane.rotation.x = -0.35; vane.rotation.z = 0.25;
         this.quill3d.add(vane);
-        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.08, 6), M.dark);
-        tip.rotation.z = Math.PI / 2; tip.position.set(-0.12, 0.01, 0); this.quill3d.add(tip);
+        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.09, 6), M.dark);
+        tip.rotation.z = Math.PI / 2; tip.position.set(-0.15, 0.01, 0); this.quill3d.add(tip);
+        this.quill3d.scale.setScalar(1.3);
         this.quill3d.position.set(-1.54, 2.06, 97.0);
         this.quill3d.rotation.set(0, 0.6, 0.25);
         this.quill3d.visible = false;
@@ -932,7 +939,7 @@ export class PompeiiWorld {
     // f1000-1100). Ujung tinta (dunia): x -1.54 -> -1.05 saat ik 0->1; sapuan
     // menggeser ±0.06 m. Terlihat hanya saat menulis (S6a akhir + S6b insert).
     this.quill3d.visible = id === 6 && f >= 1000 && f < 1100;
-    this.quill3d.position.x = -1.54 + 0.49 * ik + 0.06 * Math.sin((f - 1000) * 0.35);
+    this.quill3d.position.x = -1.54 + 0.69 * ik + 0.06 * Math.sin((f - 1000) * 0.35);
     this.quill3d.position.z = 97.0 + 0.07 * ik;
     // (b) debu cetakan MEMUDAR saat disikat (S8b, f1451-1556): opacity 0.75 -> 0.
     const dk = id === 8 ? smooth((f - 1451) / 105) : 0;
