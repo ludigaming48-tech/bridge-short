@@ -246,13 +246,16 @@ const S15b = (f: number) => dolly(orbitPos([11, 4.0, 13], [6.5, 0.8, 6.5], 5 * s
 const S16a = (f: number) => dolly([10.5, 3.8, 12], [5.5, 0.8, 6.5], pushK(f, 1427, 0.0025), { fov: 44 });
 const S16b = (f: number) => dolly([11, 3.5, 12.5], [6.5, 0.9, 5], pushK(f, 1427, 0.0025), { fov: 32 });
 const S16c = (f: number) => dolly([9, 2.5, 11], [5.5, 0.8, 8], pushK(f, 1427, 0.0025), { fov: 36 });
-// P5v4 S17 (f1556-1693): insert CU bejana + rongga (v3 S9a, barat-daya) ->
-// K2 f1620 ECU ALIRAN plester via insertCU (target aliran 50% H) ->
-// K3 f1660 reframe two-shot wajah Fiorelli + bejana (kamera 1 m lebih dekat,
-// Fiorelli di tengah — v3 S9b 19-25% GAGAL A4), fov 38.
+// P5v4 S17 (f1556-1693): R1-fix — S17b/S17c GAGAL di stills f1620/f1660:
+// S17b insertCU k=1,0 menyelam ke pit (Fiorelli terdorong ke tepi kanan);
+// S17c look (8,1.2,10) menaruh Fiorelli (10,10) 16° di luar sumbu (setengah
+// FOV horizontal fov 38 = 11°) — hanya sepotong biru di tepi kanan. S17a
+// (kamera v3 S9a LOLOS) TIDAK DIUBAH. S17b: dolly biasa ke titik tuang
+// (tanpa insertCU), Fiorelli ~5° dari sumbu, di frame. S17c: look digeser
+// ke timur (9,1.2,9.5) — titik tengah Fiorelli + bejana.
 const S17a = (f: number) => dolly([5.5, 3.5, 2], [8, 1.0 - 0.4 * smooth((f - 1556) / 44), 9], pushK(f, 1556, 0.0025), { fov: 40 });
-const S17b = insertCU((f: number) => dolly([5.5, 3.5, 2], [8, 1.0, 9], pushK(f, 1556, 0.0025), { fov: 36 }), 1.0, 0.5);
-const S17c = (f: number) => dolly([6.5, 2.5, 4], [8, 1.2, 10], pushK(f, 1556, 0.0025), { fov: 38 });
+const S17b = (f: number) => dolly([6.5, 3.2, 4], [9, 1.0, 9.5], pushK(f, 1556, 0.0025), { fov: 36 });
+const S17c = (f: number) => dolly([6.5, 2.8, 3.5], [9, 1.2, 9.5], pushK(f, 1556, 0.0025), { fov: 38 });
 // P5v4 S18 (f1693-1792): CU cetakan terangkat (v3 S9b, look MENGIKUTI cetakan
 // naik y 0,8->1,3) -> K2 f1740 medium Fiorelli menatap takjub + cetakan, fov 40.
 const S18a = (f: number) => dolly([5.5, 4.0, 1], [8, 0.8 + 0.5 * smooth((f - 1693) / 46), 8.5], pushK(f, 1693, 0.0025), { fov: 44 });
