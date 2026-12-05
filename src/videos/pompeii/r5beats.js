@@ -22,6 +22,7 @@ const R5SHOT = {
     12: [{ t: 0.5, action: 'receiveItem', emotion: 'neutral' }, { t: 1.8, action: 'nod', emotion: 'neutral' }, { t: 2.4, action: 'nod', emotion: 'neutral' }], // R5fix1: port receiveItem (dulu carry — pelanggan mengulurkan tangan menerima)
     14: [{ t: 0, action: 'walk', emotion: 'neutral', walk: { dist: 2.0, speed: 0.66, mode: 'walk' } }],
     15: [{ t: 0.3, action: 'walk', emotion: 'neutral', opp: 'pasar', walk: { dist: 1.5, speed: 1.0, mode: 'walk' } }],
+    13: [{ t: 1.8, action: 'run', emotion: 'panic', walk: { dist: 4.0, speed: 3.6, mode: 'run' } }], // R5motion1: crosser lari S2b (tuas lama) — whoI 13 BEBAS di S2 (beats+cast); masuk tepi barat f130 (x=-3,8) lari 4 m ke timur di belakang pasangan (z=12 vs ~14,4); di f135/f140 di x≈-3,2/-2,6 (tepi barat, TIDAK menutupi handover); jendela cast f130-163 = dist/speed
   } },
   3: { start: 167, tone: 'tragic', opp: 'letusan Vesuvius', chars: {
     11: [{ t: 0, action: 'shock', emotion: 'shocked', event: 'explosion', dir: -1 }, { t: 1.0, action: 'lookThrough', emotion: 'awe' }, { t: 2.2, action: 'nod', emotion: 'awe' }, { t: 2.77, action: 'point', emotion: 'awe' }], // R5fix1: reaksi letusan <=0,3 dtk di f167 (dulu lookThrough netral + mata .35)
@@ -87,28 +88,28 @@ const R5SHOT = {
     // (gait meng-override loop saat bergerak) — dig di tempat, kamera dolly
     // yang memberi gerak. Jarak jalan 1,21 m dihapus; cek stills S15.
     31: [{ t: 0, action: 'dig', emotion: 'serious' }],
-    32: [{ t: 0.17, action: 'walk', emotion: 'serious', opp: 'galian', walk: { dist: 1.25, speed: 0.83, mode: 'walk' } }],
+    32: [{ t: 0.17, action: 'walk', emotion: 'serious', opp: 'galian', walk: { dist: 2.25, speed: 1.5, mode: 'walk' } }], // R5motion1: 1,25 m @0,83 -> 2,25 m @1,5 (jendela cast f1355-1400 = 45f tetap)
   } },
   16: { start: 1427, tone: 'tragic', opp: 'cetakan', chars: {
     31: [{ t: 0, action: 'dig', emotion: 'serious' }, { t: 0.8, action: 'nod', emotion: 'serious' }, { t: 1.77, action: 'brushDust', emotion: 'serious' }, { t: 2.6, action: 'kneel', emotion: 'serious' }, { t: 3.2, action: 'digReveal', emotion: 'awe' }], // R5fix1: port brushDust + kneel + digReveal (dulu dig+nod+brush+nod — K3 kapsul tegak, "1748" tidak terlihat)
     32: [{ t: 0.5, action: 'dig', emotion: 'serious' }, { t: 2.5, action: 'kneel', emotion: 'serious' }], // R5fix1: port kneel (dulu dig+brush)
     33: [{ t: 0.8, action: 'dig', emotion: 'serious' }, { t: 2.8, action: 'kneelPray', emotion: 'serious' }], // R5fix1: port kneelPray (dulu dig saja)
     34: [{ t: 1.0, action: 'dig', emotion: 'serious' }],
-    35: [{ t: 0.43, action: 'walk', emotion: 'neutral', opp: 'galian', walk: { dist: 1.8, speed: 1.2, mode: 'walk' } }],
+    35: [{ t: 0.43, action: 'walk', emotion: 'neutral', opp: 'galian', walk: { dist: 2.7, speed: 1.8, mode: 'walk' } }], // R5motion1: 1,8 m @1,2 -> 2,7 m @1,8 (jendela cast f1440-1485 = 45f tetap)
   } },
   17: { start: 1556, tone: 'tragic', opp: 'plester', chars: {
     31: [{ t: 0, action: 'pourHold', emotion: 'sad' }], // R5fix5: SATU loop tuang penuh (f1556-1693) — pourDown deliberate + 3 nod DICABUT: pourDown berakhir f1622 + nod t=1.2/2.0/3.8 memotongnya -> driver hanya isi liftK saat active===pourDown -> kendi jatuh ke pinggang f1596-1635 + ekor f1674-1693 sementara stream tetap panjang (P34 GAGAL demo-motion). Loop pourHold menahan kendi terangkat+miring di bahu selama tuang penuh; anggukan hormat jadi ayunan head loop, bukan beat nod. | R5fix1: port pourDown (dulu pour — lengan 118°, event pour) | R5fix2 (butir 1): serious->sad — stern (alis dalam turun) + viseme O terbaca MARAH saat menuang (adegan hormat); sad = solemn (mata terbuka kecil + alis sedih + frown)
-    32: [{ t: 0.47, action: 'walk', emotion: 'neutral', opp: 'galian', walk: { dist: 1.6, speed: 1.2, mode: 'walk' } }],
+    32: [{ t: 0.47, action: 'walk', emotion: 'neutral', opp: 'galian', walk: { dist: 2.4, speed: 1.8, mode: 'walk' } }], // R5motion1: 1,6 m @1,2 -> 2,4 m @1,8 (jendela cast f1570-1610 = 40f tetap)
   } },
   18: { start: 1693, tone: 'tragic', opp: 'cetakan bangkit', chars: {
     // R5: shock di f1717 (t=0.8, saat wajah muncul) — bukan 1.5 (f1738).
     31: [{ t: 0, action: 'lift', emotion: 'serious' }, { t: 0.8, action: 'shock', emotion: 'shocked' }, { t: 2.5, action: 'nod', emotion: 'awe' }],
-    32: [{ t: 0.23, action: 'walk', emotion: 'neutral', opp: 'galian', walk: { dist: 1.4, speed: 1.2, mode: 'walk' } }],
+    32: [{ t: 0.23, action: 'walk', emotion: 'neutral', opp: 'galian', walk: { dist: 2.1, speed: 1.8, mode: 'walk' } }], // R5motion1: 1,4 m @1,2 -> 2,1 m @1,8 (jendela cast f1700-1735 = 35f tetap)
   } },
   19: { start: 1792, tone: 'neutral', opp: 'kota mati', chars: {
     41: [{ t: 0, action: 'point', emotion: 'neutral' }, { t: 1.5, action: 'nod', emotion: 'neutral' }, { t: 1.93, action: 'lift', emotion: 'neutral' }, { t: 2.8, action: 'nod', emotion: 'neutral' }],
     42: [{ t: 0.27, action: 'wave', emotion: 'serious' }, { t: 1.93, action: 'point', emotion: 'serious' }, { t: 2.8, action: 'nod', emotion: 'sad' }], // R5fix1: happy -> serious/sad di beat "membunuh" (f1824/f1840 — karakter kecil oranye JANGAN tersenyum)
-    43: [{ t: 0.27, action: 'walk', emotion: 'neutral', opp: 'kota', walk: { dist: 1.8, speed: 1.2, mode: 'walk' } }],
+    43: [{ t: 0.27, action: 'walk', emotion: 'neutral', opp: 'kota', walk: { dist: 2.4, speed: 1.6, mode: 'walk' } }], // R5motion1: 1,8 m @1,2 -> 2,4 m @1,6 (jendela cast f1800-1845 = 45f tetap)
   } },
   20: { start: 1892, tone: 'neutral', opp: 'kota', chars: {
     41: [{ t: 0, action: 'walk', emotion: 'happy', walk: { dist: 3.0, speed: 0.83, mode: 'walk' } }, { t: 2.8, action: 'wave', emotion: 'happy' }], // R5fix1: wave 3.6 -> 3.2 -> 2.8 (lag pegas ~0,4 dtk: wave baru terangkat f2006 bila start 3.2 — di f2000 lengan masih turun; start 2.8 = lengan sudah naik di f2000, melambai sambil berjalan = perpisahan natural)

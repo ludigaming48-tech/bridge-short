@@ -37,9 +37,9 @@ LOOPS.pull = (t) => ({ lean: .15 + .1 * Math.sin(t * 3), crouch: .15,
   shL: 1.2 + .2 * Math.sin(t * 3), elL: .6,
   shR: 1.2 + .2 * Math.sin(t * 3 + .5), elR: .6, head: .05 });
 
-// trace: telunjuk menyapu garis perlahan (loop; sapuan ±.15 rad).
-LOOPS.trace = (t) => ({ shR: 1.2 + .15 * Math.sin(t * 1.2), elR: .15, lean: .15,
-  head: .1, shL: .3, elL: .5, nod: .05 * Math.sin(t * 1.2) });
+// trace: telunjuk menyapu garis perlahan (loop; sapuan ±.22 rad).
+LOOPS.trace = (t) => ({ shR: 1.2 + .22 * Math.sin(t * 1.8), elR: .15, lean: .15,
+  head: .1, shL: .3, elL: .5, nod: .05 * Math.sin(t * 1.8) }); // R5motion1: amp .15->.22, freq 1.2->1.8 (S11 insert tangan+quill lebih hidup)
 
 // brush: sikat kecil-cepat di atas permukaan (loop; sapuan ±.2 rad @5 Hz).
 LOOPS.brush = (t) => ({ shR: 1.0 + .2 * Math.sin(t * 5), elR: 1.0 + .1 * Math.sin(t * 5 + 1),
@@ -109,8 +109,8 @@ defineAction({ name: 'readScroll', kind: 'deliberate', dur: 1.2, hold: true, key
 // terbaca JATUH menyamping; condong ke depan diwakili mode sit + crouch +
 // reach + touch (driver), bukan lean samping.
 LOOPS.brushDust = (t) => ({ lean: .25, head: .30, crouch: .25,
-  shR: 1.22 + .17 * Math.sin(t * 3.93), elR: 1.22 - .52 * Math.sin(t * 3.93),
-  shL: .70, elL: 1.22 });
+  shR: 1.22 + .24 * Math.sin(t * 3.93), elR: 1.22 - .65 * Math.sin(t * 3.93),
+  shL: .70, elL: 1.22 }); // R5motion1: amp shR .17->.24, elR .52->.65 (S14 4,6/8% — sapuan lebih lebar; freq TETAP 3.93: sin di f1290=0,50, f1318≈0,007, f1340=0,25 — semua ≥0 → shR≥1,22 → reachK=1,0 di semua frame gate, sentuhan lantai TIDAK berubah; loop TIDAK boleh dipotong deliberate lain — fix4)
 
 // pourHold LOOP 1.6 dtk (R5fix5 — S17 P34 demo-motion GAGAL): tuang plester
 // adalah pose BERKELANJUTAN, bukan aksi 2,2 dtk. pourDown deliberate berakhir

@@ -183,6 +183,9 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
       // R5 crosser: warga melintas (f85-130).
       if (f >= 85 && f < 130) put({ i: 15, o: ROMAN[2], okey: "xw15" }, 3, 0, 16.5, { mode: "stand", expr: "neutral" }, 1.5,
         { dx: -1, dz: 0, so: { mode: "march", phase: t * 1.8, stride: 1.0 } });
+      // R5motion1: crosser LARI S2b (tuas lama) — warga lari ke timur di belakang pasangan (z=12 vs ~14,4), masuk tepi barat f130 (x=-3,8, tepat di dalam frame di z=12) lari 4,0 m @3,6 m/s (jendela f130-163 = dist/speed); di f135/f140 di x≈-3,2/-2,6 (tepi barat, TIDAK menutupi handover f120-f124); jalur bebas oven (-7,11); mode "run" + stride 1,4 = gait lari (bukan march dipercepat).
+      if (f >= 130 && f < 163) put({ i: 13, o: ROMAN[4], okey: "xr13" }, -3.8, 0, 12, { mode: "stand", expr: "nervous" }, 1.5,
+        { dx: 1, dz: 0, so: { mode: "run", phase: t * 2.6, stride: 1.4 } });
       break;
     }
     case 3:
