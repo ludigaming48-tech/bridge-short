@@ -517,6 +517,13 @@ export const MOUTH_CYCLE = true;
 export type FrontOpts = {
   phase?: number; expr?: Expr; mode?: "march" | "stroll" | "stand" | "sit" | "fall"; look?: number; blink?: boolean | number; lift?: number;
   prop?: Prop; tilt?: number; headTilt?: number; wave?: number;
+  /** P5v4 R5fix3b (Pompeii, S2): propSide = sisi tangan yang memegang prop
+   *  saat >1 lengan depan (reach): -1 = tangan kiri layar (hx < tcx),
+   *  +1 = tangan kanan layar (hx > tcx). Satu lengan depan = guard tidak
+   *  berlaku. Tanpa ini reach menggambar prop di KEDUA tangan (dua roti
+   *  di f110). Driver tidak pernah mengisi propSide, jadi nilai cast.ts
+   *  bertahan lewat merge {...fo,...drv.fo} di put(). */
+  propSide?: -1 | 1;
   /** D8: reach = both arms forward-down (bend over a survivor / push a boat / touch new ground) */
   reach?: boolean;
   /** D8: cup = right hand cupped at the ear (listening); left arm hangs */
@@ -590,7 +597,7 @@ const footStroke = (p: Pen, a: P2, b: P2, w: number, col: string) => {
 };
 
 export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
-  const { phase = 0, expr = "neutral", mode = "march", look = 0, blink = false, lift = 60, prop = null, tilt = 0, headTilt = 0, wave,
+  const { phase = 0, expr = "neutral", mode = "march", look = 0, blink = false, lift = 60, prop = null, propSide, tilt = 0, headTilt = 0, wave,
     reach = false, cup = false, point = false, drink = false, touch = false, shield = false, cover = false, torn = false,
     pointK, shieldK, coverK, tornK, reachK, liftK, waveK, sweepK = 0, mouthK, mouthShape, browLift, hatLag,
     light = DEF_LIGHT, facing = 0, seed = 1 } = opts;
@@ -885,9 +892,18 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     p.inkRing(tp, ow, thick);
   }
   // in front of the body: hands holding props
+  // R5fix3b (S2): hitung lengan depan sekali — guard propSide butuh jumlahnya.
+  const nFront = arms.reduce((n, a) => n + (a.front ? 1 : 0), 0);
   for (const a of arms) if (a.front) {
     drawArm(a);
     const [hx, hy] = a.pts[2];
+    // R5fix3b (S2): propSide — bila diisi DAN >1 lengan depan, prop hanya
+    // di tangan sisi itu (hx < tcx → -1, > tcx → +1). Satu lengan depan =
+    // guard tidak berlaku (hold pasca-handover tetap gambar loaf di tangan
+    // timur). Lengan non-propSide tetap digambar lengannya + dot tangannya.
+    const side = hx < tcx ? -1 : 1;
+    const drawProp = propSide === undefined || nFront <= 1 || side === propSide;
+    if (drawProp) {
     if (prop === "icecream") {
       p.poly([[hx - 8 * u, hy - 12 * u], [hx + 8 * u, hy - 12 * u], [hx, hy + 7 * u]], "#e0a35a", 1.8 * u);
       p.ell(hx, hy - 19 * u, 11 * u, 10 * u, "#f7c6d9", 2.2 * u);
@@ -1001,6 +1017,11 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
         p.poly(Rh([[hx - 12 * u, hy - 58 * u], [hx + 20 * u, hy - 58 * u], [hx + 20 * u, hy - 42 * u], [hx - 12 * u, hy - 42 * u]]), "#7d848c", 2.2 * u);
         p.dot(hx, hy, 5.5 * u);
       }
+    }
+    } else {
+      // R5fix3b (S2): lengan non-propSide — prop tidak digambar, tapi dot
+      // tangan tetap digambar agar tangan tidak hilang.
+      p.dot(hx, hy, 5.5 * u);
     }
   }
   if (prop === "shako") { // carried by the left hand
@@ -1162,6 +1183,11 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
     // ~83u sehingga lengan (0.95*HH) sampai ke tanah; tanpa ini tangan di
     // ketinggian lutut meski lengan terentang penuh. Hanya saat touch (S14/
     // S16 berlutut); sit biasa (tanpa touch) tetap 0.55 agar tak regresi.
+    // R5fix3b/c: 0.18x/0.22x + tangan 0.75/0.70 DICABUT — tangan makin ke
+    // utara (depan) makin TINGGI di layar S14b (utara = atas), jadi sikat
+    // melayang di lutut (f1318 fix3b/c); 0.30x/0.5*aLen fix3 dipulihkan
+    // (f1290 LOLOS, f1318 sikat di paha — GAGAL, tapi bukan melayang).
+    // Perbaikan f1318 kini lewat KAMERA S14b (story.ts), bukan geometri.
     hipY = ankY - (opts.touch ? 0.30 : 0.55) * legLen;
     legs.push({ ank: [300 - 0.28 * legLen, ankY], pitch: rad(-10), near: false }, { ank: [300 + 0.45 * legLen, ankY], pitch: rad(8), near: true });
     lean = 18;
@@ -1242,6 +1268,7 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
     // di S+0.45*HH (ketinggian lutut) dan bulu 28u+ di atas lantai (f1290
     // GAGAL). Hanya saat touch+sit (S14 brushDust, S16 digReveal); sit
     // biasa dan stand tak tersentuh.
+    // R5fix3b/c: 0.75/0.70*aLen DICABUT (lihat jongkok di atas).
     const g: P2 = [S[0] + 0.5 * aLen, S[1] + 0.825 * HH];
     near = [S, [(S[0] + g[0]) / 2, (S[1] + g[1]) / 2 + 0.04 * HH], g];
     far = [S, [(S[0] + g[0]) / 2 - 5 * u, (S[1] + g[1]) / 2 - 0.03 * HH], [g[0] - 7 * u, g[1] - 0.06 * HH]];

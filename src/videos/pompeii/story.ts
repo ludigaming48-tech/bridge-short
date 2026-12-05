@@ -257,7 +257,7 @@ const S13b = (f: number) => dolly([2, 2.8, -1], [1.7, 1.2, -11.5], pushK(f, 1167
 // P5v4 S14 (f1270-1350): slow dolly kota sunyi terkubur abu (v3 S7b) ->
 // K2 f1310 CU arkeolog menyikat abu dari cetakan, fov 38.
 const S14a = (f: number) => dolly([3.2, 2.2, -7], [0.8, 0.9, -11], pushK(f, 1270, 0.0015, 0.006, 25, 1280), { fov: 32 }); // R5: lebih dekat + turun (arch berlutut ~47%H dari ~29%H, kepala ~28%H) + punch n25 punchAt 1280
-const S14b = (f: number) => dolly([4.5, 2.2, -6], [0.8, 0.9, -11], pushK(f, 1270, 0.0025, 0.006, 35, 1318), { fov: 30, roll: 0.07 * (1 - smooth((f - 1310) / 12)) }); // R3c: framing R2 + look y 0.9 | R5: whip f1310 + roll
+const S14b = (f: number) => dolly([3.2, 2.2, -6], [0.8, 0.9, -11], pushK(f, 1270, 0.0025, 0.006, 35, 1318), { fov: 30, roll: 0.07 * (1 - smooth((f - 1310) / 12)) }); // R3c: framing R2 + look y 0.9 | R5: whip f1310 + roll | R5fix3d: pos x 4.5->3.2 (samakan sudut dgn S14a — sudut timur S14b membuat sikat di utara tampil melayang di atas lantai f1318; dari sudut S14a sikat tampil menyentuh lantai f1290; fov 30 + z -6 tetap CU)
 const S14c = (f: number) => dolly([3.6, 1.9, -7.5], [0.8, 0.8, -11], pushK(f, 1330, 0.0025, 0.006, 20, 1335), { fov: 30 }); // R5 BARU: dolly-in ke tangan menyikat (tangan + sikat ~56%H) — glide f1330, bukan whip (masuk CU tangan)
 // P5v4 S15 (f1350-1427): TIMELAPSE — kamera TETAP pada bukit abu (v3 S8a,
 // (11,4,0,13)) + pushK (kamera bergerak, bukan diam) -> K2 f1390 orbit +5°
