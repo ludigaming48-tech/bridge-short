@@ -76,14 +76,15 @@ export function drive(whoI: number, shotId: number, f: number, stride = 1): Driv
       ch.emote(b.emotion, { at: b.t });
       kx += b.walk?.dist ?? 0;
       ch.walkTo(kx, { at: b.t, speed: b.walk?.speed ?? 0.9, mode: b.walk?.mode ?? "walk" });
-    } else if (b.action === "walkPanic") {
+    } else if (b.action === "walkPanic" || b.action === "pullCart") {
       // R5fix1: walkPanic = aksi deliberate + walkTo(run) — walkTo dulu (kit
       // walk entry mematikan loop), play sesudahnya (queue stabil, urutan
       // terjaga); deliberate berakhir -> gait mengambil alih.
+      // R5fix2 (butir 9): pullCart sama — dorong gerobak sambil jalan.
       ch.emote(b.emotion, { at: b.t });
       kx += b.walk?.dist ?? 0;
-      ch.walkTo(kx, { at: b.t, speed: b.walk?.speed ?? 0.9, mode: b.walk?.mode ?? "run" });
-      ch.play("walkPanic", { at: b.t });
+      ch.walkTo(kx, { at: b.t, speed: b.walk?.speed ?? 0.9, mode: b.walk?.mode ?? (b.action === "pullCart" ? "walk" : "run") });
+      ch.play(b.action, { at: b.t });
     } else {
       ch.emote(b.emotion, { at: b.t });
       ch.play(b.action, { at: b.t });
@@ -113,21 +114,22 @@ export function drive(whoI: number, shotId: number, f: number, stride = 1): Driv
   fo.headTilt = clamp(ang.head * RAD, active === "coverHead" || active === "cower" ? -12 : -35, active === "coverHead" || active === "cower" ? 12 : 35);
   // TILT_CAP per aksi (backstop anti-domino f420/f540): fall 90, getUp 55,
   // stumble 18, flinch 10, coverHead/cower 8 (R5fix1: 12 -> 8, meringkuk
-  // bukan jatuh), brushDust 35 + digReveal 45 (allowlist port library),
+  // bukan jatuh), brushDust 14 + digReveal 16 (R5fix2, butir 6: allowlist
+  // lama 35/45 terbaca JATUH menyamping di front view — condong ke depan
+  // diwakili mode sit + crouch + reach + touch, bukan lean samping),
   // pourBucket 20, lainnya 12.
   const TILT_CAP =
     active === "fall" ? 90 : active === "getUp" ? 55 : active === "stumble" ? 18 :
     active === "flinch" ? 10 : active === "coverHead" || active === "cower" ? 8 :
-    active === "brushDust" ? 35 : active === "digReveal" ? 45 :
+    active === "brushDust" ? 14 : active === "digReveal" ? 16 :
     active === "pourBucket" ? 20 : 12;
   fo.tilt = clamp((ang.lean + ang.chest) * RAD, -TILT_CAP, TILT_CAP);
   // R5fix1: blink HANYA dari kedipan nyata (eye < 0.55). Dulu blink = 1-eye
   // mentah: mata REST kit .85 -> blink .15 KONSTAN di semua beat netral,
   // dan toon mengubah mata "lid" -> "slit" (setengah terpejam = "ngantuk")
   // di SEMUA frame netral. Ambang 0.55 (bukan 0.6): loop write eye .6
-  // = konsentrasi (mata "lid" fokus, bukan "slit" mengantuk); sad .55 juga
-  // tetap "lid" (droop-nya sudah dibawa jenis mata sad sendiri); hanya
-  // grief/tired (.35) yang mendapat slit tambahan. Emosi muram (grief .35)
+  // = konsentrasi (mata "lid" fokus, bukan "slit" mengantuk); sad .8 (R5fix2)
+  // tetap terbuka; hanya grief/tired (.35) yang mendapat slit tambahan. Emosi muram (grief .35)
   // tetap setengah-terpejam sesuai desain; panik/takut/terkejut (eye 1.0)
   // terbuka penuh.
   fo.blink = face.eye < 0.55 ? clamp01(1 - face.eye) : 0;
@@ -261,14 +263,17 @@ export function drive(whoI: number, shotId: number, f: number, stride = 1): Driv
       fo.reachK = kFrom(shR, 1.22);
       fo.sweepK = clamp((shR - 1.22) / 0.17, -1, 1);
       fo.prop = "brush";
+      fo.touch = true; // R5fix2 (butir 15): tangan ke lantai — sikat menyentuh lantai, bukan melayang di dada
       break;
     case "digReveal": // R5fix1: port library — lengan naik membuka temuan
       fo.reach = true;
       fo.reachK = kFrom(shR, 1.57);
+      fo.touch = true; // R5fix2 (butir 16): tangan ke tanah — beliung/sikat mencapai tanah saat berlutut
       break;
     case "wave":
       fo.waveK = kFrom(shR, 2.7);
       fo.wave = clamp01(0.5 + (shR - 2.7) / 0.9);
+      so.waveK = fo.waveK; // R5fix2 (tambahan): wave juga di profile (bodySide)
       break;
     case "lift":
     case "carry":

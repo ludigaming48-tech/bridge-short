@@ -192,7 +192,7 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
         // R5fix1: x -2 -> -3 (f257 setengah keluar frame kanan)
         put({ i: 11, o: TITUS, okey: "titus" }, -3, 0, 10, { mode: "stand", expr: "shock", point: true, pointK: kCurve(f - 250), headTilt: -10 }, 1.5, { dx: 0, dz: -1 });
       } else {
-        put({ i: 11, o: TITUS, okey: "titus" }, -2, 0, 10, { mode: "stand", expr: sk > 0.5 ? "shock" : "neutral", shield: true, shieldK: sk, headTilt: -20 * sk }, 1.5);
+        put({ i: 11, o: TITUS, okey: "titus" }, -3, 0, 10, { mode: "stand", expr: sk > 0.5 ? "shock" : "neutral", shield: true, shieldK: sk, headTilt: -20 * sk }, 1.5); // R5fix2 (butir 7): x -2->-3 — S3a dolly (0,002/f) mendorong kamera 7,6 m ke utara (f220: kamera z~14,4, Titus 24° off-axis > half-FOV 16° = 0 karakter); kini di jalur kamera (S3b juga x=-3, TANPA lompat di cut f250)
       }
       put({ i: 12, o: ROMAN[1], okey: "r1" }, 3, 0, 12, { mode: "stand", expr: sk > 0.6 ? "shock" : "nervous", shield: true, shieldK: kCurve(f - 180), headTilt: -18 * prog(f, 180, 240) }, 1,
         { dx: -0.6, dz: 0.8 });
@@ -314,8 +314,8 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
         { dx: 1, dz: 0, so: { mode: "run", phase: t * 2.6, stride: 1.4 } });
       // R5 S8: 2 warga berlindung di dekat lokasi penyelamatan (f710-806).
       if (id === 8) {
-        put({ i: 13, o: ROMAN[1], okey: "r1s8" }, 1, 0, 12, { mode: "stand", expr: "nervous" }, 1, { dx: 0, dz: 1 });
-        put({ i: 14, o: ROMAN[4], okey: "r4s8" }, -3, 0, 13, { mode: "stand", expr: "nervous" }, 1, { dx: 0, dz: 1 });
+        put({ i: 13, o: ROMAN[1], okey: "r1s8" }, 2.5, 0, 13, { mode: "stand", expr: "nervous" }, 1, { dx: 0, dz: 1 }); // R5fix2 (butir 8): (1,12)->(2,5,13) — keluar dari wajah kamera S8a (Titus di (0,5,7) + kamera di x=-4,8: r1 di (1,12) jatuh di tengah frame menutupi Titus)
+        put({ i: 14, o: ROMAN[4], okey: "r4s8" }, 0, 0, 13, { mode: "stand", expr: "nervous" }, 1, { dx: 0, dz: 1 }); // R5fix2 (butir 8): (-3,13)->(0,13) — r4 2,1 m dari kamera S8a = foreground raksasa menutupi setengah frame f743; kini di samping Titus (jarak aman, tetap cower)
       }
       // R5 crosser S8: pelari melintas (f715-736).
       if (f >= 715 && f < 736) put({ i: 15, o: ROMAN[2], okey: "xr15" }, 2, 0, 6, { mode: "stand", expr: "nervous" }, 1.5,
@@ -431,9 +431,13 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
       const pk = 0.15 + 0.7 * prog(f, 1167, 1270);
       put({ i: 31, o: ARCHAEOLOGIST, okey: "arch" }, 0.8, 0, -11, { mode: "stand", expr: prog(f, 1220, 1270) > 0.5 ? "sad" : "neutral", mouthK: mouthKAt(f) }, 1.2,
         { dx: -0.3, dz: -1, so: { mode: "push", pose: pk, phase: 0 } }); // P5v3 H3: "grin" -> "sad" (menelusuri kota yang terkubur = solemn/muram, P6)
-      // R5 crosser: pendorong gerobak (gerobak di world.ts, f1180-1230).
-      if (f >= 1180 && f < 1230) put({ i: 32, o: ROMAN[0], okey: "xc32" }, -6.8, 0, -8.6, { mode: "stand", expr: "neutral" }, 1.2,
-        { dx: 1, dz: 0, so: { mode: "march", phase: t * 1.8, stride: 1.0 } });
+      // R5 crosser: pendorong gerobak (gerobak di world.ts, f1230-1270, S13b).
+      // R5fix2 (butir 9): dulu (-6,8,-8,6) f1180-1230 = di luar frame S13a/a2
+      // (close-up, lebar frame di strata ~1,8 m) — gerobak tak pernah terlihat.
+      // Kini (4,9,-10,0) f1230-1270 = jendela S13b (lebar ~4,8 m): mendorong
+      // gerobak masuk frame dari kanan (gagang timur, 1,9 m di depan pendorong).
+      if (f >= 1230 && f < 1270) put({ i: 32, o: ROMAN[0], okey: "xc32" }, 4.9, 0, -10.0, { mode: "stand", expr: "neutral" }, 1.2,
+        { dx: -1, dz: 0 });
       break;
     }
     case 14: {
@@ -504,6 +508,11 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
       // P5v4 R2: Fiorelli (8,11)->(8.9,11) SELURUH S17+S18 — NDC: jug tangan kiri
       // (~0,9 m barat badan) jatuh tepat di atas stream top (8,1.5,10.3); di
       // (8,11) jug di 97-100%W (tepi/out) vs stream 56%W = celah 35%W.
+      // R5fix2 (butir 1): R2 SALAH — pourDown pakai shR (tangan KANAN), jadi kendi
+      // jatuh TIMUR badan (bukan barat): di (8,9,11) kendi di ~9,34 vs stream 8 =
+      // celah 1,2 m (f1660). Kini (8,0,10,9) menghadap barat-laut: kendi ~8,44 vs
+      // stream 8,3 = celah 0,14 m (kendi di atas kepala stream); S18 ikut pindah
+      // (lompat 0,9 m di cut f1674, kamera juga cut).
       // liftK 0,3+0,5·tiltK -> 0,3+0,3·tiltK (jug di tinggi dada ~1,5 m = ujung
       // atas stream; liftK 0,8 lama menaruh jug di telinga).
       // S9b (f1674-1792): cetakan NAIK keluar dari rongga (world.ts) + Fiorelli
@@ -513,12 +522,12 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
         const tiltK = prog(f, 1556, 1620);
         // R5 P-D2: liftK 0.45+0.45 -> 0.35+0.35 (kendi lebih rendah; driver cap
         // 0.80 — mulut jug turun bertemu puncak stream y 1.60).
-        put({ i: 31, o: FIORELLI, okey: "fiorelli" }, 8.9, 0, 11, { mode: "stand", expr: "shock", prop: "jug", liftK: 0.35 + 0.35 * tiltK, tilt: 10 + 12 * tiltK, headTilt: 8 * tiltK, mouthK: mouthKAt(f) }, 1.2, // R3b ledger A2: shock/kagum mata terbuka (R3 stern = mengantuk)
-          { dx: 0, dz: -1 });
+        put({ i: 31, o: FIORELLI, okey: "fiorelli" }, 8.0, 0, 10.9, { mode: "stand", expr: "shock", prop: "jug", liftK: 0.35 + 0.35 * tiltK, tilt: 10 + 12 * tiltK, headTilt: 8 * tiltK, mouthK: mouthKAt(f) }, 1.2, // R3b ledger A2: shock/kagum mata terbuka (R3 stern = mengantuk)
+          { dx: -0.5, dz: -0.86 });
       } else {
         const lk = kCurve(f - 1674);
-        put({ i: 31, o: FIORELLI, okey: "fiorelli" }, 8.9, 0, 11, { mode: "stand", expr: lk > 0.5 ? "shock" : "stern", reach: true, reachK: kCurve(f - 1674), liftK: lk, headTilt: -8 * lk, mouthK: mouthKAt(f) }, 1.2, // R3: takjub khidmat (R2 senyum puas = nada salah untuk reveal korban)
-          { dx: 0, dz: -1 });
+        put({ i: 31, o: FIORELLI, okey: "fiorelli" }, 8.0, 0, 10.9, { mode: "stand", expr: lk > 0.5 ? "shock" : "stern", reach: true, reachK: kCurve(f - 1674), liftK: lk, headTilt: -8 * lk, mouthK: mouthKAt(f) }, 1.2, // R3: takjub khidmat (R2 senyum puas = nada salah untuk reveal korban)
+          { dx: -0.5, dz: -0.86 });
       }
       // R5 crosser: penggali melintas di galian.
       if (id === 17 && f >= 1570 && f < 1610) put({ i: 32, o: ROMAN[0], okey: "xd32" }, 3, 0, 5, { mode: "stand", expr: "neutral" }, 1.2,

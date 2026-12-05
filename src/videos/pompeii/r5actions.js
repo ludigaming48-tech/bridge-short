@@ -91,8 +91,8 @@ defineAction({ name: 'walkPanic', kind: 'deliberate', dur: 2.0, keys: [
 defineAction({ name: 'cower', kind: 'deliberate', dur: 1.6, hold: true, keys: [
   K(0.00, {}),
   K(0.15, { lean: -.08 }),
-  K(0.50, { lean: .56, head: .45, shL: .96, elL: 2.27, shR: 1.05, elR: 2.36, crouch: .55, sq: -.06, eye: 1, brow: 1, mouth: .5 }),
-  K(1.60, { lean: .56, head: .45, crouch: .55 }) ] });
+  K(0.50, { lean: .56, head: .45, shL: 2.2, elL: 2.0, shR: 2.2, elR: 2.0, crouch: .55, sq: -.06, eye: 1, brow: 1, mouth: .5 }),
+  K(1.60, { lean: .56, head: .45, crouch: .55, shL: 2.2, elL: 2.0, shR: 2.2, elR: 2.0 }) ] }); // R5fix2 (butir 8): sh .96/1.05->2.2 + lengan DIPERTAHANKAN di kunci akhir — dulu kunci akhir tanpa lengan (lengan kembali gantung 0,1 dtk setelah puncak) + coverK hanya 0,45 (lengan setengah naik, terbaca menggantung f743); kini coverK=1,0 (lengan di atas kepala, meringkuk terbaca)
 
 // readScroll 1.2 dtk hold (library: sh 75, el 70, hn 18, to 4) -> S11.
 // Wind-up lean -0.06 (berlawanan +0.07).
@@ -105,7 +105,10 @@ defineAction({ name: 'readScroll', kind: 'deliberate', dur: 1.2, hold: true, key
 // brushDust LOOP 1.6 dtk (library: to 35, hn 30, shR 70+-10, elR 70-+30,
 // shL 40, elL 70, hpL 20, knL/knR 30 -> crouch .25) -> S14/S16.
 // Menggantikan loop brush ad-hoc (lean .2) bila butuh tekuk dalam 35 dtk.
-LOOPS.brushDust = (t) => ({ lean: .61, head: .52, crouch: .25,
+// R5fix2 (butir 6): lean .61->.25 + head .52->.30 — lean 35 dtk di front view
+// terbaca JATUH menyamping; condong ke depan diwakili mode sit + crouch +
+// reach + touch (driver), bukan lean samping.
+LOOPS.brushDust = (t) => ({ lean: .25, head: .30, crouch: .25,
   shR: 1.22 + .17 * Math.sin(t * 3.93), elR: 1.22 - .52 * Math.sin(t * 3.93),
   shL: .70, elL: 1.22 });
 
@@ -128,13 +131,16 @@ defineAction({ name: 'kneelPray', kind: 'deliberate', dur: 2.0, hold: true, keys
 // digReveal 2.4 dtk hold (library: to 45->40->20->14, hpL 20, knL/knR 30,
 // sh 70->90->20, hn 24->30->-8, event reveal 1.8, emosi awe) -> S16 K3.
 // Wind-up lean -0.08 di 0.12 dtk (berlawanan +0.79).
+// R5fix2 (butir 6): lean .79/.70->.30/.25 + head .42/.52->.20/.25 —
+// lean 45 dtk di front view terbaca JATUH; membungkuk ke depan diwakili
+// mode sit + crouch + reach + touch (driver), bukan lean samping.
 defineAction({ name: 'digReveal', kind: 'deliberate', dur: 2.4, hold: true, events: [{ t: 1.8, ev: 'reveal' }], keys: [
   K(0.00, {}),
   K(0.12, { lean: -.08 }),
-  K(0.30, { lean: .79, crouch: .25, shL: 1.22, shR: 1.22, head: .42 }),
-  K(1.20, { lean: .70, shL: 1.57, shR: 1.57, elL: .52, elR: .52, head: .52 }),
-  K(1.80, { lean: .35, head: -.14, shL: .35, shR: .35, elL: 1.05, elR: 1.05, crouch: .10 }),
-  K(2.40, { lean: .24, head: -.17, crouch: .10 }) ] });
+  K(0.30, { lean: .30, crouch: .25, shL: 1.22, shR: 1.22, head: .20 }),
+  K(1.20, { lean: .25, shL: 1.57, shR: 1.57, elL: .52, elR: .52, head: .25 }),
+  K(1.80, { lean: .22, head: -.14, shL: .35, shR: .35, elL: 1.05, elR: 1.05, crouch: .10 }),
+  K(2.40, { lean: .18, head: -.17, crouch: .10 }) ] });
 
 // pourDown 2.2 dtk (library: shR 65->85->110->118, elR 70->55->50->48,
 // to 8->12, hn 14, event pour 1.2) -> S17. Wind-up lean -0.06 di 0.15 dtk.
@@ -142,10 +148,21 @@ defineAction({ name: 'pourDown', kind: 'deliberate', dur: 2.2, events: [{ t: 1.2
   K(0.00, {}),
   K(0.15, { lean: -.06, shR: .5, elR: 1.4 }),
   K(0.30, { lean: .14, shR: 1.13, elR: 1.22 }),
-  K(0.80, { lean: .21, shR: 1.48, elR: .96, head: .24 }),
-  K(1.20, { lean: .21, shR: 1.92, elR: .87, chest: .07 }),
-  K(1.90, { lean: .21, shR: 2.06, elR: .84 }),
+  K(0.80, { lean: .21, shR: 1.48, elR: .96, head: .12 }), // R5fix2: head .24->.12 (head droop ~20 dtk f1666 — kepala menunduk berlebihan saat menuang)
+  K(1.20, { lean: .21, shR: 1.92, elR: .87, chest: .07, head: .12 }),
+  K(1.90, { lean: .21, shR: 2.06, elR: .84, head: .12 }),
   K(2.20, { lean: .05, shR: 1.40, elR: 1.05 }) ] });
+
+// pullCart 2.0 dtk hold (R5fix2, butir 9 — S13, otorisasi L 17:44:
+// defineAction -> lintAction -> test reel). Mendorong gerobak sambil jalan:
+// condong ke depan + kedua lengan ke depan-bawah ke gagang + crouch ringan.
+// Dipakai bersama walk (driver: walkTo + play, pola walkPanic).
+defineAction({ name: 'pullCart', kind: 'deliberate', dur: 2.0, hold: true, keys: [
+  K(0.00, {}),
+  K(0.15, { lean: -.06, shL: .2, shR: .2 }), // wind-up: condong ke belakang dulu (antisipasi, syarat lint)
+  K(0.35, { lean: .06, shL: .6, shR: .6, elL: .6, elR: .6 }),
+  K(0.60, { lean: .12, crouch: .10, head: .05, shL: 1.20, elL: .30, shR: 1.20, elR: .30 }),
+  K(2.00, { lean: .12, crouch: .10, head: .05, shL: 1.20, elL: .30, shR: 1.20, elR: .30 }) ] });
 
 // pourBucket 2.6 dtk hold (library: to 20->8->-4, sh 60->100->130,
 // event pour 1.6) -> S17 (alternatif hold). Wind-up lean -0.08 di 0.2 dtk.
@@ -160,7 +177,7 @@ defineAction({ name: 'pourBucket', kind: 'deliberate', dur: 2.6, hold: true, eve
 if (require.main === module) {
   const { ACTIONS } = require('./character_kit');
   const names = ['carry', 'pull', 'trace', 'brush', 'shield', 'duck', 'bowDeep', 'pushHeavy',
-    'handOver', 'receiveItem', 'walkPanic', 'cower', 'readScroll', 'brushDust', 'kneel', 'kneelPray', 'digReveal', 'pourDown', 'pourBucket'];
+    'handOver', 'receiveItem', 'walkPanic', 'cower', 'readScroll', 'brushDust', 'kneel', 'kneelPray', 'digReveal', 'pourDown', 'pourBucket', 'pullCart'];
   let fail = 0;
   for (const n of names) {
     const r = lintAction(n);

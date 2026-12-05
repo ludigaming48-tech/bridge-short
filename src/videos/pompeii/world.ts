@@ -124,6 +124,7 @@ export class PompeiiWorld {
   // R5 P-D1: stream DUA segmen + riak; R5: gerobak S13 + debu S14.
   private pourTop: THREE.Mesh; private pourBot: THREE.Mesh; private plasterPool: THREE.Mesh;
   private ripple1: THREE.Mesh; private ripple2: THREE.Mesh;
+  private pourDrops: THREE.Mesh[] = []; // R5fix2 (butir 1): 4 tetes plester jatuh di sepanjang stream (bukti tuang, bukan pipa statis)
   private cart13: THREE.Object3D | null = null;
   private dustPuff1: THREE.Mesh; private dustPuff2: THREE.Mesh;
   private timelapsePlants: THREE.Object3D[] = [];
@@ -319,7 +320,7 @@ export class PompeiiWorld {
       if (o) { o.position.set(-10, 0, 2); o.rotation.y = 0.7; this.town.add(o); }
     }
     // R5 crosser S13: gerobak kedua di area strata (didorong penggali i:32,
-    // f1180-1230, (-6,-9)->(-4.5,-9)); animasi + visibility di update().
+    // R5fix2 (butir 9): f1230-1270, (3.0,-10.0)->(1.5,-10.0) — dulu f1180-1230 (-6,-9)->(-4.5,-9) = di luar frame S13a/a2 (close-up); kini jendela S13b (lebar ~4,8 m), masuk frame dari kanan; animasi + visibility di update().
     {
       // R5fix1: cart13 DIBANGUN TANGAN (dulu kitClone "cart" = lempeng abu-abu
       // datar, tidak terbaca sebagai kereta). Bak + 2 roda berjari-jari +
@@ -347,7 +348,8 @@ export class PompeiiWorld {
         const sack = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), M.plaster);
         sack.scale.set(1.4, s, 1); sack.position.set(sx, 0.85, sz); sack.castShadow = true; cart.add(sack);
       }
-      cart.position.set(-6, 0, -9);
+      cart.position.set(3.0, 0, -10.0);
+      cart.rotation.y = Math.PI; // R5fix2: gagang ke TIMUR (ke pendorong di (4.9,-10.0) — dulu gagang barat, pendorong mendorong dari sisi yang salah)
       this.cart13 = cart; this.town.add(cart);
     }
     // R5 crosser S14: 2 kepul debu foreground (ambient, bukan karakter — suasana
@@ -729,8 +731,8 @@ export class PompeiiWorld {
         rim.position.set(rx, 0.08, rz); rim.castShadow = true; this.pit.add(rim);
       }
       // R3: splash disc — genangan plester di kaki stream (tumbuh bersama pourK, terlihat di S17)
-      this.splashDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.03, 16), M.castWhite);
-      this.splashDisc.position.set(8, -2.33, 9.64); // R5 P-D1: y -2.31->-2.33 (menempel permukaan kolam -2.325, bukan melayang) this.splashDisc.scale.set(0.001, 1, 0.001); this.splashDisc.visible = false; this.pit.add(this.splashDisc);
+      this.splashDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.60, 0.60, 0.03, 16), new THREE.MeshBasicMaterial({ color: "#d8cbb0" }));
+      this.splashDisc.position.set(8.3, -2.33, 9.75); // R5fix2 (butir 1): r 0.45->0.60 + warna #d8cbb0 (dulu M.castWhite #efece2 = nyaris sama dgn kolam, tak terlihat) + posisi ke kaki stream baru (8.3,9.75) this.splashDisc.scale.set(0.001, 1, 0.001); this.splashDisc.visible = false; this.pit.add(this.splashDisc);
       // exposed house wall fragment at the pit edge — P5v4 R2: PINDAH dari
       // (6.5,0.8,5.1) ke tepi UTARA pit timur (9.5,0.8,5.3). Posisi lama = di
       // DALAM sumbu pandang S16b (look point (6.5,0.9,5.0) di dalam volume
@@ -774,15 +776,19 @@ export class PompeiiWorld {
       this.castFigure.add(head);
       // R3c-fix1: wajah pada cetakan (S18 "wajah muncul" — R3c kepala polos terbaca pil/roti)
       // R5fix1: mata .05 -> .09 + mulut .055 -> .10 (wajah tidak terbaca di f1693/f1700)
+      // R5fix2 (butir 10): wajah PINDAH ke sisi barat-daya-atas kepala — dulu mata di timur-atas (x+0,09, arah kamera S18 dari barat-daya: dot product -0,31 = sisi JAUH, terhalang bola kepala) + mulut di barat-atas; kini mata/mulut/hidung di sisi yang menghadap kamera S18 (dot product +0,46..+0,88 = terlihat) + mata .09->.11, mulut .10->.12.
       const faceMat = new THREE.MeshBasicMaterial({ color: "#2a2018" });
       for (const s of [-1, 1]) {
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), faceMat);
-        eye.position.set(cx + 0.95 + 0.09, -D + 0.38 + 0.24, pz + 0.1 + s * 0.10);
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), faceMat);
+        eye.position.set(cx + 0.95 + s * 0.10, -D + 0.38 + 0.20, pz + 0.1 - 0.16);
         this.castFigure.add(eye);
       }
-      const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.10, 8, 6), faceMat);
-      mouth.scale.set(1.6, 0.5, 1); mouth.position.set(cx + 0.95 - 0.12, -D + 0.38 + 0.24, pz + 0.1);
+      const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), faceMat);
+      mouth.scale.set(1.8, 0.5, 1); mouth.position.set(cx + 0.95, -D + 0.38 + 0.05, pz + 0.1 - 0.24);
       this.castFigure.add(mouth);
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), faceMat);
+      nose.position.set(cx + 0.95, -D + 0.38 + 0.14, pz + 0.1 - 0.22);
+      this.castFigure.add(nose);
       const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.6, 4, 8), M.castWhite);
       arm.rotation.z = Math.PI / 2 - 0.9; arm.position.set(cx + 0.2, -D + 0.5, pz + 0.2); // R3c: lengan melintang di dada (R3b: kapsul putih terbaca pil/roti)
       this.castFigure.add(arm);
@@ -911,22 +917,30 @@ export class PompeiiWorld {
         // basah mengkilap. pourTop r 0.20->0.14 (2.0 m) + pourBot r 0.14->0.09
         // (2.05 m) — total 4.05 m, puncak y 1.60 (naik 0.15, bertemu mulut jug),
         // dasar y -2.39 (menembus permukaan kolam -2.325, bukan melayang).
-        this.pourTop = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.14, 2.0, 16), M.plasterWet);
+        // R5fix2 (butir 1): stream TIPIS + TERANG — dulu r 0,20/0,14 (diameter 0,40 m = ~12%W, pipa abu-abu seragam f1660) + M.plasterWet #e8e2d0 (terbaca logam abu-abu di pit gelap). Kini r 0,07->0,035 (diameter 0,14->0,07 m = ~4%W->2%W, meruncing) + MeshBasicMaterial #f2ead8 (terang tanpa lampu, putih hangat plester).
+        const streamMat = new THREE.MeshBasicMaterial({ color: "#f2ead8" });
+        const rippleMat = new THREE.MeshBasicMaterial({ color: "#c4b694" }); // R5fix2: riak kontras (dulu M.plasterWet #e8e2d0 = nyaris sama dgn kolam #efece2, tak terlihat)
+        this.pourTop = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.05, 2.0, 16), streamMat);
         this.pourTop.rotation.x = 0.17;
-        this.pourBot = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.09, 2.05, 16), M.plasterWet);
+        this.pourBot = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.035, 2.05, 16), streamMat);
         this.pourBot.rotation.x = 0.17;
+        // R5fix2: 4 tetes plester jatuh (r 0,06-0,09) — animasi di update() (jatuh sepanjang stream, loop).
+        for (let i = 0; i < 4; i++) {
+          const drop = new THREE.Mesh(new THREE.SphereGeometry(0.06 + 0.01 * i, 8, 6), streamMat);
+          drop.visible = false; this.pourDrops.push(drop); this.pit.add(drop);
+        }
         // R5fix1: x=8 — dulu x TIDAK PERNAH diset (default 0,0,0) sehingga
         // stream me-render di x=0, jauh di luar frame S17 (kamera menatap
         // (8,0.2,9)) — akar stream "tidak muncul" di R5.
-        this.pourTop.position.x = 8; this.pourBot.position.x = 8;
+        this.pourTop.position.x = 8.3; this.pourBot.position.x = 8.3; // R5fix2: x 8->8,3 (di bawah mulut jug Fiorelli baru (8,0,10,9) — kendi ~8,44)
         this.pourTop.scale.set(1, 0.001, 1); this.pourBot.scale.set(1, 0.001, 1);
         this.pourTop.visible = false; this.pourBot.visible = false;
         this.pit.add(this.pourTop); this.pit.add(this.pourBot);
         // R5 P-D1: 2 cincin riak deterministik di kolam (tumbuh bersama pourK).
-        this.ripple1 = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.015, 24), M.plasterWet);
-        this.ripple1.position.set(8, -2.32, 9.64); this.ripple1.scale.set(0.001, 1, 0.001); this.ripple1.visible = false; this.pit.add(this.ripple1);
-        this.ripple2 = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.012, 24), M.plasterWet);
-        this.ripple2.position.set(8, -2.32, 9.64); this.ripple2.scale.set(0.001, 1, 0.001); this.ripple2.visible = false; this.pit.add(this.ripple2);
+        this.ripple1 = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.015, 24), rippleMat);
+        this.ripple1.position.set(8.3, -2.32, 9.75); this.ripple1.scale.set(0.001, 1, 0.001); this.ripple1.visible = false; this.pit.add(this.ripple1);
+        this.ripple2 = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.012, 24), rippleMat);
+        this.ripple2.position.set(8.3, -2.32, 9.75); this.ripple2.scale.set(0.001, 1, 0.001); this.ripple2.visible = false; this.pit.add(this.ripple2);
     // R3: splashDisc dibuat SEKALI di atas (pit, l.630) — duplikat di sini DIHAPUS (scene tak ada di scope).
     // R3 BOT TELE: dinding strata S16c (digger menyikat dinding barat galian — R2 dinding tak ada di frame).
     // R3b: digWall PINDAH — (4.8,8.0) menutupi badan penggali dari S16c (f1544
@@ -937,7 +951,7 @@ export class PompeiiWorld {
     const pitFloor = new THREE.Mesh(new THREE.PlaneGeometry(7, 5), M.mud);
     pitFloor.rotation.x = -Math.PI / 2; pitFloor.position.set(8, -2.59, 8); this.pit.add(pitFloor); // R5 P-D1: pourStream diganti pourTop/pourBot (di atas) — baris scale/visible lama dihapus
         this.plasterPool = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.25, 20), new THREE.MeshStandardMaterial({ color: "#cfc8b8", roughness: 0.35 })); // R3d: r 1.8->1.0 + plester BASAH (R3c: tersembunyi di bawah cetakan, tak terbaca)
-        this.plasterPool.position.set(8, -2.45, 9.4); // R3d: kolam ke kaki stream (8,9.4) — selatan cetakan, di bawah aliran this.plasterPool.scale.set(0.001, 1, 0.001);
+        this.plasterPool.position.set(8.3, -2.45, 9.75); // R5fix2: (8,9.4)->(8.3,9.75) — kolam ke kaki stream baru (di bawah kendi) this.plasterPool.scale.set(0.001, 1, 0.001);
         this.plasterPool.visible = false; this.pit.add(this.plasterPool);
       }
     }
@@ -1346,17 +1360,21 @@ export class PompeiiWorld {
       const sk = Math.max(0.001, pourK);
       const spu = 1 + 0.03 * Math.sin(t * 6);
       const cosT = Math.cos(0.17), sinT = Math.sin(0.17);
-      // Puncak tetap di (8, 1.60, 10.3); segmen atas (tengah 1.0 m di bawah
-      // puncak), segmen bawah (tengah 3.025 m di bawah puncak); dasar -2.39
-      // (menembus permukaan kolam -2.325).
+      // R5fix2: puncak di (8.3, 1.50, 10.4) — di bawah mulut jug Fiorelli baru; segmen atas (tengah 1.0 m di bawah puncak), segmen bawah (tengah 3.025 m di bawah puncak); dasar -2.39 (menembus permukaan kolam -2.325).
       this.pourTop.scale.set(spu, sk, spu);
-      this.pourTop.position.x = 8; // R5fix1: x TIDAK PERNAH diset (akar stream hilang)
-      this.pourTop.position.y = 1.60 - 1.0 * sk * cosT;
-      this.pourTop.position.z = 10.3 - 1.0 * sk * sinT;
+      this.pourTop.position.x = 8.3;
+      this.pourTop.position.y = 1.50 - 1.0 * sk * cosT;
+      this.pourTop.position.z = 10.4 - 1.0 * sk * sinT;
       this.pourBot.scale.set(spu, sk, spu);
-      this.pourBot.position.x = 8; // R5fix1: sama
-      this.pourBot.position.y = 1.60 - 3.025 * sk * cosT;
-      this.pourBot.position.z = 10.3 - 3.025 * sk * sinT;
+      this.pourBot.position.x = 8.3;
+      this.pourBot.position.y = 1.50 - 3.025 * sk * cosT;
+      this.pourBot.position.z = 10.4 - 3.025 * sk * sinT;
+      // R5fix2: 4 tetes jatuh sepanjang stream (dari puncak ke kolam, loop 0,6 dtk/tetes, fase beda 0,25).
+      this.pourDrops.forEach((d, i) => {
+        const u = (t * 0.6 + i * 0.25) % 1;
+        d.position.set(8.3, 1.50 - 3.89 * u, 10.4 - 0.65 * u);
+        d.visible = true;
+      });
       this.splashDisc.visible = true;
       const sp2 = Math.max(0.001, pourK) * (1 + 0.03 * Math.sin(t * 6));
       this.splashDisc.scale.set(sp2, 1, sp2);
@@ -1368,17 +1386,18 @@ export class PompeiiWorld {
     } else {
       this.splashDisc.visible = false;
       this.ripple1.visible = false; this.ripple2.visible = false;
+      this.pourDrops.forEach((d) => { d.visible = false; });
     }
     this.plasterPool.visible = (id === 17 || id === 18) && pourK > 0.001;
     // R4: kolam berdenyut — ±8% selama tuang (S17), ±3% setelah penuh (S18).
     if (this.plasterPool.visible) { const pp = Math.max(0.001, pourK) * (id === 17 ? 1 + 0.08 * Math.sin(t * 6) : 1 + 0.03 * Math.sin(t * 2)); this.plasterPool.scale.set(pp, 1, pp); }
-    // R5 crosser S13: gerobak bergerak (-6,-9)->(-4.5,-9), f1180-1230; hanya S13.
+    // R5fix2 (butir 9): gerobak bergerak (3.0,-10.0)->(1.5,-10.0), f1230-1270 (jendela S13b); hanya S13.
     if (this.cart13) {
       this.cart13.visible = id === 13;
       if (id === 13) {
-        const ck = Math.min(1, Math.max(0, (f - 1180) / 50));
-        this.cart13.position.x = -6 + 1.5 * ck;
-        this.cart13.position.z = -9;
+        const ck = Math.min(1, Math.max(0, (f - 1230) / 40));
+        this.cart13.position.x = 3.0 - 1.5 * ck;
+        this.cart13.position.z = -10.0;
       }
     }
     // R5 crosser S14: 2 kepul debu foreground melayang (+x 0.1 m/dtk), f1280-1330.

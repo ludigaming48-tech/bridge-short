@@ -251,7 +251,9 @@ const FACE: Record<Expr, { eye: [EyeK, EyeK]; brow: [number, number]; mouth: Mou
   // Mata setengah tiang (lid, menunduk) + alis dalam NAIK [-2,1] (lereng sedih:
   // kebalikan stern yang alis dalamnya TURUN [3,-2] = marah/serius) + mulut frown
   // (turun). Dipakai S6c (Plinius muram — pamannya baru tewas) + S7 (solemn).
-  sad: { eye: ["lid", "lid"], brow: [-2, 1], mouth: "frown" },
+  // R5fix2 (butir 19): mata ["lid","lid"]->["small","small"] — lid + viseme O
+  // (say) terbaca MENGUAP/ngantuk (f940); duka tenang butuh mata TERBUKA kecil.
+  sad: { eye: ["small", "small"], brow: [-2, 1], mouth: "frown" },
   smile: { eye: ["dot", "dot"], brow: [0, -1], mouth: "smirk" },
   smile_closed: { eye: ["happy", "happy"], brow: [0, -1], mouth: "smile" },
   lick: { eye: ["dot", "dot"], brow: [0, -1], mouth: "lick" },
@@ -948,9 +950,13 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       // P5: a small archaeologist's brush for the plaster cast (S8b) — drawn
       // ONLY at the right hand (hx > tcx). Wooden handle + dark bristle head,
       // held down toward the cast.
+      // R5fix2 (butir 15): DIBALIK ke bawah — dulu gagang + bulu menunjuk KE
+      // ATAS 22u dari tangan (sikat di pinggang, bulu ke atas, tak menyentuh
+      // lantai f1290). Kini bulu di bawah tangan, ujung tepat di lantai saat
+      // tangan touch (hy = sole-0,22*HH ≈ sole-49u; bulu s.d. hy+21u).
       if (hx > tcx) {
-        p.band([[hx, hy], [hx + 4 * u, hy - 22 * u]], "#8a6a45", 3.5 * u, 1.2 * u, "round");
-        p.poly([[hx - 3 * u, hy - 22 * u], [hx + 11 * u, hy - 24 * u], [hx + 14 * u, hy - 12 * u], [hx, hy - 10 * u]], "#3a2f24", 1.5 * u);
+        p.band([[hx, hy], [hx + 3 * u, hy + 14 * u]], "#8a6a45", 3.5 * u, 1.2 * u, "round");
+        p.poly([[hx - 3 * u, hy + 14 * u], [hx + 10 * u, hy + 15 * u], [hx + 13 * u, hy + 21 * u], [hx, hy + 20 * u]], "#3a2f24", 1.5 * u);
       }
       p.dot(hx, hy, 5.5 * u);
     } else if (Array.isArray(prop)) {
@@ -972,10 +978,14 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
         // P5: a pickaxe for digging the ash (S8a) — same swing arm as the hammer
         // (k 0..1 raises/lowers), but a curved double-pointed steel head instead
         // of a flat mallet, so the dig reads as a dig, not a hammer blow.
+        // R5fix2 (butir 16): DIBALIK ke bawah — dulu gagang + mata menunjuk KE
+        // ATAS dari tangan (mata tak pernah mencapai tanah). Kini mata di bawah
+        // tangan; ayunan ang -70..+35 menyapu mata melewati titik terendah
+        // (tepat di tanah saat tangan touch / berlutut).
         const ang = rad(-70 + 105 * clamp(prop[1], 0, 1));
         const Rh = (pts: P2[]) => rotPts(pts, ang, hx, hy);
-        p.band(Rh([[hx, hy + 12 * u], [hx, hy - 40 * u]]), "#8a5a34", 5 * u, 1.5 * u, "round");
-        p.poly(Rh([[hx - 22 * u, hy - 52 * u], [hx - 2 * u, hy - 58 * u], [hx + 20 * u, hy - 50 * u], [hx + 24 * u, hy - 42 * u], [hx + 2 * u, hy - 44 * u], [hx - 18 * u, hy - 42 * u]]), "#7d848c", 2.2 * u);
+        p.band(Rh([[hx, hy - 12 * u], [hx, hy + 40 * u]]), "#8a5a34", 5 * u, 1.5 * u, "round");
+        p.poly(Rh([[hx - 22 * u, hy + 52 * u], [hx - 2 * u, hy + 58 * u], [hx + 20 * u, hy + 50 * u], [hx + 24 * u, hy + 42 * u], [hx + 2 * u, hy + 44 * u], [hx - 18 * u, hy + 42 * u]]), "#7d848c", 2.2 * u);
         p.dot(hx, hy, 5.5 * u);
       } else {
         const ang = rad(-70 + 105 * clamp(prop[1], 0, 1));
@@ -1035,6 +1045,10 @@ export type SideOpts = {
    *  tidak pernah ter-render di side view (S11 f1040, S14 f1290) dan
    *  point/cover hanya hidup di front view. */
   prop?: Prop; pointK?: number; coverK?: number;
+  /** P5v4 R5fix2 (Pompeii, butir 19/tambahan): wave di profile (S10b/S20
+   *  wide) — dulu bodySide tidak punya cabang waveK/liftK, jadi lambaian
+   *  di shot profile tidak pernah ter-render. */
+  waveK?: number;
   /** P5v4 R4 (Aturan 27) — sama seperti FrontOpts: viseme, alis, lag topi. */
   mouthShape?: "O" | "A" | "E" | "closed";
   browLift?: number;
@@ -1193,6 +1207,12 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
     // atas kepala; dulu cover hanya di front view.
     near = swingArm(rad(150) * clamp(opts.coverK, 0, 1));
     far = swingArm(rad(130) * clamp(opts.coverK, 0, 1));
+  } else if (opts.waveK !== undefined) {
+    // R5fix2 (Pompeii): wave di profile (S10b/S20 wide) — lengan near NAIK
+    // di samping kepala (seperti front view), far menggantung. Tanpa ini
+    // lambaian di shot profile tidak pernah ter-render.
+    near = swingArm(rad(140) * clamp(opts.waveK, 0, 1));
+    far = swingArm(rad(15));
   } else if (opts.prop && (mode === "sit" || mode === "stand")) {
     // R5fix1 (Pompeii): prop di tangan near — lengan merentang ke depan-bawah
     // (menulis/menyikat/mengangkat); tanpa ini prop melayang di sisi badan
@@ -1241,8 +1261,10 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
       p.band([[hx + 9 * u, hy - 12 * u], [hx + 36 * u, hy - 45 * u]], "#c8c0b0", 1.8 * u, 1.5 * u, "round");
       p.dot(hx, hy, 5.5 * u);
     } else if (prop === "brush") {
-      p.band([[hx, hy], [hx + 4 * u, hy - 22 * u]], "#8a6a45", 3.5 * u, 1.2 * u, "round");
-      p.poly([[hx - 3 * u, hy - 22 * u], [hx + 11 * u, hy - 24 * u], [hx + 14 * u, hy - 12 * u], [hx, hy - 10 * u]], "#3a2f24", 1.5 * u);
+      // R5fix2 (butir 15): DIBALIK ke bawah (sama seperti front) — bulu di
+      // bawah tangan, ujung di lantai saat berlutut.
+      p.band([[hx, hy], [hx + 3 * u, hy + 14 * u]], "#8a6a45", 3.5 * u, 1.2 * u, "round");
+      p.poly([[hx - 3 * u, hy + 14 * u], [hx + 10 * u, hy + 15 * u], [hx + 13 * u, hy + 21 * u], [hx, hy + 20 * u]], "#3a2f24", 1.5 * u);
       p.dot(hx, hy, 5.5 * u);
     } else if (prop === "jug") {
       p.ell(hx, hy - 2 * u, 20 * u, 22 * u, "#a8643c", 2 * u);
@@ -1265,10 +1287,12 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
       p.ell(hx + 6 * u, hy + 8 * u, 4.5 * u, 4.5 * u, "#a02828", 1.5 * u);
       p.dot(hx, hy, 5.5 * u);
     } else if (Array.isArray(prop) && prop[0] === "pick") {
+      // R5fix2 (butir 16): DIBALIK ke bawah (sama seperti front) — mata di
+      // bawah tangan; ayunan menyapu mata melewati tanah saat berlutut.
       const ang = rad(-70 + 105 * clamp(prop[1], 0, 1));
       const Rh = (pts: P2[]) => rotPts(pts, ang, hx, hy);
-      p.band(Rh([[hx, hy + 12 * u], [hx, hy - 40 * u]]), "#8a5a34", 5 * u, 1.5 * u, "round");
-      p.poly(Rh([[hx - 22 * u, hy - 52 * u], [hx - 2 * u, hy - 58 * u], [hx + 20 * u, hy - 50 * u], [hx + 24 * u, hy - 42 * u], [hx + 2 * u, hy - 44 * u], [hx - 18 * u, hy - 42 * u]]), "#7d848c", 2.2 * u);
+      p.band(Rh([[hx, hy - 12 * u], [hx, hy + 40 * u]]), "#8a5a34", 5 * u, 1.5 * u, "round");
+      p.poly(Rh([[hx - 22 * u, hy + 52 * u], [hx - 2 * u, hy + 58 * u], [hx + 20 * u, hy + 50 * u], [hx + 24 * u, hy + 42 * u], [hx + 2 * u, hy + 44 * u], [hx - 18 * u, hy + 42 * u]]), "#7d848c", 2.2 * u);
       p.dot(hx, hy, 5.5 * u);
     }
   }

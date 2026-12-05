@@ -39,7 +39,7 @@ const R5SHOT = {
     13: [{ t: 0.2, action: 'lookUp', emotion: 'awe', event: 'ashfall', dir: -1 }, { t: 1.7, action: 'coverHead', emotion: 'fear' }, { t: 2.2, action: 'flinch', emotion: 'fear', event: 'impact', opp: 'batu apung' }],
   } },
   6: { start: 514, tone: 'tragic', opp: 'atap runtuh', chars: {
-    11: [{ t: 0, action: 'coverHead', emotion: 'fear' }, { t: 2.2, action: 'walkPanic', emotion: 'panic', walk: { dist: 3.08, speed: 2.25, mode: 'run' } }], // R5fix1: port walkPanic
+    11: [{ t: 0, action: 'coverHead', emotion: 'fear' }, { t: 1.8, action: 'walkPanic', emotion: 'panic', walk: { dist: 3.08, speed: 2.25, mode: 'run' } }], // R5fix1: port walkPanic | R5fix2 (tambahan S6 f580): walkPanic 2.2->1.8 — coverHead berakhir ~1.6, celah idle 0,6 dtk (karakter diam) ditutup
     12: [{ t: 0.5, action: 'coverHead', emotion: 'fear' }, { t: 2.5, action: 'flinch', emotion: 'fear', event: 'debris', dir: -1 }],
     13: [{ t: 0.3, action: 'coverHead', emotion: 'fear' }, { t: 2.6, action: 'flinch', emotion: 'fear', event: 'debris', dir: -1 }],
     15: [{ t: 2.87, action: 'walkPanic', emotion: 'panic', walk: { dist: 2.52, speed: 3.6, mode: 'run' } }], // R5fix1: port walkPanic
@@ -51,7 +51,7 @@ const R5SHOT = {
     14: [{ t: 0.13, action: 'run', emotion: 'panic', walk: { dist: 2.52, speed: 3.6, mode: 'run' } }],
   } },
   8: { start: 710, tone: 'tragic', opp: 'api/gas', chars: {
-    11: [{ t: 0, action: 'run', emotion: 'panic', walk: { dist: 2.1, speed: 1.8, mode: 'run' } }, { t: 1.17, action: 'lift', emotion: 'panic' }, { t: 2.5, action: 'nod', emotion: 'fear' }],
+    11: [{ t: 0, action: 'run', emotion: 'panic', walk: { dist: 2.1, speed: 1.8, mode: 'run' } }, { t: 2.0, action: 'lift', emotion: 'panic' }, { t: 2.5, action: 'nod', emotion: 'fear' }], // R5fix2 (butir 8): lift 1.17->2.0 (= CUT S8b f770) — lift mematikan gait, lari hanya hidup 1,17 dtk (f710-745) lalu karakter berdiri sementara kamera tracking terus jalan; kini lari hidup penuh f710-770
     12: [{ t: 0, action: 'slump', emotion: 'grief' }, { t: 1.2, action: 'nod', emotion: 'grief' }, { t: 1.8, action: 'nod', emotion: 'grief' }, { t: 2.4, action: 'getUp', emotion: 'determined' }],
     13: [{ t: 0.3, action: 'cower', emotion: 'fear' }], // R5fix1: port cower (dulu coverHead)
     14: [{ t: 0.5, action: 'cower', emotion: 'fear' }], // R5fix1: port cower (dulu coverHead)
@@ -76,8 +76,8 @@ const R5SHOT = {
     16: [{ t: 0.2, action: 'walk', emotion: 'neutral', opp: 'teras', walk: { dist: 1.0, speed: 1.0, mode: 'walk' } }],
   } },
   13: { start: 1167, tone: 'tragic', opp: 'dinding strata', chars: {
-    31: [{ t: 0, action: 'trace', emotion: 'serious' }, { t: 1.5, action: 'nod', emotion: 'serious' }, { t: 2.5, action: 'nod', emotion: 'serious' }],
-    32: [{ t: 0.43, action: 'walk', emotion: 'neutral', opp: 'gerobak', walk: { dist: 1.5, speed: 0.9, mode: 'walk' } }],
+    31: [{ t: 0, action: 'trace', emotion: 'serious' }, { t: 0.7, action: 'walk', emotion: 'serious', walk: { dist: 0.35, speed: 0.5, mode: 'walk' } }, { t: 1.4, action: 'trace', emotion: 'serious' }, { t: 2.1, action: 'walk', emotion: 'serious', walk: { dist: 0.35, speed: 0.5, mode: 'walk' } }, { t: 2.8, action: 'trace', emotion: 'serious' }], // R5fix2 (butir 9): trace+walk selang-seling — kaki arkeolog BEKU pose-A identik f1167/f1193/f1210 (trace loop tak gerakkan kaki); kini melangkah 2×0,35 m sambil menelusuri (gait tak bisa jalan + trace serentak, jadi selang-seling)
+    32: [{ t: 2.1, action: 'pullCart', emotion: 'neutral', opp: 'gerobak', walk: { dist: 1.5, speed: 0.9, mode: 'walk' } }], // R5fix2 (butir 9): walk 0.43->pullCart 2.1 (= f1230, jendela S13b) — gerobak + pendorong di luar frame S13a/a2 (close-up, lebar frame di strata hanya ~1,8 m); kini di S13b (lebar ~4,8 m) mendorong gerobak masuk frame
   } },
   14: { start: 1270, tone: 'tragic', opp: 'korban', chars: {
     31: [{ t: 0, action: 'brushDust', emotion: 'grief' }, { t: 1.2, action: 'nod', emotion: 'grief' }, { t: 2.0, action: 'nod', emotion: 'grief' }], // R5fix1: port brushDust (dulu brush — loop 1,6 dtk, to 35°)
@@ -97,7 +97,7 @@ const R5SHOT = {
     35: [{ t: 0.43, action: 'walk', emotion: 'neutral', opp: 'galian', walk: { dist: 1.8, speed: 1.2, mode: 'walk' } }],
   } },
   17: { start: 1556, tone: 'tragic', opp: 'plester', chars: {
-    31: [{ t: 0, action: 'pourDown', emotion: 'serious' }, { t: 1.2, action: 'nod', emotion: 'serious' }, { t: 2.0, action: 'nod', emotion: 'serious' }, { t: 2.6, action: 'pourDown', emotion: 'serious' }, { t: 3.8, action: 'nod', emotion: 'serious' }], // R5fix1: port pourDown (dulu pour — lengan 118°, event pour)
+    31: [{ t: 0, action: 'pourDown', emotion: 'sad' }, { t: 1.2, action: 'nod', emotion: 'sad' }, { t: 2.0, action: 'nod', emotion: 'sad' }, { t: 2.6, action: 'pourDown', emotion: 'sad' }, { t: 3.8, action: 'nod', emotion: 'sad' }], // R5fix1: port pourDown (dulu pour — lengan 118°, event pour) | R5fix2 (butir 1): serious->sad — stern (alis dalam turun) + viseme O terbaca MARAH saat menuang (adegan hormat); sad = solemn (mata terbuka kecil + alis sedih + frown)
     32: [{ t: 0.47, action: 'walk', emotion: 'neutral', opp: 'galian', walk: { dist: 1.6, speed: 1.2, mode: 'walk' } }],
   } },
   18: { start: 1693, tone: 'tragic', opp: 'cetakan bangkit', chars: {

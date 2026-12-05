@@ -49,8 +49,8 @@ const EMOTIONS = {
   awe:        { eye: 1,   brow: .7,  slope: -.3,  mouth: .4,  smile: .1,  energy: .7,  lean: -.04, head: -.12, crouch: 0,    sh: 0 },
   fear:       { eye: 1,   brow: .8,  slope: -.7,  mouth: .35, smile: -.4, energy: 1.5, lean: -.1,  head: -.05, crouch: .2,   sh: .25 },
   panic:      { eye: 1,   brow: 1,   slope: -.9,  mouth: .9,  smile: -.5, energy: 2.0, lean: .1,   head: -.05, crouch: .25,  sh: .3 },
-  sad:        { eye: .55, brow: -.2, slope: -1,   mouth: .05, smile: -.7, energy: .5,  lean: .1,   head: .2,   crouch: .08,  sh: -.05 },
-  grief:      { eye: .35, brow: -.3, slope: -1,   mouth: .2,  smile: -.9, energy: .4,  lean: .14,  head: .28,  crouch: .12,  sh: -.08 },
+  sad:        { eye: .8, brow: -.2, slope: -1,   mouth: .05, smile: -.7, energy: .5,  lean: .1,   head: .1,   crouch: .08,  sh: -.05 }, // R5fix2 (butir 19): eye .55->.8 + head .2->.1 — mata setengah tiang + mulut O terbaca MENGUAP (f940); duka tenang butuh mata TERBUKA
+  grief:      { eye: .6, brow: -.3, slope: -1,   mouth: .05, smile: -.9, energy: .4,  lean: .14,  head: .18,  crouch: .12,  sh: -.08 }, // R5fix2: eye .35->.6 + mouth .2->.05 + head .28->.18 — sama (mata terbuka, mulut tertutup)
   serious:    { eye: .8,  brow: -.2, slope: .4,   mouth: 0,   smile: -.1, energy: .8,  lean: .02,  head: 0,    crouch: 0,    sh: 0 },
   determined: { eye: .85, brow: -.4, slope: .8,   mouth: .06, smile: -.05, energy: 1.2, lean: .08, head: .02,  crouch: .05,  sh: 0 },
   angry:      { eye: .8,  brow: -.5, slope: 1,    mouth: .4,  smile: -.6, energy: 1.5, lean: .08,  head: .05,  crouch: 0,    sh: .1 },
