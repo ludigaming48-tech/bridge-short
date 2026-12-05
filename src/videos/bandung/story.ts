@@ -204,7 +204,7 @@ const dolly = (pos: V3, look: V3, k: number, rest: Partial<Cam> = {}): Shot =>
 // head + shoulders, face >= ~30% frame height (A4, bar L 05:28 — dulu ~20%),
 // pola Krakatau v3 S1a), then a medium of the shop + torch + 1946 street.
 // Torch flame is a cast Fx billboard.
-const S1a = (f: number) => dolly([2.0, 2.75, 2.7], [0.5, 2.55, 5.0], pushK(f, SHOT_STARTS_F[0], 0.0025), { fov: 36 }); // P8 rev4 (R2 gate): pan look.x +0,5 DIHAPUS — pan itu menggeser Darma ke tepi KANAN hingga setengah keluar frame (f50 firsthand: wajah terpotong, obor tak terlihat); look.x 0,5 TETAP = wajah Darma di tengah, obor di tangan kiri-bawah frame. (Komentar lama "Darma geser ke kiri" SALAH ARAH — look.x+ menggeser subjek ke kanan di layar dari kamera ini.)
+const S1a = (f: number) => dolly([2.14, 2.77, 2.49], [0.5, 2.55, 5.0], pushK(f, SHOT_STARTS_F[0], 0.0025), { fov: 36 }); // P8 rev4.1 (R2 gate, verifikasi f50 resolusi penuh): wajah Darma TERGAMBAR (mata + kumis + mulut wave + topi — klaim "wajah blank" di checkpoint LAMA SALAH, itu artefak baca montase kecil). Cacat sebenarnya: pan look.x +0,5 menggeser wajah 6-8° ke kanan hingga terpotong tepi (f50: hanya 1 mata terlihat) + kepala 38%→43% H (melewati band 22-40% H di akhir). Rev4 hapus pan; rev4.1 tarik eye 2,75→2,96 m (kepala 35%→40% H, terpusat, tidak terpotong).
 const S1b = (f: number) => dolly([7, 3.2, 2], [0.5, 1.8, 5.0], pushK(f, K(1, 100), 0.0025), { fov: 46 }); // P8 rev4 (R2 gate): eye LAMA [7,3.2,14] di SELATAN toko — toko menghalangi Darma (f133 firsthand: hanya rumah/toko, Darma tak terlihat) + pan -1,2 menggeser Darma keluar kanan. Eye BARU di UTARA toko (z=2), look TEPAT di Darma (0,5,1,8,5,0) — toko jadi latar belakang, Darma ~42% H. Pan DIHAPUS.
 const S1b2 = (f: number) => dolly([3.5, 1.2, 0.5], [0.5, 2.0, 5.0], pushK(f, K(1, 166), 0.0025), { fov: 46 }); // P8 rev4 (R2 gate): eye LAMA [4,1.2,12] di selatan — sightline menabrak DINDING TIMUR toko (f200 firsthand: hanya tembok). Eye BARU di utara jalan (z=0,5), low angle menengadah ke Darma + toko + obor berlatar langit senja; Darma ~56% H.
 // shot 2: divided-city aerial (map-like), slow push-in — DIPOTONG jadi 3 angle
@@ -227,11 +227,11 @@ const S4b = (f: number) => dolly([11.5, 2.2, 13.5], [14, 1.8, 17], pushK(f, K(4,
 const S5a = (f: number) => dolly([-6, 3, 22], [2, 2, 55], pushK(f, SHOT_STARTS_F[4], 0.0025), { fov: 50 });
 const S5b = (f: number) => {
   const z = darmaEvacZ(f / FPS);
-  return dolly([DARMA_EVAC_X + 1.0, 2.5, z - 2.3], [DARMA_EVAC_X, 2.3, z], pushK(f, K(5, 77), 0.0025), { fov: 36 }); // P8 A4: diperketat (dulu +1,5/-3,4, 3,73 m) — Darma >=30% H saat menoleh ke kota
+  return dolly([DARMA_EVAC_X + 1.2, 2.7, z - 3.2], [DARMA_EVAC_X, 2.1, z], pushK(f, K(5, 77), 0.0025), { fov: 36 }); // P8 rev4.1 (R2 gate, f989 resolusi penuh): wajah Darma TERGAMBAR (mata setengah-terpejam sedih + kumis + mulut wave + topi — ekspresi TEPAT untuk beat menoleh). Cacat sebenarnya: kamera 2,52 m — kepala 42-49% H mendominasi + pohon di belakangnya menutupi kota (beat "menoleh ke kota" tak terbaca: kota tak terlihat). Tarik ke 3,46 m (kepala 27%→35% H) + geser x +1,2 agar kota terlihat di belakangnya. (Klaim "wajah blank" di checkpoint LAMA SALAH.)
 };
 // shot 6: first torch — close on Darma + the torch at the shop wall, then wide
 // as the fire spreads house to house
-const S6a = (f: number) => dolly([2.2, 2.1, 3.6], [0.5, 2.3, 5.0], pushK(f, SHOT_STARTS_F[5], 0.0025), { fov: 36 }); // P8 rev4 (R2 gate): look LAMA [0,6,1,8,6,0] membidik DINDING toko DI BELAKANG Darma — Darma 15° off-axis kanan (di luar ±10,4° half-FOV) + pintu gelap memenuhi frame (f1043/f1098 firsthand: hanya pintu + sepotong wajah). Look BARU TEPAT di wajah Darma (0,5,2,3,5,0) dari timur-laut — wajah ~42% H (reaction shot), pintu jadi latar di bahu, jam 21.00 di tepi kiri.
+const S6a = (f: number) => dolly([2.72, 2.04, 3.17], [0.5, 2.3, 5.0], pushK(f, SHOT_STARTS_F[5], 0.0025), { fov: 36 }); // P8 rev4.1: rev4 sudah pusatkan look di wajah; tarik eye 2,21→2,89 m — kepala 32%→42% H (reaction shot; rev4 42%→55% H terlalu ketat, wajah memenuhi frame hingga obor + jam tak muat).
 const S6b = (f: number) => { const u = easeOut(clamp01((f - K(6, 110)) / 67)); return dolly([10, 4, 22], [0 + 6 * u, 3, 8 + 6 * u], pushK(f, K(6, 110), 0.0025), { fov: 48 }); }; // P8 P23 + Aturan 26/6 prioritas #6: S6b DIPECAH — S6b1 (f1153-1220) wide api menyebar + pan; S6b2 (f1220-1292) medium jalan + warga lari; kerapatan 2,23 + 2,40 dtk (dulu 4,63 dtk satu angle). Transisi S6a→S6b1 = WHIP PAN (H10): whipEase 12 frame, bukan cut/glider halus.
 const S6b2 = (f: number) => dolly([6, 2.5, 16], [-1, 2, 12], pushK(f, K(6, 177), 0.0025), { fov: 46 });
 // shot 7: sea of fire — high aerial over the burning 12 km line, then a LOWER
@@ -252,11 +252,11 @@ const S8b = (f: number) => dolly([-2, 6, 52], [-18, 4, 34], pushK(f, K(8, 101), 
 // shot 9: dawn hill — from behind-above the survivors toward the smoking city,
 // then the CALLBACK close-up: same framing as S1a, Darma calm (relief)
 const S9a = (f: number) => dolly([0, 8, 78], [0, 3, 30], pushK(f, SHOT_STARTS_F[8], 0.003), { fov: 46 }); // P8 Aturan 26: push 0,0015→0,003 (penyintas berdiri di bukit — gerak utama = push + anak melambai + asap)
-const S9b = (f: number) => dolly([1.5, 7.74, 66.1], [0, 7.55, 64], pushK(f, K(9, 95), 0.0025), { fov: 36 }); // P8 A4: diperketat (dulu [2,7.8,66.8], 3,45 m) — Darma callback >=30% H, sama seperti S1a
+const S9b = (f: number) => dolly([1.74, 7.77, 66.43], [0, 7.55, 64], pushK(f, K(9, 95), 0.0025), { fov: 36 }); // P8 rev4.1: tarik eye 2,59→3,00 m — kepala Darma 31%→37% H (rev4 36%→42% H, melewati band di akhir angle).
 // shot 10: Bandung today — street close WITH characters (twist: Darma TUA di
 // tikungan — pria yang sama 80 tahun kemudian), then mid, then crane wide.
 // P23: S10a lama 4,87 dtk DIPECAH jadi 3 angle (3,67 + 2,40 + 2,00 dtk).
-const S10a = (f: number) => dolly([5, 2.0, 14], [2.5, 1.4, 10], pushK(f, SHOT_STARTS_F[9], 0.0025), { fov: 40 });
+const S10a = (f: number) => dolly([3, 2, 14.5], [-1, 2.0, 13], pushK(f, SHOT_STARTS_F[9], 0.0025), { fov: 40 }); // P8 rev4.1 (R2 gate, f1838): look LAMA [2,5,1,4,10] — Darma tua (-1,0,13) 4 m dari titik bidik, ~20° off-axis kiri (di tepi, tampak kecil). Look BARU TEPAT di Darma tua (tubuh 87% H, kepala 20% H) — kota modern di latar; papan BANDUNG dibaca penuh di S10b (orbit), bukan di sini.
 // P8 restudy P1 (checklist butir 3): S10b = ORBIT (bukan dolly statis) —
 // kamera mengelilingi jalan modern (sweep 25°) sambil Darma tua menatap kota.
 const S10b = orbit([0, 4, 6], 36.3, 1.23, 1.67, 8, 46, K(10, 110), 72);
