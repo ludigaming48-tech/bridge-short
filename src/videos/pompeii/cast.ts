@@ -552,7 +552,7 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
       } else {
         const lk = kCurve(f - 1850);
         put({ i: 41, o: VISITOR, okey: "visitor" }, 0, 0, 10, { mode: "stand", expr: "stern", prop: "shard", liftK: lk, headTilt: -8 * lk, mouthK: mouthKAt(f) }, 1); // R3: serius saat angkat fresko
-        put({ i: 42, o: KID, okey: "kid" }, 1.5, 0, 12, { mode: "stand", expr: "neutral", point: true, pointK: kCurve(f - 1850) }, 0.72); // R5fix1: "smile" -> "neutral" (sama — beat "membunuh")
+        put({ i: 42, o: KID, okey: "kid" }, 1.5, 0, 12, { mode: "stand", expr: "neutral", point: true, pointK: kCurve(f - 1850) }, 0.72); // R5fix1: "smile" -> "neutral" (sama — beat "membunuh") — R5fix2f DIBATALKAN: z=10 di S19b justru sembunyikan kaki di balik platform (hanya kepala+badan di atas tepi); z=12 kaki terpotong tepi bawah frame (CU, LOLOS-LEMAH) LEBIH BAIK daripada tersembunyi di balik dinding.
       }
       // R5 crosser: turis (anak) melintas (f1800-1845).
       if (f >= 1800 && f < 1845) put({ i: 43, o: KID, okey: "xt43" }, -3, 0, 12, { mode: "stand", expr: "neutral" }, 0.72,
