@@ -214,7 +214,18 @@ export class PompeiiWorld {
     // Dipendekkan jadi 220x170, pusat (0,-30) -> z -115..55: laut (z 55..395)
     // kini terlihat. Aman: semua objek kota di z<=55 (rumah<=24, kuil -38,
     // stan<=12, oven 11, strata -14, galian 8, slab 12, puing<=17.5, mound<=8).
-    const townG = new THREE.PlaneGeometry(220, 170); townG.rotateX(-Math.PI / 2);
+    // R3b: townGround DENGAN LUBANG galian (pit) — R3 hapus pitMouth saja TIDAK
+    // membuat lubang (townGround menutupi pit; S17 f1640 lantai abu datar).
+    // ShapeGeometry + hole; UV dikoreksi ke pemetaan plane (u=(x+110)/220, v=(y+85)/170).
+    const tgShape = new THREE.Shape();
+    tgShape.moveTo(-110, -85); tgShape.lineTo(110, -85); tgShape.lineTo(110, 85); tgShape.lineTo(-110, 85); tgShape.closePath();
+    const pitHole = new THREE.Path(); // pit world x 4.5-11.5, z 5.5-10.5 -> local y -40.5..-35.5
+    pitHole.moveTo(4.5, -40.5); pitHole.lineTo(11.5, -40.5); pitHole.lineTo(11.5, -35.5); pitHole.lineTo(4.5, -35.5); pitHole.closePath();
+    tgShape.holes.push(pitHole);
+    const townG = new THREE.ShapeGeometry(tgShape);
+    { const tp = townG.attributes.position as THREE.BufferAttribute; const tu = townG.attributes.uv as THREE.BufferAttribute;
+      for (let i = 0; i < tp.count; i++) tu.setXY(i, (tp.getX(i) + 110) / 220, (tp.getY(i) + 85) / 170); }
+    townG.rotateX(-Math.PI / 2);
     const townGround = new THREE.Mesh(townG, M.cobble); townGround.receiveShadow = true; townGround.position.set(0, 0, -30); R.add(townGround);
     // ---- sea: the bay south of the town (Misenum side) ----
     const seaG = new THREE.PlaneGeometry(700, 340); seaG.rotateX(-Math.PI / 2);
@@ -280,7 +291,7 @@ export class PompeiiWorld {
       this.town.add(temple);
     }
     // market stalls + cart + lanterns + cypress trees
-    for (const [x, z, kind] of [[-6, 10, "stall-green"], [4, 12, "stall-red"], [14, 2, "stall-green"]] as const) {
+    for (const [x, z, kind] of [[-6, 10, "stall-green"], [12, 16, "stall-red"], [14, 2, "stall-green"]] as const) { // R3b: stall-red (4,12)->(12,16), keluar foreground S5a
       const o = kitClone(kit, kind, 3.2);
       if (o) { o.position.set(x, 0, z); o.rotation.y = (x * 7) % 3; this.town.add(o); }
     }
@@ -288,7 +299,7 @@ export class PompeiiWorld {
       const o = kitClone(kit, "cart", 2.6);
       if (o) { o.position.set(-10, 0, 2); o.rotation.y = 0.7; this.town.add(o); }
     }
-    for (const [x, z] of [[1, 18], [14, 14], [-12, -2], [16, -6]] as const) { // R3: lentera (-2,18)->(1,18) keluar jalur S1c
+    for (const [x, z] of [[5, 18], [14, 14], [-12, -2], [16, -6]] as const) { // R3b: lentera (1,18)->(5,18), keluar garis S5a (tiang di belakang kepala Titus f424)
       const o = kitClone(kit, "lantern", 2.2);
       if (o) { o.position.set(x, 0, z); this.town.add(o); }
     }
@@ -321,13 +332,13 @@ export class PompeiiWorld {
       const lintel = new THREE.Mesh(new THREE.BoxGeometry(9.8, 1.3, 0.6), M.marble);
       lintel.position.set(-2.15, 5.15, 18); lintel.castShadow = true; this.town.add(lintel);
       const gatePlate = (this.plateGate = makeTextPlate("plateGate", ["POMPEII"], 2.0, 1.0, "#e8dcc0", "#2a2018")); // R3: field (lifetime)
-      gatePlate.position.set(-2.15, 5.15, 18.35); this.town.add(gatePlate);
+      gatePlate.position.set(-3.5, 5.15, 18.35); this.town.add(gatePlate); // R3b: (-2.15)->(-3.5), "POMPEII" penuh di S1c f75
     }
     for (const [x, z, h] of [[-32, -6, 9], [30, -2, 8], [-28, 20, 7], [28, 22, 9], [-36, -30, 8], [34, -30, 7]] as const) {
       const o = kitClone(kit, "tree_cone", h);
       if (o) { o.position.set(x, 0, z); o.rotation.y = (x * 13 + z * 7) % 6; this.town.add(o); }
     }
-    for (const [x, z] of [[-18, 24], [20, 24], [-30, 12]] as const) {
+    for (const [x, z] of [[-24, 30], [20, 24], [-30, 12]] as const) { // R3b: oak (-18,24)->(-24,30), keluar sudut S17b
       const o = kitClone(kit, "tree_oak", 8);
       if (o) { o.position.set(x, 0, z); this.town.add(o); }
     }
@@ -775,12 +786,17 @@ export class PompeiiWorld {
       // garis tipis) + digeser z 9,8 -> 10,3 (lebih dekat ke mulut bejana Fiorelli
       // yang miring di (8,11) — v3 offset ~300px dari bejana).
       {
-        this.pourStream = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.22, 3.9, 10), M.castWhite);
+        this.pourStream = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 3.9, 10), M.castWhite);
         this.pourStream.position.set(8, 1.5, 10.3); // R3 AUDIT 09:01: stream TETAP z=10.3 (10.8 = z pelat, kekeliruan atribusi Bot Tele); geometri pour R2 BENAR
     // R3: splashDisc dibuat SEKALI di atas (pit, l.630) — duplikat di sini DIHAPUS (scene tak ada di scope).
     // R3 BOT TELE: dinding strata S16c (digger menyikat dinding barat galian — R2 dinding tak ada di frame).
-    const digWall = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.9, 1.6), M.mud);
-    digWall.position.set(4.8, 0.45, 8.0); digWall.castShadow = true; this.pit.add(digWall); this.pourStream.scale.set(1, 0.001, 1); // R3 AUDIT 09:01: stream VERTIKAL (R2) — geometri pour BENAR, tanpa miring (arah -0.15 terbalik: puncak menjauh jug)
+    // R3b: digWall PINDAH — (4.8,8.0) menutupi badan penggali dari S16c (f1544
+    // hanya kepala di atas tembok). Kini di utara penggali, sumbu timur-barat.
+    const digWall = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.9, 0.2), M.mud);
+    digWall.position.set(6.2, 0.45, 6.0); digWall.castShadow = true; this.pit.add(digWall);
+    // R3b: lantai pit (dasar rongga padat, bukan void) — bidang gelap y=-2.59.
+    const pitFloor = new THREE.Mesh(new THREE.PlaneGeometry(7, 5), M.mud);
+    pitFloor.rotation.x = -Math.PI / 2; pitFloor.position.set(8, -2.59, 8); this.pit.add(pitFloor); this.pourStream.scale.set(1, 0.001, 1); // R3 AUDIT 09:01: stream VERTIKAL (R2) — geometri pour BENAR, tanpa miring (arah -0.15 terbalik: puncak menjauh jug)
         this.pourStream.visible = false; this.pit.add(this.pourStream);
         this.plasterPool = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 0.25, 20), M.castWhite);
         this.plasterPool.position.set(8, -2.45, 8); this.plasterPool.scale.set(0.001, 1, 0.001);
@@ -936,7 +952,7 @@ export class PompeiiWorld {
   update(id: number, f: number, cam: THREE.PerspectiveCamera, scene: THREE.Scene) {
     // R3: LIFETIME LABEL — tiap pelat hidup HANYA selama beat-nya (bug "3 METER" bocor+menetap, P21 sistemik).
     this.plate3m.visible = id === 6;
-    this.plate79.visible = id === 2 || (id === 20 && f < 2000);
+    this.plate79.visible = id === 1 || id === 2 || (id === 20 && f < 2000); // R3b: S1 kembali (R3 menyembunyikan — f75 tanpa 79 MASEHI)
     this.plate1000.visible = id === 13;
     this.plate1748.visible = id === 15 || id === 16;
     this.plate1863.visible = id === 16 || id === 17 || id === 18;

@@ -30,7 +30,7 @@ export const LIGHTS: Record<"day" | "golden" | "storm" | "dusk" | "indoor", Ligh
     lit: [1.25, 1.20, 1.12], shade: [0.20, 0.18, 0.16], lift: [0.03, 0.025, 0.02], lambert: 0.35, sideK: 0.84, term: 0.2, // R3 LIGHT: shade lebih dalam (shadow-area R2 median 15.5%, 25/60 key datar)
     charTint: [1.0, 0.94, 0.92], charShade: 0.82, charGrad: 0.09, bodyGrad: 0.24, sideTint: [0.94, 0.91, 0.86],
     blob: [0.62, 0.58, 0.58], actorShadow: false,
-    top: "#3e7fd2", hor: "#b8d0ec", skyCurve: [0.0, 0.5, 0.6], fog: "#c9cec9", fogNear: 25, fogFar: 300, sunDisc: "#000000",
+    top: "#3e7fd2", hor: "#b8d0ec", skyCurve: [0.0, 0.5, 0.6], fog: "#c9cec9", fogNear: 25, fogFar: 600, sunDisc: "#000000", // R3b: fogFar 300->600 (Vesuvius 390m 100% fog = gunung PUTIH)
     sunCol: "#fff3e0", sunI: 3.2, sky: "#dcecff", ground: "#b49a78", hemiI: 0.55,
     bias: -0.00025, normalBias: 0.015,
   },

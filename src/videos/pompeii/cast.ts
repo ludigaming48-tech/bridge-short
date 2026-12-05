@@ -116,7 +116,7 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
       // push ke arah oven/peel. pose 1->0 = tangan mulai TERENTANG (di dalam
       // oven) lalu MENARIK (peel keluar).
       const k = f / 76;
-      put({ i: 11, o: TITUS, okey: "titus" }, -7, 0, 14.5, { mode: "stand", expr: k > 0.5 ? "grin" : "neutral", headTilt: -8 * sm(k) }, 1.5,
+      put({ i: 11, o: TITUS, okey: "titus" }, -7, 0, 14.5, { mode: "stand", expr: k > 0.5 ? "stern" : "grin", headTilt: -8 * sm(k) }, 1.5,
         { dx: 0, dz: -1, so: { mode: "push", pose: 1 - k, phase: 0 } });
       // P5v4 R2 (shot list S1: 2 warga berjalan + 1 menoleh): warga A berjalan
       // ke barat di (0,20), warga B ke timur di (-4,24) — jalanan ramai di
@@ -137,8 +137,8 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
       // keduanya neutral->grin saat tangan bertemu.
       const rk = kCurve(f - 90);
       const lk = 0.36 + 0.2 * prog(f, 90, 167);
-      put({ i: 11, o: TITUS, okey: "titus" }, -2, 0, 14.5, { mode: "stand", expr: "grin", prop: "loaf", liftK: lk, headTilt: -5 * prog(f, 90, 167) }, 1.5);
-      put({ i: 12, o: ROMAN[0], okey: "r0" }, 0, 0, 14, { mode: "stand", expr: rk > 0.6 ? "grin" : "neutral", reach: true, reachK: rk, headTilt: 8 * rk });
+      put({ i: 11, o: TITUS, okey: "titus" }, -2, 0, 14.5, { mode: "stand", expr: "grin", prop: f < 140 ? "loaf" : undefined, liftK: lk, headTilt: -5 * prog(f, 90, 167) }, 1.5); // R3b: roti diserahkan f140
+      put({ i: 12, o: ROMAN[0], okey: "r0" }, 0, 0, 14, { mode: "stand", expr: rk > 0.6 ? "grin" : "neutral", reach: true, reachK: rk, prop: f >= 140 ? "loaf" : undefined, headTilt: 8 * rk }); // R3b: pelanggan pegang roti f140+
       // P5v3 (S1 hook: kota ramai vs gunung tenang): satu warga berjalan di latar
       // (march, ke barat) — jalanan terasa sibuk, bukan hanya two-shot.
       put({ i: 14, o: ROMAN[3], okey: "r3" }, 4 - 2 * prog(f, 76, 167), 0, 17, { mode: "stand" }, 1,
@@ -154,7 +154,12 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
       // f167-230) + kepala mendongak progresif + neutral->shock — BUKAN sudah menunjuk
       // sejak frame pertama. Warga ikut bereaksi selangkah kemudian (stagger).
       const sk = kCurve(f - 167);
-      put({ i: 11, o: TITUS, okey: "titus" }, -2, 0, 10, { mode: "stand", expr: sk > 0.5 ? "shock" : "neutral", shield: true, shieldK: sk, headTilt: -20 * sk }, 1.5);
+      if (id === 3 && f >= 250) {
+        // R3b ledger A1: S3 K3 Titus MENUNJUK gunung (R2 hanya shield, pointing hilang)
+        put({ i: 11, o: TITUS, okey: "titus" }, -2, 0, 10, { mode: "stand", expr: "shock", point: true, pointK: kCurve(f - 250), headTilt: -10 }, 1.5, { dx: 0, dz: -1 });
+      } else {
+        put({ i: 11, o: TITUS, okey: "titus" }, -2, 0, 10, { mode: "stand", expr: sk > 0.5 ? "shock" : "neutral", shield: true, shieldK: sk, headTilt: -20 * sk }, 1.5);
+      }
       put({ i: 12, o: ROMAN[1], okey: "r1" }, 3, 0, 12, { mode: "stand", expr: sk > 0.6 ? "shock" : "nervous", shield: true, shieldK: kCurve(f - 180), headTilt: -18 * prog(f, 180, 240) }, 1,
         { dx: -0.6, dz: 0.8 });
       put({ i: 13, o: ROMAN[4], okey: "r4" }, -5, 0, 14, { mode: "stand", expr: "nervous", shield: true, shieldK: kCurve(f - 190), headTilt: -15 * prog(f, 190, 250) }, 1,
@@ -357,7 +362,8 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
       // P5v4 S15 (f1350-1427): TIMELAPSE — R3: penggali MENGGALI (parent: S15 3/3 key tanpa orang).
       // Tumbuhan tumbuh + cahaya berubah + marker bergerak (world.ts) tetap jalan di latar.
       const k15 = 0.5 + 0.5 * Math.sin((f - 1350) * 0.25);
-      put({ i: 31, o: ARCHAEOLOGIST, okey: "arch" }, 4.0, 0, 6.5, { mode: "stand", expr: "neutral", prop: ["pick", k15], tilt: 15, mouthK: mouthKAt(f) }, 1.2);
+      put({ i: 31, o: ARCHAEOLOGIST, okey: "arch" }, 2 + 4 * prog(f, 1350, 1427), 0, 6.5, { mode: "stand", expr: "neutral", prop: ["pick", k15], tilt: 15, mouthK: mouthKAt(f) }, 1.2,
+        { dx: 1, dz: 0, so: { mode: "march", phase: t * 2.0, stride: 1.2 } }); // R3b ledger A1: timelapse BERJALAN (R3 berdiri diam, 3 key identik)
       break;
     }
     case 16: {
@@ -380,7 +386,7 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
         // (sweepK ±0.3, f1510+) + debu cetakan MEMUDAR saat disikat (world.ts).
         const rk = kCurve(f - 1480);
         const sweep = f >= 1510 ? 0.3 * Math.sin((f - 1510) * 0.3) : 0;
-        put({ i: 31, o: ARCHAEOLOGIST, okey: "arch" }, 6.2, 0, 7.3, { mode: "sit", expr: "shock", reach: true, reachK: rk, sweepK: sweep, prop: "brush", mouthK: mouthKAt(f) }, 1.2, // R3 BOT TELE: brush (5.5,8)->(6.2,7.3) WAJIB; R3: mata TERBUKA takjub (f1544 mata terpejam terbaca tidur)
+        put({ i: 31, o: ARCHAEOLOGIST, okey: "arch" }, 6.2, 0, 7.3, { mode: "sit", expr: "stern", reach: true, reachK: rk, sweepK: sweep, prop: "brush", mouthK: mouthKAt(f) }, 1.2, // R3b ledger A2: stern (menyikat = fokus, bukan kaget) // R3 BOT TELE: brush (5.5,8)->(6.2,7.3) WAJIB; R3: mata TERBUKA takjub (f1544 mata terpejam terbaca tidur)
           { dx: -0.7, dz: -0.7 }); // P5v4 R2: K3 kamera PINDAH ke BARAT (1,3,8) — hadap TIMUR (dx 0.97, R1) = punggung ke kamera (c=-0,97 → SIDE, reach/sweep TIDAK ter-render). Kini hadap BARAT-LAUT (ke dinding barat galian + kamera, c≈0,7 = FRONT) — reach/sweep/mouthK ter-render; sikat menjangkau dinding barat, bukan ke arah kamera penuh (pelajaran S11).
       }
       break;
@@ -403,7 +409,7 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
       // "smile_closed" (takjub yang khidmat, bukan grin — P6).
       if (f < 1674) {
         const tiltK = prog(f, 1556, 1620);
-        put({ i: 31, o: FIORELLI, okey: "fiorelli" }, 8.9, 0, 11, { mode: "stand", expr: "stern", prop: "jug", liftK: 0.3 + 0.3 * tiltK, tilt: 10 + 12 * tiltK, headTilt: 8 * tiltK, mouthK: mouthKAt(f) }, 1.2,
+        put({ i: 31, o: FIORELLI, okey: "fiorelli" }, 8.9, 0, 11, { mode: "stand", expr: "shock", prop: "jug", liftK: 0.3 + 0.3 * tiltK, tilt: 10 + 12 * tiltK, headTilt: 8 * tiltK, mouthK: mouthKAt(f) }, 1.2, // R3b ledger A2: shock/kagum mata terbuka (R3 stern = mengantuk)
           { dx: 0, dz: -1 });
       } else {
         const lk = kCurve(f - 1674);

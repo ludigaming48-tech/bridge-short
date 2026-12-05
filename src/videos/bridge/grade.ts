@@ -156,7 +156,7 @@ export class GradeEffect extends Effect {
 //   golden: stronger S (darks .1 -> .09, mids .5 -> .54), blue-violet shadow tint, orange highlight tint, heavier vignette.
 export const GRADE_DAY2: GradeParams = {
   ky: [0, 0.1, 0.28, 0.6, 0.835, 0.945, 1],
-  sat: [1.0, 1.05, 1.0],
+  sat: [1.0, 1.20, 1.0], // R3b N2 TEST (mids 1.05->1.20; ukur JRENG+N2, revert bila buruk)
   // D2-bis (QA C B6/B7 f1796: lereng kerucut day B−R +27, hue 210°): tintS
   // lama [0.01,0.002] SENGAJA "a hint of violet in shadows" (komentar refit
   // round-2) — itu pendorong biru ke-2 sesudah fog biru. Diubah ke [-0.01,0.002]
@@ -168,7 +168,7 @@ export const GRADE_DAY2: GradeParams = {
 };
 export const GRADE_GOLDEN2: GradeParams = {
   ky: [0, 0.09, 0.245, 0.54, 0.8, 0.93, 1],
-  sat: [1.0, 1.12, 1.15],
+  sat: [1.0, 1.00, 1.15], // R3b N2 TEST (mids 1.12->1.00; S19/S20 sat 0.65 turun)
   // F-01 exact (rulebook §3.2 / draft F-01): tintS [-0.01, 0.004] pulls blue
   // out of the shadows, tintM [-0.006, 0.002] warms the mids.
   tintS: [-0.01, 0.004], tintM: [-0.006, 0.002], tintH: [-0.012, 0.006],
@@ -181,19 +181,19 @@ export const GRADE_GOLDEN2: GradeParams = {
 // indoor: S-curve day, mids dihangatkan (lampu).
 export const GRADE_STORM: GradeParams = {
   ky: [0, 0.1, 0.28, 0.6, 0.835, 0.945, 1],
-  sat: [0.9, 0.95, 0.95],
+  sat: [0.9, 1.05, 0.95], // R3b N2 TEST (mids 0.95->1.05)
   tintS: [0.01, -0.002], tintM: [0.005, -0.002], tintH: [0, 0],
   vig: [0.12, 0.45],
 };
 export const GRADE_DUSK: GradeParams = {
   ky: [0, 0.09, 0.245, 0.54, 0.8, 0.93, 1],
-  sat: [0.9, 0.95, 1.0],
+  sat: [0.9, 1.05, 1.0], // R3b N2 TEST (mids 0.95->1.05)
   tintS: [-0.005, 0.002], tintM: [-0.003, 0.001], tintH: [-0.006, 0.003],
   vig: [0.2, 0.4],
 };
 export const GRADE_INDOOR: GradeParams = {
   ky: [0, 0.1, 0.28, 0.6, 0.835, 0.945, 1],
-  sat: [1.0, 1.05, 1.0],
+  sat: [1.0, 1.15, 1.0], // R3b N2 TEST (mids 1.05->1.15)
   tintS: [-0.01, 0.002], tintM: [-0.008, 0.004], tintH: [-0.004, 0.002],
   vig: [0.12, 0.45],
 };

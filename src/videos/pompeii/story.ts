@@ -188,7 +188,7 @@ const S5b = (f: number) => dolly([5, 3.5, 13], [2, 1, 8], pushK(f, 415, 0.001), 
 // K3 f600 shake + push-in ke balok ke-3 jatuh, fov 42.
 const S6a = (f: number) => dolly([-4, 3.5, 15], [1.2, 1.8, 7], pushK(f, 514, 0.001), { fov: 48 }); // R3: barat + naik 0.5m (atap maks 15% atas)
 const S6b = (f: number) => dolly([-4, 3.5, 15], [0.8, 1.5, 5.5], pushK(f, 514, 0.001), { fov: 44 }); // R3: CU pelat + naik 0.5m
-const S6c = (f: number) => dolly([-4, 3.5, 14.5], [2, 1.0, 8], pushK(f, 514, 0.001), { fov: 42 }); // R3: barat + naik 0.5m
+const S6c = (f: number) => dolly([-4, 3.5, 14.5], [2, 1.0, 10.5], pushK(f, 514, 0.001), { fov: 42 }); // R3b: look ikut lari Titus (f610 Titus 123%W OUT; look z 8->10.5 -> ~43%W)
 // P5v4 S7 (f621-710): dilemma — Titus TORN close-up dari selatan (v3 S4a,
 // shake kuat saat surge tiba f621-645) -> K2 f680 WHIP PAN 6f dari surge ke
 // Titus + dolly-in, fov 40. Surge + Titus DALAM 1 FRAME (QA-P27).
@@ -231,7 +231,7 @@ const S12b = (f: number) => dolly([-2, 2.5, 101], [-4, 1.8, 98], pushK(f, 1069, 
 // mengikuti tangan) -> K2 f1220 CU tangan + pelat "1.000+" via insertCU
 // (target pelat 40% H, tinggi pelat 0,6 m).
 const S13a = (f: number) => dolly([-4, 2.5, -4], [0.8, 1.2, -11], pushK(f, 1167, 0.001), { fov: 40 }); // R3: mundur (arkeolog 50%W + 1.000+ penuh)
-const S13b = (f: number) => dolly([3, 2.8, -2], [2, 1.2, -11.5], pushK(f, 1167, 0.0015), { fov: 40 }); // R3: creep 0.15%/f
+const S13b = (f: number) => dolly([3, 2.8, -2], [0.8, 1.2, -11.5], pushK(f, 1167, 0.0015), { fov: 40 }); // R3b: look x 2->0.8, arkeolog utuh (R3 f1250 setengah terpotong kiri)
 // P5v4 S14 (f1270-1350): slow dolly kota sunyi terkubur abu (v3 S7b) ->
 // K2 f1310 CU arkeolog menyikat abu dari cetakan, fov 38.
 const S14a = (f: number) => dolly([5, 3.0, -4], [0.8, 1.0, -11], pushK(f, 1270, 0.001), { fov: 42 }); // R3: mundur (konteks galian, bukan dinding polos)
