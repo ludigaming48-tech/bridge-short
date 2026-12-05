@@ -270,18 +270,18 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
       // (kapal ke utara, ke Pompeii — world.ts, berlayar dari t=26.865).
       // P5v3 (t=30s, screenshot L): S5a lengan NAIK menunjuk (pointK 0->1,
       // f806-850) + kepala mendongak; S5b lengan NAIK melambai (waveK 0->1,
-      // f883-920) + shock->pained — BUKAN pose statis. Pliny pindah ke (-4,98)
+      // f883-920) + shock->sad — BUKAN pose statis. Pliny pindah ke (-4,98)
       // (BARAT meja — cast.ts; v2 (-2,98) = tepat di sumbu meja, meja mendominasi
       // tengah frame + menutupi kapal). Kamera S5b MENDEKAT (story.ts):
       // Pliny ≥30% (v1 23-25% = terlalu kecil, "cuman di zoom" kota).
       // P6 V2: lambaian BUKAN lambaian ceria — ini sinyal putus asa ke kapal
-      // penyelamat (pamannya berlayar ke bahaya); ekspresi "pained", BUKAN "grin".
+      // penyelamat (pamannya berlayar ke bahaya); ekspresi "sad", BUKAN "grin". // R3c: "pained"->"sad" (gigi mengertak f920/f950)
       if (f < 883) {
         const pk = kCurve(f - 806);
         put({ i: 21, o: PLINY, okey: "pliny" }, -4, 0, 98, { mode: "stand", expr: pk > 0.5 ? "shock" : "neutral", point: true, pointK: pk, headTilt: -15 * pk, mouthK: mouthKAt(f) }, 1.2);
       } else {
         const wk = kCurve(f - 883);
-        put({ i: 21, o: PLINY, okey: "pliny" }, -4, 0, 98, { mode: "stand", expr: wk > 0.6 ? "pained" : "shock", wave: 0.5 + 0.5 * Math.sin(t * 6), waveK: wk, headTilt: -8 * wk, mouthK: mouthKAt(f) }, 1.2);
+        put({ i: 21, o: PLINY, okey: "pliny" }, -4, 0, 98, { mode: "stand", expr: wk > 0.6 ? "sad" : "shock", wave: 0.5 + 0.5 * Math.sin(t * 6), waveK: wk, headTilt: -8 * wk, mouthK: mouthKAt(f) }, 1.2);
       }
       break;
     }
@@ -362,8 +362,8 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
       // P5v4 S15 (f1350-1427): TIMELAPSE — R3: penggali MENGGALI (parent: S15 3/3 key tanpa orang).
       // Tumbuhan tumbuh + cahaya berubah + marker bergerak (world.ts) tetap jalan di latar.
       const k15 = 0.5 + 0.5 * Math.sin((f - 1350) * 0.25);
-      put({ i: 31, o: ARCHAEOLOGIST, okey: "arch" }, 2 + 4 * prog(f, 1350, 1427), 0, 6.5, { mode: "stand", expr: "neutral", prop: ["pick", k15], tilt: 15, mouthK: mouthKAt(f) }, 1.2,
-        { dx: 1, dz: 0, so: { mode: "march", phase: t * 2.0, stride: 1.2 } }); // R3b ledger A1: timelapse BERJALAN (R3 berdiri diam, 3 key identik)
+      put({ i: 31, o: ARCHAEOLOGIST, okey: "arch" }, 6.0 + 1.5 * prog(f, 1350, 1427), 0, 7.0, { mode: "stand", expr: "neutral", prop: ["pick", k15], tilt: 15, mouthK: mouthKAt(f) }, 1.2,
+        { dx: 1, dz: 0, so: { mode: "march", phase: t * 2.0 + 1.2, stride: 1.2 } }); // R3c: fase +1.2 (f1420 mid-stride, bukan berhenti) // R3b ledger A1: timelapse BERJALAN
       break;
     }
     case 16: {
@@ -386,7 +386,7 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
         // (sweepK ±0.3, f1510+) + debu cetakan MEMUDAR saat disikat (world.ts).
         const rk = kCurve(f - 1480);
         const sweep = f >= 1510 ? 0.3 * Math.sin((f - 1510) * 0.3) : 0;
-        put({ i: 31, o: ARCHAEOLOGIST, okey: "arch" }, 6.2, 0, 7.3, { mode: "sit", expr: "stern", reach: true, reachK: rk, sweepK: sweep, prop: "brush", mouthK: mouthKAt(f) }, 1.2, // R3b ledger A2: stern (menyikat = fokus, bukan kaget) // R3 BOT TELE: brush (5.5,8)->(6.2,7.3) WAJIB; R3: mata TERBUKA takjub (f1544 mata terpejam terbaca tidur)
+        put({ i: 31, o: ARCHAEOLOGIST, okey: "arch" }, 6.2, 0, 7.3, { mode: "sit", expr: "neutral", reach: true, reachK: rk, sweepK: sweep, prop: "brush", mouthK: mouthKAt(f) }, 1.2, // R3c: neutral (R3b stern = mata setengah tertutup, terbaca mengantuk) // R3 BOT TELE: brush (5.5,8)->(6.2,7.3) WAJIB; R3: mata TERBUKA takjub
           { dx: -0.7, dz: -0.7 }); // P5v4 R2: K3 kamera PINDAH ke BARAT (1,3,8) — hadap TIMUR (dx 0.97, R1) = punggung ke kamera (c=-0,97 → SIDE, reach/sweep TIDAK ter-render). Kini hadap BARAT-LAUT (ke dinding barat galian + kamera, c≈0,7 = FRONT) — reach/sweep/mouthK ter-render; sikat menjangkau dinding barat, bukan ke arah kamera penuh (pelajaran S11).
       }
       break;

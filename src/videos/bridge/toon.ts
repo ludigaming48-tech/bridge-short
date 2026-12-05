@@ -683,7 +683,7 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     arms.push({ pts: [S, lerp2(hg[1], [tcx + 1.25 * T.a + 6 * u, S[1] - 0.55 * HH], k), shieldHand], front: true });
   } else if (cover || coverK !== undefined) {
     // P5: both hands over the head, protecting from falling pumice — hands
-    // ABOVE the crown (crown - 0.5*HH), arms up-out on clear diagonals. The
+    // ABOVE the crown (crown - 0.25*HH), arms up-out on clear diagonals. The
     // hands clear the head entirely, so no after-head drawing is needed.
     // P5v2: coverK 0..1 — kedua tangan NAIK dari gantung ke atas kepala
     // (tanpa coverK = penuh, perilaku lama).
@@ -691,7 +691,7 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     for (const side of [-1, 1]) {
       const S = sh(side);
       const hg = hang(side, side > 0 ? sw : -sw);
-      arms.push({ pts: [S, lerp2(hg[1], [tcx + side * 1.3 * T.a, S[1] - 0.55 * HH], k), lerp2(hg[2], [tcx + side * 0.9 * H.a, crown - 0.5 * HH], k)], front: true });
+      arms.push({ pts: [S, lerp2(hg[1], [tcx + side * 1.1 * T.a, S[1] - 0.45 * HH], k), lerp2(hg[2], [tcx + side * 0.55 * H.a, crown - 0.25 * HH], k)], front: true }); // R3c (Pompeii S5): tangan lebih dekat+rendah (R3b: tangan di atas ubun-ubun terbaca antena/tiang emas)
     }
   } else if (torn || tornK !== undefined) {
     // P5: torn between two choices — left hand down-left (oven/livelihood),

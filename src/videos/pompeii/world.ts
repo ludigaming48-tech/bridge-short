@@ -82,6 +82,7 @@ export class PompeiiWorld {
   private clouds: THREE.Mesh[] = [];
   private volcano = new THREE.Group();
   private smoke: THREE.Mesh[] = [];
+  private smokeCols: THREE.Mesh[] = []; // R3c: kolom asap S7 (gate shot — R3b: muncul di semua shot)
   private craterGlow: THREE.Mesh;
   // R3: label lifetime — field pelat (diisi di constructor, visibility di update()).
   private plate3m: THREE.Group; private plate79: THREE.Group; private plate1000: THREE.Group;
@@ -179,8 +180,8 @@ export class PompeiiWorld {
     M.grass = lam("grassPomp", () => ({ map: grassHD() }));
     M.wood = lam("woodPomp", () => ({ map: stoneHD("woodPomp", ["#8a6a44", "#7d5f3c", "#96744e", "#745736"], "#5d4526") }));
     M.dark = lam("darkPomp", () => ({ color: "#2a2622" }));
-    M.volcano = lam("volcanoPomp", () => ({ map: stoneHD("volcanoPomp", ["#4a4038", "#423832", "#54483e", "#38302a"], "#2a241e") })); // R3: gelap #4a4038 (R2 putih = salju)
-    M.volcanoTop = lam("volcanoTopPomp", () => ({ map: stoneHD("volcanoTopPomp", ["#4a4038", "#423832", "#54483e", "#38302a"], "#2a241e") }));
+    M.volcano = lam("volcanoPomp", () => ({ color: "#8a8a8a", map: stoneHD("volcanoPomp", ["#4a4038", "#423832", "#54483e", "#38302a"], "#2a241e") })); // R3c: color #8a8a8a x map gelap (R3: #4a4038; fog siang bikin pucat — ukur f930)
+    M.volcanoTop = lam("volcanoTopPomp", () => ({ color: "#8a8a8a", map: stoneHD("volcanoTopPomp", ["#4a4038", "#423832", "#54483e", "#38302a"], "#2a241e") })); // R3c: color #8a8a8a x map gelap
     M.ash = lam("ashPomp", () => ({ map: stoneHD("ashPomp", ["#9a938a", "#8d867c", "#a39c92", "#7e776c"], "#5d574e") }));
     M.ashFlat = new THREE.MeshBasicMaterial({ color: "#8d867c", transparent: true, opacity: 0.85 });
     M.sea = lam("seaPomp", () => ({ color: "#3d7ea6" }));
@@ -237,8 +238,8 @@ export class PompeiiWorld {
       cone.position.set(VESUVIUS[0], 65, VESUVIUS[2]); cone.castShadow = true; this.volcano.add(cone);
       const top = new THREE.Mesh(new THREE.CylinderGeometry(28, 42, 18, 24), M.volcanoTop);
       top.position.set(VESUVIUS[0], 122, VESUVIUS[2]); this.volcano.add(top);
-      this.craterGlow = new THREE.Mesh(new THREE.CircleGeometry(26, 24), M.glow);
-      this.craterGlow.rotation.x = 0; this.craterGlow.position.set(VESUVIUS[0], 128, VESUVIUS[2] + 5); // R3: vertikal di bibir kawah selatan (R2 horizontal = nihil dari darat)
+      this.craterGlow = new THREE.Mesh(new THREE.CircleGeometry(12, 24), M.glow); // R3c: r 26->12 (R3b: kubah pink di puncak)
+      this.craterGlow.rotation.x = 0; this.craterGlow.position.set(VESUVIUS[0], 122, VESUVIUS[2] + 5); // R3c: y 128->122 masuk mulut kawah (R3: vertikal di bibir kawah selatan)
       this.volcano.add(this.craterGlow);
       // smoke column: stacked puffs rising and drifting south with the wind
       for (let i = 0; i < 8; i++) {
@@ -316,7 +317,7 @@ export class PompeiiWorld {
     // R3 INK: kolom asap di langit S7 (R2: f690 langit oranye DATAR void tanpa detail).
     for (const [sx, sy, sz] of [[-15, 20, -40], [-25, 25, -60]] as const) {
       const sm = new THREE.Mesh(new THREE.CylinderGeometry(3, 4, 20, 10), new THREE.MeshBasicMaterial({ color: "#5a4a3a", transparent: true, opacity: 0.55, fog: false }));
-      sm.position.set(sx, sy, sz); this.town.add(sm);
+      sm.position.set(sx, sy, sz); this.town.add(sm); this.smokeCols.push(sm); // R3c: gate ke S7 saja
     }
     // ---- P5v4 R2: GAPURA "POMPEII" (S1 wide) — pelat diegetik di ambang
     // gerbang kota (belum pernah dibangun — grep 0 hit di R1). Tiang batu di
@@ -545,9 +546,9 @@ export class PompeiiWorld {
       // 24%W/55%H, terpotong tepi kiri (pelat 1,6 m); NDC R2: 51%W/52%H
       // f900, 52%W/47%H f930 — tengah frame, tidak menutupi Pliny (29-36%W).
       const badge = (this.platePliny = makeTextPlate("platePliny", ["PLINIUS MUDA"], 0.8, 0.4)); // R3: 0.8x0.4 muka meja (R2 1.6x0.8 di belakang meja = "US MU")
-      badge.position.set(-3.0, 2.2, 97.7); this.terrace.add(badge); // R3: berdiri di atas meja (y=2.2, di atas zona subtitle)
+      badge.position.set(-2.8, 2.2, 97.7); this.terrace.add(badge); // R3c: x -3.0->-2.8 (angka stickman; R3: berdiri di atas meja)
       const badgeBase = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.05, 0.1), M.woodDark);
-      badgeBase.position.set(-3.0, 2.0, 97.7); this.terrace.add(badgeBase); // R3: alas lencana di atas meja
+      badgeBase.position.set(-2.8, 2.0, 97.7); this.terrace.add(badgeBase); // R3c: ikut lencana
       // P5v4 R2 — JRENG S10 (colorful 61,6-63,7, bar 70): mangkuk buah +
       // kain teal di meja tulis — aksen hue hangat/dingin di foreground bawah
       // frame (oranye/merah/ungu/teal) tanpa menaikkan saturasi global.
@@ -659,7 +660,7 @@ export class PompeiiWorld {
       // di barat (luar frame, pandangan ke tenggara) — aman.
       {
         const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.28, 0.5, 12), M.wood);
-        basket.position.set(5.5, 0.25, 7.5); basket.castShadow = true; this.pit.add(basket); // R3: geser timur (masuk frame)
+        basket.position.set(4.8, 0.25, 8.2); basket.castShadow = true; this.pit.add(basket); // R3c: (5.5,7.5)->(4.8,8.2) keluar badan K3 (R3b: keranjang memotong badan)
         const spade = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.1, 0.3), M.wood);
         spade.position.set(6.0, 0.55, 7.9); spade.rotation.z = 0.35; spade.rotation.x = -0.2; this.pit.add(spade); // R3: geser timur (S16c sekop IN 38%W)
         for (const [mx, mz] of [[4.0, 8.5], [7.0, 8.5]] as const) { // R3: gundukan geser timur (R2 OUT bawah 131-163%H)
@@ -675,7 +676,7 @@ export class PompeiiWorld {
       head.position.set(px + 0.95, -D + 0.38, pz + 0.1); head.castShadow = true;
       this.castFigure.add(head);
       const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.6, 4, 8), M.castWhite);
-      arm.rotation.z = Math.PI / 2 - 0.5; arm.position.set(px - 0.1, -D + 0.3, pz + 0.45);
+      arm.rotation.z = Math.PI / 2 - 0.9; arm.position.set(px + 0.2, -D + 0.5, pz + 0.2); // R3c: lengan melintang di dada (R3b: kapsul putih terbaca pil/roti)
       this.castFigure.add(arm);
       this.pit.add(this.castFigure);
       // P5v2: debu abu di atas cetakan — MEMUDAR saat arkeolog menyikat (S8b,
@@ -706,19 +707,19 @@ export class PompeiiWorld {
         const fiorelli = (this.plateFiorelli = makeTextPlate("plateFiorelli", ["FIORELLI"], 0.8, 0.4)); // R3: field (lifetime)
         fiorelli.position.set(9, 1.6, 5.0); fiorelli.rotation.y = Math.PI; this.pit.add(fiorelli); // R3: geser 1m kanan (R2 "…ELLI" terpotong)
         const y1863 = (this.plate1863 = makeTextPlate("plate1863", ["1863"], 0.9, 0.45)); // R3: field (lifetime)
-        y1863.position.set(9.5, 0.95, 10.5); y1863.rotation.y = -2.86; this.pit.add(y1863); // R3: (7.6,9.0)->(9.5,10.5) keluar koridor stream
+        y1863.position.set(10.8, 0.95, 12.2); y1863.rotation.y = -2.86; this.pit.add(y1863); // R3c: (9.5,10.5)->(10.8,12.2) keluar koridor stream S17
         // peti peralatan (set dressing A5) di tepi galian tenggara.
         const crate = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.7, 0.9), M.wood);
-        crate.position.set(9.5, 0.35, 10.5); crate.rotation.y = -2.86; crate.castShadow = true; this.pit.add(crate); // R3: ikut pelat 1863
+        crate.position.set(10.8, 0.35, 12.2); crate.rotation.y = -2.86; crate.castShadow = true; this.pit.add(crate); // R3c: ikut pelat 1863
       }
       // ---- P5v3 §6.9: papan situs "1.700 TAHUN" / "1748" (S8) ----
       // Di (5.5,5.0), selatan galian — ~4.7° dari sumbu S8a (kamera (9,3.2,11)
       // -> (7,0.8,7)), dalam frame. Menghadap kamera timur-laut (rot y 0.52).
       {
         const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.2, 0.12), M.wood);
-        post.position.set(3.75, 0.6, 4.76); this.pit.add(post); // R3: tiang ke BELAKANG papan (R2 di tengah papan = "1.700 TAHUN"+"17 48" terbelah)
+        post.position.set(2.95, 0.6, 4.76); this.pit.add(post); // R3c: ikut papan (R3: tiang ke BELAKANG papan)
         const board = (this.plate1748 = makeTextPlate("plate1748", ["1.700 TAHUN", "1748"], 1.6, 0.8, "#d8cba8", "#2a2018")); // R3: 1.6x0.8 (R2 2.2x1.1 terpotong kanan f1480)
-        board.position.set(4.0, 1.0, 5.2); board.rotation.y = 0.52; this.pit.add(board); // R3: geser barat (masuk frame S16a 38-81%W + S15a)
+        board.position.set(3.2, 1.15, 5.2); board.rotation.y = 0.52; this.pit.add(board); // R3c: (4.0,1.0)->(3.2,1.15) keluar jalur penggali (R3b: tertutup kepala f1400/f1420)
       }
       // ---- P18 (L 2026-12-04 19:39): GARIS WAKTU 79 -> 1748 -> 1863 (S8) ----
       // Kronologi WAJIB garis waktu berlabel tahun lengkap, bukan hanya subtitle.
@@ -773,7 +774,7 @@ export class PompeiiWorld {
         }
         this.timelineMarker = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10),
           new THREE.MeshBasicMaterial({ color: "#ff7a26" }));
-        this.timelineMarker.position.set(0.07, 1.08, -1.5); tl.add(this.timelineMarker);
+        this.timelineMarker.position.set(0.07, 0.45, -1.5); tl.add(this.timelineMarker); // R3c: y 1.08->0.45 duduk di bar (R3b: melayang 13cm di atas papan)
         this.pit.add(tl);
       }
       // ---- P5v3 §6.6 (H2): stream plester + kolam plester (S9a) ----
@@ -786,8 +787,9 @@ export class PompeiiWorld {
       // garis tipis) + digeser z 9,8 -> 10,3 (lebih dekat ke mulut bejana Fiorelli
       // yang miring di (8,11) — v3 offset ~300px dari bejana).
       {
-        this.pourStream = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 3.9, 10), M.castWhite);
+        this.pourStream = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.28, 3.9, 10), M.castWhite); // R3c: r 0.14/0.16->0.20/0.28 (R3b: tiang putih)
         this.pourStream.position.set(8, 1.5, 10.3); // R3 AUDIT 09:01: stream TETAP z=10.3 (10.8 = z pelat, kekeliruan atribusi Bot Tele); geometri pour R2 BENAR
+        this.pourStream.rotation.x = 0.17; // R3c: miring ~10° ke utara (bawah ke arah kolam; puncak tetap di jug — kompensasi di update())
     // R3: splashDisc dibuat SEKALI di atas (pit, l.630) — duplikat di sini DIHAPUS (scene tak ada di scope).
     // R3 BOT TELE: dinding strata S16c (digger menyikat dinding barat galian — R2 dinding tak ada di frame).
     // R3b: digWall PINDAH — (4.8,8.0) menutupi badan penggali dari S16c (f1544
@@ -1023,13 +1025,14 @@ export class PompeiiWorld {
     // ---- volcano: smoke column + crater glow follow the eruption ----
     const er = eruptionAt(t);
     this.volcano.visible = true;
-    (this.craterGlow.material as THREE.MeshBasicMaterial).opacity = 0.85 * er * (0.85 + 0.15 * Math.sin(t * 3)); // R3: craterGlow BERDENYUT (YT4: nihil di semua key)
+    (this.craterGlow.material as THREE.MeshBasicMaterial).opacity = er <= 0.02 ? 0 : Math.max(0.75, 0.85 * er * (0.85 + 0.15 * Math.sin(t * 3))); // R3c: oranye PADAT saat erupsi (R3: pink/lavender saat er 0.55-0.75)
     this.smoke.forEach((m, i) => {
       const g = er * (0.55 + 0.45 * Math.sin(t * 0.7 + i * 1.3));
       m.scale.setScalar(Math.max(0.001, (18 + i * 7) * (0.4 + 0.6 * er)));
       (m.material as THREE.MeshBasicMaterial).opacity = 0.15 + 0.55 * Math.max(0, g);
       m.visible = er > 0.02;
     });
+    this.smokeCols.forEach((m) => { m.visible = id === 7; }); // R3c: kolom asap HANYA di S7 (R3b: 2 silinder abu melayang f930/f75)
     // ---- surge: grey wall racing from the volcano toward the town (shot 4) ----
     const sg = surgeAt(t);
     this.surge.visible = sg > 0.01;
@@ -1115,7 +1118,7 @@ export class PompeiiWorld {
     // (c) garis telusur TUMBUH mengikuti tangan (S13/S14, f1167-1350).
     const tk = id === 13 || id === 14 ? smooth((f - 1167) / 183) : 0;
     this.traceLine.scale.x = Math.max(0.001, tk);
-    this.traceLine.position.x = 0.8 - 0.8 * tk;
+    this.traceLine.position.x = 0.5 - 0.8 * tk; // R3c: anchor 0.8->0.5 (tepi timur x=0.5, bersih dari kepala)
     this.traceLine.visible = (id === 13 || id === 14) && tk > 0.001;
     // (d) puing S4 muncul saat abu turun (ashAt > 0.3, dari S3), bukan di S1 damai.
     this.debris.visible = ash > 0.3;
@@ -1134,8 +1137,8 @@ export class PompeiiWorld {
     });
     // panel atap: miring + jatuh bersama balok ke-3 (f600).
     const pk2 = smooth((f - 600) / 25);
-    this.roofPanel.position.y = 3.5 - 3.0 * pk2;
-    this.roofPanel.rotation.x = 0.5 * pk2;
+    this.roofPanel.position.y = 3.5 - 3.35 * pk2; // R3c: jatuh DATAR (R3b: miring 28.6° = dinding bata, anak 90% tertutup)
+    this.roofPanel.rotation.x = 0.12 * pk2;
     this.roofPanel.rotation.z = 0.2 * pk2;
     // debu di tiap jatuhan: muncul saat balok jatuh, membesar + memudar ~50 frame.
     this.roofDust.forEach((d, k) => {
@@ -1162,7 +1165,9 @@ export class PompeiiWorld {
     if (this.pourStream.visible) {
       const sk = Math.max(0.001, pourK);
       this.pourStream.scale.set(1, sk, 1);
-      this.pourStream.position.y = 1.5 - 1.95 * sk;
+      // R3c: miring 0.17 rad — kompensasi posisi agar puncak TETAP di jug (8, 1.5, 10.3)
+      this.pourStream.position.y = 1.5 - 1.95 * sk * Math.cos(0.17);
+      this.pourStream.position.z = 10.3 - 1.95 * sk * Math.sin(0.17);
     this.splashDisc.visible = this.pourStream.visible;
     if (this.splashDisc.visible) this.splashDisc.scale.set(Math.max(0.001, pourK), 1, Math.max(0.001, pourK)); // R3: cipratan membesar bersama stream // pusat turun, ujung atas tetap
     }
