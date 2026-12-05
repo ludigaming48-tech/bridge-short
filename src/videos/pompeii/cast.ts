@@ -121,6 +121,13 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
     // R5fix1: prop front diteruskan ke side (bodySide menggambar prop di
     // tangan near bila driver belum menyetelnya — quill/brush/pick/jug/loaf).
     if (so2.prop === undefined && fo2.prop !== undefined) so2.prop = fo2.prop;
+    // R5fix3 (S14): touch front diteruskan ke side — pola yang sama seperti
+    // prop di atas. Driver (brushDust/digReveal) hanya menyetel fo.touch;
+    // tanpa ini bodySide tidak pernah tahu tangan harus ke lantai dan sikat
+    // melayang di ketinggian lutut (f1290 GAGAL; akar fix2 butir 15 tidak
+    // pernah sampai ke profile). Hanya brushDust/digReveal yang menyetel
+    // touch, jadi hanya S14/S16 berlutut yang berubah.
+    if (so2.touch === undefined && fo2.touch !== undefined) so2.touch = fo2.touch;
     // worldX sepanjang arah hadap (dx,dz); yOff = lompatan (naik saja).
     const wx = x + drv.worldX * dx;
     const wz = z + drv.worldX * dz;
@@ -167,8 +174,8 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
       // keduanya neutral->grin saat tangan bertemu.
       const rk = kCurve(f - 90);
       const lk = 0.36 + 0.2 * prog(f, 90, 167);
-      put({ i: 11, o: TITUS, okey: "titus" }, -2, 0, 14.5, { mode: "stand", expr: "smile_closed", prop: f < 140 ? "loaf" : undefined, liftK: lk, headTilt: -5 * prog(f, 90, 167) }, 1.5); // R3b: roti diserahkan f140 | R5: "grin" -> "smile_closed"
-      put({ i: 12, o: ROMAN[0], okey: "r0" }, 0, 0, 14, { mode: "stand", expr: rk > 0.6 ? "smile_closed" : "neutral", reach: true, reachK: rk, prop: f >= 140 ? "loaf" : undefined, headTilt: 8 * rk }); // R3b: pelanggan pegang roti f140+ | R5: "grin" -> "smile_closed"
+      put({ i: 11, o: TITUS, okey: "titus" }, -2, 0, 14.5, { mode: "stand", expr: "smile_closed", prop: f < 124 ? "loaf" : undefined, liftK: lk, headTilt: -5 * prog(f, 90, 167) }, 1.5); // R3b: roti diserahkan f124 (release handOver t=1.6) | R5: "grin" -> "smile_closed" | R5fix3: f140->f124 (dulu roti pindah SETELAH tangan berpisah)
+      put({ i: 12, o: ROMAN[0], okey: "r0" }, -1.6, 0, 14.2, { mode: "stand", expr: rk > 0.6 ? "smile_closed" : "neutral", reach: true, reachK: rk, prop: f >= 124 ? "loaf" : undefined, headTilt: 8 * rk }); // R3b: pelanggan pegang roti f124+ | R5fix3: (0,14)->(-1.6,14.2) — jarak ke Titus 2,0 m -> 0,85 m; tangan Titus (+0,20 m) + tangan pelanggan (-0,14 m) BERTEMU di roti (-1,80); dulu tangan 0,46 m berjauhan (f120 GAGAL)
       // P5v3 (S1 hook: kota ramai vs gunung tenang): satu warga berjalan di latar
       // (march, ke barat) — jalanan terasa sibuk, bukan hanya two-shot.
       put({ i: 14, o: ROMAN[3], okey: "r3" }, 4, 0, 17, { mode: "stand" }, 1,
@@ -513,6 +520,15 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
       // celah 1,2 m (f1660). Kini (8,0,10,9) menghadap barat-laut: kendi ~8,44 vs
       // stream 8,3 = celah 0,14 m (kendi di atas kepala stream); S18 ikut pindah
       // (lompat 0,9 m di cut f1674, kamera juga cut).
+      // R5fix3: fix2 SALAH LAGI — celah 0,14 m itu ANGKA DUNIA, bukan layar.
+      // Frame f1660 membuktikan: kendi di ~91%W, puncak stream di ~52%W =
+      // celah ~30%W (kamera S17b tinggi/menukik memperkuat selisih z 0,8 m).
+      // Perbaikan DUNIA tidak pernah memperbaiki LAYAR (Tahap 0.5). Kini
+      // DIHITUNG DARI LAYAR (ray-cast tiga.js /tmp/proj17b.mjs): Fiorelli
+      // (8.6,10.65) + stream (8.04,11.11) — puncak stream TEPAT di bibir
+      // kendi dalam frame S17b; stream SAJA tidak cukup (kolam jatuh di luar
+      // galian z=10.83), jadi Fiorelli ikut geser (dx+0,6, dz-0,25; kaki
+      // tetap di rumput selatan rim). S18 ikut pindah (tanpa lompat).
       // liftK 0,3+0,5·tiltK -> 0,3+0,3·tiltK (jug di tinggi dada ~1,5 m = ujung
       // atas stream; liftK 0,8 lama menaruh jug di telinga).
       // S9b (f1674-1792): cetakan NAIK keluar dari rongga (world.ts) + Fiorelli
@@ -522,11 +538,11 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
         const tiltK = prog(f, 1556, 1620);
         // R5 P-D2: liftK 0.45+0.45 -> 0.35+0.35 (kendi lebih rendah; driver cap
         // 0.80 — mulut jug turun bertemu puncak stream y 1.60).
-        put({ i: 31, o: FIORELLI, okey: "fiorelli" }, 8.0, 0, 10.9, { mode: "stand", expr: "shock", prop: "jug", liftK: 0.35 + 0.35 * tiltK, tilt: 10 + 12 * tiltK, headTilt: 8 * tiltK, mouthK: mouthKAt(f) }, 1.2, // R3b ledger A2: shock/kagum mata terbuka (R3 stern = mengantuk)
-          { dx: -0.5, dz: -0.86 });
+        put({ i: 31, o: FIORELLI, okey: "fiorelli" }, 8.6, 0, 10.65, { mode: "stand", expr: "shock", prop: "jug", liftK: 0.35 + 0.35 * tiltK, tilt: 10 + 12 * tiltK, headTilt: 8 * tiltK, mouthK: mouthKAt(f) }, 1.2, // R3b ledger A2: shock/kagum mata terbuka (R3 stern = mengantuk)
+          { dx: -0.5, dz: -0.86 }); // R5fix3: (8.0,10.9)->(8.6,10.65) — kendi ke atas stream DALAM FRAME S17b (dx+0.6 timur = bibir kendi geser kiri layar ~18%W, dz-0.25 = kaki tetap di rumput selatan rim z=10.6); S18 ikut pindah (tanpa lompat di cut f1674)
       } else {
         const lk = kCurve(f - 1674);
-        put({ i: 31, o: FIORELLI, okey: "fiorelli" }, 8.0, 0, 10.9, { mode: "stand", expr: lk > 0.5 ? "shock" : "stern", reach: true, reachK: kCurve(f - 1674), liftK: lk, headTilt: -8 * lk, mouthK: mouthKAt(f) }, 1.2, // R3: takjub khidmat (R2 senyum puas = nada salah untuk reveal korban)
+        put({ i: 31, o: FIORELLI, okey: "fiorelli" }, 8.6, 0, 10.65, { mode: "stand", expr: lk > 0.5 ? "shock" : "stern", reach: true, reachK: kCurve(f - 1674), liftK: lk, headTilt: -8 * lk, mouthK: mouthKAt(f) }, 1.2, // R3: takjub khidmat (R2 senyum puas = nada salah untuk reveal korban) | R5fix3: (8.0,10.9)->(8.6,10.65) — ikut S17 (tanpa lompat di cut f1674)
           { dx: -0.5, dz: -0.86 });
       }
       // R5 crosser: penggali melintas di galian.

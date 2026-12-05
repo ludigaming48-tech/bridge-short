@@ -1052,6 +1052,13 @@ export type SideOpts = {
    *  tidak pernah ter-render di side view (S11 f1040, S14 f1290) dan
    *  point/cover hanya hidup di front view. */
   prop?: Prop; pointK?: number; coverK?: number;
+  /** P5v4 R5fix3 (Pompeii, S14): touch = reach ke LANTAI di profile, cermin
+   *  FrontOpts.touch — dulu bodySide TIDAK PUNYA cabang touch dan put()
+   *  tidak meneruskan fo.touch, jadi brushDust (driver set fo.touch=true)
+   *  tidak pernah sampai ke side view: sikat melayang di ketinggian lutut
+   *  (f1290 GAGAL) meski front view sudah diperbaiki di fix2. Hanya saat
+   *  berlutut (mode "sit", S14/S16); di "stand" lengan tak sampai ke tanah. */
+  touch?: boolean;
   /** P5v4 R5fix2 (Pompeii, butir 19/tambahan): wave di profile (S10b/S20
    *  wide) — dulu bodySide tidak punya cabang waveK/liftK, jadi lambaian
    *  di shot profile tidak pernah ter-render. */
@@ -1151,7 +1158,11 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
     // lutut belakang hampir menyentuh tanah, kaki depan menjejak ke depan,
     // torso condong ~18° ke depan. Dulu "sit" jatuh ke else (kaki berdiri)
     // sehingga arkeolog S14/S16-K3 BERDIRI tegak di profile (f1290/f1544).
-    hipY = ankY - 0.55 * legLen;
+    // R5fix3 (S14 touch): jongkok LEBIH DALAM (0.30x) saat touch — bahu turun
+    // ~83u sehingga lengan (0.95*HH) sampai ke tanah; tanpa ini tangan di
+    // ketinggian lutut meski lengan terentang penuh. Hanya saat touch (S14/
+    // S16 berlutut); sit biasa (tanpa touch) tetap 0.55 agar tak regresi.
+    hipY = ankY - (opts.touch ? 0.30 : 0.55) * legLen;
     legs.push({ ank: [300 - 0.28 * legLen, ankY], pitch: rad(-10), near: false }, { ank: [300 + 0.45 * legLen, ankY], pitch: rad(8), near: true });
     lean = 18;
   } else {
@@ -1220,6 +1231,20 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
     // lambaian di shot profile tidak pernah ter-render.
     near = swingArm(rad(140) * clamp(opts.waveK, 0, 1));
     far = swingArm(rad(15));
+  } else if (opts.touch && mode === "sit") {
+    // R5fix3 (Pompeii, S14): TANGAN KE LANTAI di profile — lengan near
+    // merentang ke depan-bawah hingga tangan di dekat tanah (cermin
+    // FrontOpts.touch hy = sole-0.22*HH). Geometri terkalibrasi: jongkok
+    // dalam (hipY 0.30*legLen) + tangan di S+0.5*aLen ke depan,
+    // S+0.825*HH ke bawah = lengan terentang penuh (jarak = aLen) dengan
+    // tangan akhir ~76u di atas sole; sikat panjang (34u, di bawah) menutup
+    // sisanya hingga bulu tepat di sole. Tanpa cabang ini tangan berhenti
+    // di S+0.45*HH (ketinggian lutut) dan bulu 28u+ di atas lantai (f1290
+    // GAGAL). Hanya saat touch+sit (S14 brushDust, S16 digReveal); sit
+    // biasa dan stand tak tersentuh.
+    const g: P2 = [S[0] + 0.5 * aLen, S[1] + 0.825 * HH];
+    near = [S, [(S[0] + g[0]) / 2, (S[1] + g[1]) / 2 + 0.04 * HH], g];
+    far = [S, [(S[0] + g[0]) / 2 - 5 * u, (S[1] + g[1]) / 2 - 0.03 * HH], [g[0] - 7 * u, g[1] - 0.06 * HH]];
   } else if (opts.prop && (mode === "sit" || mode === "stand")) {
     // R5fix1 (Pompeii): prop di tangan near — lengan merentang ke depan-bawah
     // (menulis/menyikat/mengangkat); tanpa ini prop melayang di sisi badan
@@ -1270,8 +1295,14 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
     } else if (prop === "brush") {
       // R5fix2 (butir 15): DIBALIK ke bawah (sama seperti front) — bulu di
       // bawah tangan, ujung di lantai saat berlutut.
-      p.band([[hx, hy], [hx + 3 * u, hy + 14 * u]], "#8a6a45", 3.5 * u, 1.2 * u, "round");
-      p.poly([[hx - 3 * u, hy + 14 * u], [hx + 10 * u, hy + 15 * u], [hx + 13 * u, hy + 21 * u], [hx, hy + 20 * u]], "#3a2f24", 1.5 * u);
+      // R5fix3 (S14 touch): sikat LEBIH PANJANG saat touch — tangan touch
+      // berhenti ~76u di atas sole (lengan sudah terentang penuh), jadi
+      // sikat pendek (bulu s.d. hy+21u = 50u) berhenti ~26u di atas lantai.
+      // Gagang 22u + bulu s.d. 34u (= 80u) menutup celah hingga ujung bulu
+      // tepat di sole. Hanya saat touch; sikat biasa tetap 21u.
+      const bl = opts.touch ? 34 : 21, hl = opts.touch ? 22 : 14;
+      p.band([[hx, hy], [hx + 3 * u, hy + hl * u]], "#8a6a45", 3.5 * u, 1.2 * u, "round");
+      p.poly([[hx - 3 * u, hy + hl * u], [hx + 10 * u, hy + (hl + 1) * u], [hx + 13 * u, hy + bl * u], [hx, hy + (bl - 1) * u]], "#3a2f24", 1.5 * u);
       p.dot(hx, hy, 5.5 * u);
     } else if (prop === "jug") {
       p.ell(hx, hy - 2 * u, 20 * u, 22 * u, "#a8643c", 2 * u);

@@ -122,7 +122,7 @@ export class PompeiiWorld {
   private ashPileGroup = new THREE.Group(); private ashPile: THREE.Mesh; private ashRuler: THREE.Mesh;
   // P5v3: stream plester + kolam plester (S9a, H2); tumbuhan timelapse (S8a).
   // R5 P-D1: stream DUA segmen + riak; R5: gerobak S13 + debu S14.
-  private pourTop: THREE.Mesh; private pourBot: THREE.Mesh; private plasterPool: THREE.Mesh;
+  private pourTop: THREE.Mesh; private pourBot: THREE.Mesh; private pourCap: THREE.Mesh; private plasterPool: THREE.Mesh;
   private ripple1: THREE.Mesh; private ripple2: THREE.Mesh;
   private pourDrops: THREE.Mesh[] = []; // R5fix2 (butir 1): 4 tetes plester jatuh di sepanjang stream (bukti tuang, bukan pipa statis)
   private cart13: THREE.Object3D | null = null;
@@ -735,7 +735,7 @@ export class PompeiiWorld {
       }
       // R3: splash disc — genangan plester di kaki stream (tumbuh bersama pourK, terlihat di S17)
       this.splashDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.60, 0.60, 0.03, 16), new THREE.MeshBasicMaterial({ color: "#d8cbb0" }));
-      this.splashDisc.position.set(8.3, -2.33, 9.75); // R5fix2 (butir 1): r 0.45->0.60 + warna #d8cbb0 (dulu M.castWhite #efece2 = nyaris sama dgn kolam, tak terlihat) + posisi ke kaki stream baru (8.3,9.75) this.splashDisc.scale.set(0.001, 1, 0.001); this.splashDisc.visible = false; this.pit.add(this.splashDisc);
+      this.splashDisc.position.set(8.04, -2.33, 10.26); // R5fix2 (butir 1): r 0.45->0.60 + warna #d8cbb0 (dulu M.castWhite #efece2 = nyaris sama dgn kolam, tak terlihat) + posisi ke kaki stream baru (8.3,9.75) | R5fix3: (8.3,9.75)->(8.04,10.26) — ikut kaki stream baru (di bawah bibir kendi) this.splashDisc.scale.set(0.001, 1, 0.001); this.splashDisc.visible = false; this.pit.add(this.splashDisc);
       // exposed house wall fragment at the pit edge — P5v4 R2: PINDAH dari
       // (6.5,0.8,5.1) ke tepi UTARA pit timur (9.5,0.8,5.3). Posisi lama = di
       // DALAM sumbu pandang S16b (look point (6.5,0.9,5.0) di dalam volume
@@ -923,10 +923,22 @@ export class PompeiiWorld {
         // R5fix2 (butir 1): stream TIPIS + TERANG — dulu r 0,20/0,14 (diameter 0,40 m = ~12%W, pipa abu-abu seragam f1660) + M.plasterWet #e8e2d0 (terbaca logam abu-abu di pit gelap). Kini r 0,07->0,035 (diameter 0,14->0,07 m = ~4%W->2%W, meruncing) + MeshBasicMaterial #f2ead8 (terang tanpa lampu, putih hangat plester).
         const streamMat = new THREE.MeshBasicMaterial({ color: "#f2ead8" });
         const rippleMat = new THREE.MeshBasicMaterial({ color: "#c4b694" }); // R5fix2: riak kontras (dulu M.plasterWet #e8e2d0 = nyaris sama dgn kolam #efece2, tak terlihat)
-        this.pourTop = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.05, 2.0, 16), streamMat);
-        this.pourTop.rotation.x = 0.17;
-        this.pourBot = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.035, 2.05, 16), streamMat);
-        this.pourBot.rotation.x = 0.17;
+        // R5fix3 (butir 3, S17): TAPER DIPERKUAT + TUTUP DATAR DIHAPUS + posisi
+        // baru (8.04,11.11). Taper: atas 0,11 -> bawah 0,025 (dulu 0,07->0,035
+        // = kolom seragam terbaca pipa); atas jauh lebih tebal dari bawah.
+        // openEnded=true + bola pourCap (r 0,11) di puncak = ujung membulat
+        // (meniskus plester di bibir kendi), bukan cakram datar. Posisi:
+        // puncak (8.04,1.50,11.11) = ray-cast bibir kendi (91%W/24%H) dari
+        // kamera S17b f1660 (tiga.js, /tmp/proj17b.mjs) setelah Fiorelli
+        // pindah ke (8.6,10.65); tilt 0.17->0.22 agar kaki stream (kolam)
+        // mendarat di (8.04,10.26) — DI DALAM galian (tepi selatan z=10.5),
+        // bukan di luar (dulu tilt 0.17 -> kolam z=10.83, di luar galian).
+        this.pourTop = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.06, 2.0, 16, 1, true), streamMat);
+        this.pourTop.rotation.x = 0.22;
+        this.pourBot = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.025, 2.05, 16, 1, true), streamMat);
+        this.pourBot.rotation.x = 0.22;
+        this.pourCap = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 8), streamMat);
+        this.pourCap.scale.set(1, 0.001, 1); this.pourCap.visible = false; this.pit.add(this.pourCap);
         // R5fix2: 4 tetes plester jatuh (r 0,06-0,09) — animasi di update() (jatuh sepanjang stream, loop).
         for (let i = 0; i < 4; i++) {
           const drop = new THREE.Mesh(new THREE.SphereGeometry(0.06 + 0.01 * i, 8, 6), streamMat);
@@ -935,15 +947,15 @@ export class PompeiiWorld {
         // R5fix1: x=8 — dulu x TIDAK PERNAH diset (default 0,0,0) sehingga
         // stream me-render di x=0, jauh di luar frame S17 (kamera menatap
         // (8,0.2,9)) — akar stream "tidak muncul" di R5.
-        this.pourTop.position.x = 8.3; this.pourBot.position.x = 8.3; // R5fix2: x 8->8,3 (di bawah mulut jug Fiorelli baru (8,0,10,9) — kendi ~8,44)
+        this.pourTop.position.x = 8.04; this.pourBot.position.x = 8.04; // R5fix2: x 8->8,3 (di bawah mulut jug Fiorelli baru (8,0,10,9) — kendi ~8,44) | R5fix3: ->8.04 (puncak di bibir kendi, ray-cast S17b)
         this.pourTop.scale.set(1, 0.001, 1); this.pourBot.scale.set(1, 0.001, 1);
         this.pourTop.visible = false; this.pourBot.visible = false;
         this.pit.add(this.pourTop); this.pit.add(this.pourBot);
         // R5 P-D1: 2 cincin riak deterministik di kolam (tumbuh bersama pourK).
         this.ripple1 = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.015, 24), rippleMat);
-        this.ripple1.position.set(8.3, -2.32, 9.75); this.ripple1.scale.set(0.001, 1, 0.001); this.ripple1.visible = false; this.pit.add(this.ripple1);
+        this.ripple1.position.set(8.04, -2.32, 10.26); this.ripple1.scale.set(0.001, 1, 0.001); this.ripple1.visible = false; this.pit.add(this.ripple1);
         this.ripple2 = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.012, 24), rippleMat);
-        this.ripple2.position.set(8.3, -2.32, 9.75); this.ripple2.scale.set(0.001, 1, 0.001); this.ripple2.visible = false; this.pit.add(this.ripple2);
+        this.ripple2.position.set(8.04, -2.32, 10.26); this.ripple2.scale.set(0.001, 1, 0.001); this.ripple2.visible = false; this.pit.add(this.ripple2);
     // R3: splashDisc dibuat SEKALI di atas (pit, l.630) — duplikat di sini DIHAPUS (scene tak ada di scope).
     // R3 BOT TELE: dinding strata S16c (digger menyikat dinding barat galian — R2 dinding tak ada di frame).
     // R3b: digWall PINDAH — (4.8,8.0) menutupi badan penggali dari S16c (f1544
@@ -954,7 +966,7 @@ export class PompeiiWorld {
     const pitFloor = new THREE.Mesh(new THREE.PlaneGeometry(7, 5), M.mud);
     pitFloor.rotation.x = -Math.PI / 2; pitFloor.position.set(8, -2.59, 8); this.pit.add(pitFloor); // R5 P-D1: pourStream diganti pourTop/pourBot (di atas) — baris scale/visible lama dihapus
         this.plasterPool = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.25, 20), new THREE.MeshStandardMaterial({ color: "#cfc8b8", roughness: 0.35 })); // R3d: r 1.8->1.0 + plester BASAH (R3c: tersembunyi di bawah cetakan, tak terbaca)
-        this.plasterPool.position.set(8.3, -2.45, 9.75); // R5fix2: (8,9.4)->(8.3,9.75) — kolam ke kaki stream baru (di bawah kendi) this.plasterPool.scale.set(0.001, 1, 0.001);
+        this.plasterPool.position.set(8.04, -2.45, 10.26); // R5fix2: (8,9.4)->(8.3,9.75) — kolam ke kaki stream baru (di bawah kendi) this.plasterPool.scale.set(0.001, 1, 0.001);
         this.plasterPool.visible = false; this.pit.add(this.plasterPool);
       }
     }
@@ -1358,24 +1370,29 @@ export class PompeiiWorld {
     // R5 P-D1: DUA segmen + denyut ±3% (dulu ±8% "bernapas") + riak di kolam.
     const pourK = id === 17 ? smooth((f - 1556) / 118) : id === 18 ? 1 : 0;
     const pourVisible = id === 17 && f >= 1556 && f < 1693; // R3: perpanjang s.d. f1693 (R2 mati f1680)
-    this.pourTop.visible = pourVisible; this.pourBot.visible = pourVisible;
+    this.pourTop.visible = pourVisible; this.pourBot.visible = pourVisible; this.pourCap.visible = pourVisible;
     if (pourVisible) {
       const sk = Math.max(0.001, pourK);
       const spu = 1 + 0.03 * Math.sin(t * 6);
-      const cosT = Math.cos(0.17), sinT = Math.sin(0.17);
+      const cosT = Math.cos(0.22), sinT = Math.sin(0.22);
       // R5fix2: puncak di (8.3, 1.50, 10.4) — di bawah mulut jug Fiorelli baru; segmen atas (tengah 1.0 m di bawah puncak), segmen bawah (tengah 3.025 m di bawah puncak); dasar -2.39 (menembus permukaan kolam -2.325).
+      // R5fix3: puncak (8.04, 1.50, 11.11) — di bibir kendi (ray-cast S17b); tilt 0.22 -> kaki stream (dasar) di (8.04,-2.45,10.23), kolam di (8.04,10.26) DI DALAM galian. pourCap (bola r 0,11) menutup puncak: ujung membulat, bukan cakram datar.
       this.pourTop.scale.set(spu, sk, spu);
-      this.pourTop.position.x = 8.3;
+      this.pourTop.position.x = 8.04;
       this.pourTop.position.y = 1.50 - 1.0 * sk * cosT;
-      this.pourTop.position.z = 10.4 - 1.0 * sk * sinT;
+      this.pourTop.position.z = 11.11 - 1.0 * sk * sinT;
       this.pourBot.scale.set(spu, sk, spu);
-      this.pourBot.position.x = 8.3;
+      this.pourBot.position.x = 8.04;
       this.pourBot.position.y = 1.50 - 3.025 * sk * cosT;
-      this.pourBot.position.z = 10.4 - 3.025 * sk * sinT;
+      this.pourBot.position.z = 11.11 - 3.025 * sk * sinT;
+      this.pourCap.scale.set(spu, sk, spu);
+      this.pourCap.position.set(8.04, 1.50, 11.11);
       // R5fix2: 4 tetes jatuh sepanjang stream (dari puncak ke kolam, loop 0,6 dtk/tetes, fase beda 0,25).
+      // R5fix3: tetesan TERPISAH dari kolom — dulu tepat di sumbu stream (x=8.3, z ikut kemiringan) sehingga menyatu jadi tonjolan di badan kolom (terbaca sambungan pipa, f1660). Kini tiap tetes digeser lateral ~0,2-0,3 m sepanjang sumbu kanan-layar kamera S17b (-0,75,0,+0,66): bola jatuh DI LUAR garis kolom, bukan tonjolan di badan kolom. z jatuh 0,85*u (tilt 0.22).
+      const DROP_OFF: [number, number][] = [[-0.17, 0.15], [0.20, -0.17], [-0.24, 0.21], [0.14, -0.12]];
       this.pourDrops.forEach((d, i) => {
         const u = (t * 0.6 + i * 0.25) % 1;
-        d.position.set(8.3, 1.50 - 3.89 * u, 10.4 - 0.65 * u);
+        d.position.set(8.04 + DROP_OFF[i][0], 1.50 - 3.89 * u, 11.11 - 0.85 * u + DROP_OFF[i][1]);
         d.visible = true;
       });
       this.splashDisc.visible = true;
