@@ -134,7 +134,12 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
       // kedua lengan (reachK snap f520-525) lalu HOLD. reach + prop TIDAK
       // digabung — reach menggambar prop di KEDUA tangan (surat ganda, salah).
       const uStep3 = smooth(clamp01s((f - 490) / 60));
-      put({ i: 31, o: BRITISH, okey: "bri" }, -12.6 - 0.8 * uStep3, 0, -12.6 - 0.8 * uStep3, { mode: "stand", expr: "stern", prop: "letter" });
+      // P8 rev4 (R2 gate, Aturan 26): S3 motion 2,2 / still 47% — dua pria
+      // BERDIRI sepanjang shot. Sesudah serah-terima (f540+), perwira
+      // Inggris BERJALAN KELUAR ke timur-laut (mode march, 2,9 m dalam
+      // 60 frame) — S3a tidak lagi mematung di paruh kedua.
+      const uExit3 = smooth(clamp01s((f - 540) / 60));
+      put({ i: 31, o: BRITISH, okey: "bri" }, -12.6 - 0.8 * uStep3 + 2.0 * uExit3, 0, -12.6 - 0.8 * uStep3 - 1.8 * uExit3, { mode: uExit3 > 0.05 ? "march" : "stand", phase: q(((t * 0.9) % 1), 120), expr: "stern", prop: "letter" });
       put({ i: 32, o: NASUTION, okey: "nas" }, -15.5, 0, -15, { mode: "stand", expr: "stern", headTilt: 0.1 - 0.1 * uStep3, reach: true, reachK: kCurve(f, 520) });
       // P8 QA-P31: TRI[2] berdiri di samping jam dinding sambil MENENGADAH
       // membacanya (headTilt -0,35) — S3b (cut jam, 2,33 dtk) TIDAK jadi shot
@@ -219,7 +224,11 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
       }
       for (let n = 0; n < 2; n++) {
         const u = q(((t * 0.4 + n * 0.5) % 1), 30);
-        out.fx.push({ key: `puff${u}`, cw: 300, ch: 300, draw: (p: Pen) => fxPuff(p, u), x: -3 + n * 7, y: 2.5, z: 15, w: 3.5, h: 3.5, soft: true });
+        // P8 rev4 (R2 gate): puff LAMA di x=-3/+4, z=15 — tepat di sightline
+        // kamera S6b2 (f1256 firsthand: gumpalan putih memenuhi frame, warga
+        // lari tak terlihat). Pindah ke x=-6/+8 (luar sightline, tetap asap
+        // di wide S6b).
+        out.fx.push({ key: `puff${u}`, cw: 300, ch: 300, draw: (p: Pen) => fxPuff(p, u), x: -6 + n * 14, y: 2.5, z: 15, w: 3.5, h: 3.5, soft: true });
       }
       break;
     }

@@ -106,7 +106,10 @@ export const DARMA_EVAC_X = 0.8;
  * cart slot: the parent walks 1.6 m ahead of it, the kid sits IN the cart. */
 export const evacSlot = (i: number, t: number): [number, number] => {
   const h = Math.sin(i * 127.1) * 43758.5453, hh = h - Math.floor(h);
-  return [-1.5 + (i % 3) * 1.6 + (hh - 0.5), 24 + ((t - SHOT_STARTS_S[4]) * 1.1 + i * 4.5) % 34];
+  // P8 rev4 (R2 gate): jarak antar-pejalan 4,5 m → 2,8 m — kolom lama
+  // tersebar 27 m (f896 firsthand: hanya gerobak + 1 figur di frame S5a);
+  // kini tersebar ~17 m, 3-4 pejalan + gerobak masuk frame bersama.
+  return [-1.5 + (i % 3) * 1.6 + (hh - 0.5), 24 + ((t - SHOT_STARTS_S[4]) * 1.1 + i * 2.8) % 34];
 };
 
 // ---------------- fire + blast envelopes (tau = story time in seconds) ----------------
@@ -114,14 +117,17 @@ export const evacSlot = (i: number, t: number): [number, number] => {
 // (shot 7), burns down through the depot blast, and is out by the dawn hill (shot 9).
 export const fireAt = (t: number) =>
   lin([[0, 0], [SHOT_STARTS_S[5], 0], [SHOT_STARTS_S[5] + 3.5, 0.85], [SHOT_STARTS_S[6], 1], [SHOT_STARTS_S[7], 1], [SHOT_STARTS_S[7] + 4.04, 0.55], [SHOT_STARTS_S[8], 0.3], [SHOT_STARTS_S[8] + 3.02, 0.08], [SHOT_STARTS_S[9], 0], [67.5, 0]], t);
-// Depot blast flash: sharp spike at the S8b cut (f1557 = 51,90 dtk), gone in
-// ~2.5 s. P8 P25 (Fase 1): ledakan di S8b, BUKAN di awal S8 — S8a = penyebab
-// (Toha/Ramdan menyalakan sumbu), S8b = klimaks sendiri dengan efek penuh.
+// Depot blast flash: sharp spike at the S8b cut (f1557 = 51,90 dtk).
+// P8 rev4 (R2 gate): amplop LAMA hanya 0,3 dtk efektif — (1-smooth(u/0,12))
+// mematikan flash di u=0,12; f1565 firsthand sudah gelap (kilat hanya
+// ~5 frame) + fireLight DI DALAM hall (tak menyinari dinding luar).
+// Amplop BARU: durasi 3,5 dtk, decay exp(-u*2,0), jendela smooth 0,6 —
+// kilat + bara terbaca ~1,5 dtk; fireLight dipindah ke luar hall (world.ts).
 export const blastAt = (t: number) => {
   const s0 = SHOT_STARTS_S[7] + 101 / FPS;
-  if (t < s0 || t > s0 + 2.54) return 0;
-  const u = (t - s0) / 2.54;
-  return Math.exp(-u * 3.2) * (1 - smooth(u / 0.12));
+  if (t < s0 || t > s0 + 3.5) return 0;
+  const u = (t - s0) / 3.5;
+  return Math.exp(-u * 2.0) * (1 - smooth(u / 0.6));
 };
 
 // ---------------- shots ----------------
@@ -198,20 +204,20 @@ const dolly = (pos: V3, look: V3, k: number, rest: Partial<Cam> = {}): Shot =>
 // head + shoulders, face >= ~30% frame height (A4, bar L 05:28 — dulu ~20%),
 // pola Krakatau v3 S1a), then a medium of the shop + torch + 1946 street.
 // Torch flame is a cast Fx billboard.
-const S1a = (f: number) => { const u = easeOut(clamp01((f - SHOT_STARTS_F[0]) / 100)); return dolly([2.0, 2.75, 2.7], [0.5 + 0.5 * u, 2.55, 5.0], pushK(f, SHOT_STARTS_F[0], 0.0025), { fov: 36 }); }; // P8 P0-1 (pelajaran P21 #7): pan look.x +0,5 easeOut front-loaded — Darma geser ke kiri, ruang pandang ke arah obor; push 0,002→0,0025 lantai restudy (SUPERSESI komentar lama "naikkan push saja REGRESI framing di #7 iter-1": kenaikan +25%, bukan +50% seperti #7 iter-1 0,005→0,0075; framing akhir tetap dalam band CU 22-40% H — verifikasi di stills R2)
-const S1b = (f: number) => { const u = easeOut(clamp01((f - K(1, 100)) / 66)); return dolly([7, 3.2, 14], [0 - 1.2 * u, 2.5, 6], pushK(f, K(1, 100), 0.0025), { fov: 46 }); }; // P8 Aturan 26: S1b DIPECAH (f100-166, 2,20 dtk) + pan look.x 0→-1,2 (reframing + gerak); dulu 4,43 dtk satu angle
-const S1b2 = (f: number) => dolly([4, 1.2, 12], [0.5, 2.2, 5.5], pushK(f, K(1, 166), 0.0025), { fov: 46 }); // P8 Aturan 26/6 prioritas #6: S1b DIPECAH — angle RENDAH dari jalan (Darma + toko + obor berlatar langit senja); kerapatan 2,20 + 2,23 dtk (dulu 4,43 dtk satu angle)
+const S1a = (f: number) => dolly([2.0, 2.75, 2.7], [0.5, 2.55, 5.0], pushK(f, SHOT_STARTS_F[0], 0.0025), { fov: 36 }); // P8 rev4 (R2 gate): pan look.x +0,5 DIHAPUS — pan itu menggeser Darma ke tepi KANAN hingga setengah keluar frame (f50 firsthand: wajah terpotong, obor tak terlihat); look.x 0,5 TETAP = wajah Darma di tengah, obor di tangan kiri-bawah frame. (Komentar lama "Darma geser ke kiri" SALAH ARAH — look.x+ menggeser subjek ke kanan di layar dari kamera ini.)
+const S1b = (f: number) => dolly([7, 3.2, 2], [0.5, 1.8, 5.0], pushK(f, K(1, 100), 0.0025), { fov: 46 }); // P8 rev4 (R2 gate): eye LAMA [7,3.2,14] di SELATAN toko — toko menghalangi Darma (f133 firsthand: hanya rumah/toko, Darma tak terlihat) + pan -1,2 menggeser Darma keluar kanan. Eye BARU di UTARA toko (z=2), look TEPAT di Darma (0,5,1,8,5,0) — toko jadi latar belakang, Darma ~42% H. Pan DIHAPUS.
+const S1b2 = (f: number) => dolly([3.5, 1.2, 0.5], [0.5, 2.0, 5.0], pushK(f, K(1, 166), 0.0025), { fov: 46 }); // P8 rev4 (R2 gate): eye LAMA [4,1.2,12] di selatan — sightline menabrak DINDING TIMUR toko (f200 firsthand: hanya tembok). Eye BARU di utara jalan (z=0,5), low angle menengadah ke Darma + toko + obor berlatar langit senja; Darma ~56% H.
 // shot 2: divided-city aerial (map-like), slow push-in — DIPOTONG jadi 3 angle
 // (P23 + QA-P31/P32, bar L 05:28): aerial 3,23 dtk -> angle DARAT di garis batas
 // (TRI menunjuk ke selatan, perwira Inggris di seberang — karakter penggerak)
 // -> aerial oblique kembali. Segmen peta tanpa karakter TIDAK PERNAH >4 dtk.
 const S2a = (f: number) => dolly([0, 55, 72], [0, 0, 0], pushK(f, SHOT_STARTS_F[1], 0.0025), { fov: 46 }); // P8 Aturan 26: push aerial 0,0015→0,0025 (angle statis — push satu-satunya gerak selain patroli)
-const S2b = (f: number) => dolly([3, 2.4, 10], [0, 1.6, 3], pushK(f, K(2, 97), 0.0025), { fov: 40 });
+const S2b = (f: number) => dolly([6, 2.4, 7], [0, 1.6, 2.5], pushK(f, K(2, 97), 0.0025), { fov: 40 }); // P8 rev4 (R2 gate): eye LAMA [3,2.4,10] di selatan toko — sightline menabrak DINDING UTARA toko (f370 firsthand: hanya tembok krem). Eye BARU di tenggara garis batas (x=6, z=7, timur toko), look ke garis + TRI (2,0,4) — TRI ~43% H menghadap kamera sambil menunjuk ke selatan; garis batas di latar.
 const S2c = (f: number) => dolly([30, 30, 55], [0, 0, 0], pushK(f, K(2, 177), 0.0025), { fov: 46 }); // P8 Aturan 26: push aerial 0,0015→0,0025 (lihat S2a)
 // shot 3: ultimatum post close-up (British tent at [-14, -14]) — the letter
 // handover, then a cut to the wall clock near midnight
-const S3a = (f: number) => dolly([-11, 2.0, -11], [-13.5, 1.5, -13], pushK(f, SHOT_STARTS_F[2], 0.003), { fov: 40 }); // P8 A4: diperketat (dulu [-10,2,-10], 4,63 m) — dua pria >=30% H saat serah-terima; Aturan 26: push 0,002→0,003 (angle statis — dua pria berdiri)
-const S3b = (f: number) => dolly([-8, 2.6, -8], [-10.8, 3.0, -11.8], pushK(f, K(3, 115), 0.0025), { fov: 38 });
+const S3a = (f: number) => dolly([-13, 2.2, -8], [-14.5, 1.4, -14], pushK(f, SHOT_STARTS_F[2], 0.003), { fov: 40 }); // P8 rev4 (R2 gate): eye LAMA [-11,2,-11] 4,2 m dari tenda — sightline MASUK ke kerucut tenda (f550 firsthand: void cokelat). Eye BARU dari SELATAN (-13,2,2,-8): serah-terima di depan tenda, tenda jadi latar (bukan dinding); British ~44% H, Nasution ~31% H.
+const S3b = (f: number) => dolly([-5, 2.8, -9], [-10.8, 3.0, -11.8], pushK(f, K(3, 115), 0.0025), { fov: 38 }); // P8 rev4 (R2 gate): eye LAMA [-8,2.6,-8] 4,7 m dari jam 1,84 m — jam 58% H + tembok rumah (-12,-12) memenuhi frame (f640 firsthand). Eye BARU dari timur (-5,2,8,-9): sightline bersih dari dinding timur rumah; jam ~41% H + TRI[2] membaca (~39% H) + tiang + meja terlihat.
 // shot 4: council pavilion at [14, 18] — seated circle, then the standing decision
 const S4a = (f: number) => dolly([7, 3, 7], [14, 1.5, 18], pushK(f, SHOT_STARTS_F[3], 0.003), { fov: 48 }); // P8 Aturan 26: push 0,002→0,003 (lingkaran duduk — gerak utama = push + Nasution menunjuk)
 const S4b = (f: number) => dolly([11.5, 2.2, 13.5], [14, 1.8, 17], pushK(f, K(4, 88), 0.0025), { fov: 42 }); // P8 A4: diperketat (dulu [10,2.2,11], 7,22 m) — Nasution menunjuk >=30% H
@@ -225,7 +231,7 @@ const S5b = (f: number) => {
 };
 // shot 6: first torch — close on Darma + the torch at the shop wall, then wide
 // as the fire spreads house to house
-const S6a = (f: number) => dolly([1.65, 2.10, 4.05], [0.6, 1.8, 6.0], pushK(f, SHOT_STARTS_F[5], 0.0025), { fov: 36 }); // P8 A4 + restudy P4 (checklist butir 6): REACTION SHOT — diperketat (dulu [2.0,2.2,3.4] fov 36, 2,98 m; kini 2,24 m) — wajah Darma ~40% H (ekspresi shock saat obor menyentuh toko), dulu ~30% H; jam toko bergeser ke ~27,8° off-axis (diterima: jam dicakup S6b + S1a awal)
+const S6a = (f: number) => dolly([2.2, 2.1, 3.6], [0.5, 2.3, 5.0], pushK(f, SHOT_STARTS_F[5], 0.0025), { fov: 36 }); // P8 rev4 (R2 gate): look LAMA [0,6,1,8,6,0] membidik DINDING toko DI BELAKANG Darma — Darma 15° off-axis kanan (di luar ±10,4° half-FOV) + pintu gelap memenuhi frame (f1043/f1098 firsthand: hanya pintu + sepotong wajah). Look BARU TEPAT di wajah Darma (0,5,2,3,5,0) dari timur-laut — wajah ~42% H (reaction shot), pintu jadi latar di bahu, jam 21.00 di tepi kiri.
 const S6b = (f: number) => { const u = easeOut(clamp01((f - K(6, 110)) / 67)); return dolly([10, 4, 22], [0 + 6 * u, 3, 8 + 6 * u], pushK(f, K(6, 110), 0.0025), { fov: 48 }); }; // P8 P23 + Aturan 26/6 prioritas #6: S6b DIPECAH — S6b1 (f1153-1220) wide api menyebar + pan; S6b2 (f1220-1292) medium jalan + warga lari; kerapatan 2,23 + 2,40 dtk (dulu 4,63 dtk satu angle). Transisi S6a→S6b1 = WHIP PAN (H10): whipEase 12 frame, bukan cut/glider halus.
 const S6b2 = (f: number) => dolly([6, 2.5, 16], [-1, 2, 12], pushK(f, K(6, 177), 0.0025), { fov: 46 });
 // shot 7: sea of fire — high aerial over the burning 12 km line, then a LOWER
@@ -236,10 +242,12 @@ const S7b = (f: number) => dolly([18, 14, 44], [0, 2, 26], pushK(f, K(7, 90), 0.
 // shot 8: depot at [-18, 34] — CU dua pemuda di ambang pintu (penyebab:
 // menyalakan sumbu), then wide on the blast (klimaks sendiri, P25)
 const S8a = (f: number) => dolly([-15, 2.4, 40], [-17.5, 2, 38], pushK(f, SHOT_STARTS_F[7], 0.0025), { fov: 46 }); // P8 P25 + A4: CU pemuda >=30% H di pintu; TANPA shake (getar milik klimaks S8b)
-// P8 restudy P4 (checklist butir 6): S8fuse = INSERT CU sumbu (insertCU dari
-// bridge) — dolly-in ke sumbu yang menyala (target 50% H, 1,57 dtk) sebelum
-// cut ledakan; eye0 = posisi S8a di f1510. S8 kini 3 angle (a/fuse/b).
-const S8fuse = insertCU([-18.2, 0.8, 39.2], 0.5, 0.6, 40, [-15.3, 2.35, 39.75], K(8, 54), 47);
+// P8 rev4 (R2 gate): S8fuse DITEMBAK ULANG dari SELATAN — eye0 LAMA
+// [-15,3,2,35,39,75] (posisi S8a) mendolly ke dinding SELATAN gudang (f1533
+// firsthand: hanya sudut tembok, sumbu + percikan tak terlihat). Eye0 BARU
+// di selatan sumbu (-18,2,1,9,42,8): kamera menengadah ke utara — sumbu +
+// percikan di tengah frame, pintu gudang di latar (bukan dinding samping).
+const S8fuse = insertCU([-18.2, 0.8, 39.2], 0.5, 0.6, 40, [-18.2, 1.9, 42.8], K(8, 54), 47);
 const S8b = (f: number) => dolly([-2, 6, 52], [-18, 4, 34], pushK(f, K(8, 101), 0.0025), { fov: 50, roll: shakeK(f, K(8, 101), K(8, 101) + 63, 0.02, 1.2) }); // P8 P25/H6: KLIMAKS sendiri — flash + ring + debris + shakeK f1557-1620 (blastAt 2,54 dtk dari cut S8b)
 // shot 9: dawn hill — from behind-above the survivors toward the smoking city,
 // then the CALLBACK close-up: same framing as S1a, Darma calm (relief)

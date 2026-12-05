@@ -436,7 +436,12 @@ export class BandungWorld {
     standingPlate("plateEvac", ["SELATAN", "200.000"], 3.0, 1.5, 4, 1.9, 40, 3.65, 870, 930);
     flatPlate("plate12km", ["12 KM"], 16, 4, 0, 1.5, 20, 1313, 1370);
     standingPlate("plateTimeline", ["24 MAR 1946", "→ 10 JUL 1946"], 2.4, 1.2, -20.5, 2.0, 38.0, 1.22, 1456, 1555);
-    standingPlate("plateBandung", ["BANDUNG"], 3.0, 1.0, 0, 2.8, 8, 0.1, 1783, 2025);
+    // P8 rev4 (R2 gate): papan LAMA (0,2,8,8) 3,0x1,0 m — di S10a terbaca
+    // "NDUNG" (tepi kiri terpotong; papan 3 m > lebar pandang horizontal
+    // ±11,3° pada jarak 7,6 m). Papan BARU di (1,2,2,8,7,5), 2,4x0,8 m —
+    // terbingkai penuh di S10a (rentang -7,5°..+10,9°) + tetap terbaca di
+    // S10b (orbit) + S10c (kejauhan).
+    standingPlate("plateBandung", ["BANDUNG"], 2.4, 0.8, 1.2, 2.8, 7.5, 0.1, 1783, 2025);
 
     // ---- P8 P18a: glowing evacuation route line (road south, S2 aerial + S5) ----
     this.routeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffa02a"), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
@@ -668,7 +673,12 @@ export class BandungWorld {
     const flick = 0.8 + 0.2 * Math.sin(t * 9) + 0.1 * Math.sin(t * 23);
     if (id === 6) { this.fireLight.position.set(0.5, 3, 7); this.fireLight.intensity = 60 * fire * flick; }
     else if (id === 7) { this.fireLight.position.set(0, 6, 20); this.fireLight.intensity = 80 * fire * flick; }
-    else if (id === 8) { this.fireLight.position.set(-18, 4, 35); this.fireLight.intensity = 90 * Math.max(fire, blast) * flick; }
+    // P8 rev4 (R2 gate): fireLight LAMA di (-18,4,35) — DI DALAM hall gudang
+    // (x -22,5..-13,5, z 31..37, y 0..4,5): cahaya tak menyinari dinding luar
+    // (f1565 firsthand: gudang gelap sesudah kilat padam). Posisi BARU
+    // (-18,5,40): di udara terbuka selatan gudang — menyinari dinding selatan
+    // + tanah + puing sepanjang S8b.
+    else if (id === 8) { this.fireLight.position.set(-18, 5, 40); this.fireLight.intensity = 90 * Math.max(fire, blast) * flick; }
     else this.fireLight.intensity = 0;
     // torch light (S1/S6): pantulan api obor di wajah Darma + dinding toko.
     // Posisi mengikuti tangan obor — disesuaikan kCurve (S1: penuh f9, S6:
