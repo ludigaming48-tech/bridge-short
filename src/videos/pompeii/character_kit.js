@@ -410,6 +410,13 @@ function lintBeats(beats) {
     if (b.event && !['flinch', 'shock', 'coverHead', 'lookUp', 'stumble', 'fall', 'run', 'shiver', 'cowerCover'].includes(b.action)) errs.push(`${id}: ada kejadian '${b.event}' tapi karakter tidak bereaksi (aksi=${b.action})`);
     if (i > 0 && beats[i - 1].emotion !== b.emotion && (b.t - beats[i - 1].t) < .5) warns.push(`${id}: emosi berganti < 0,5 dtk`);
     if (b.visible === false && b.tone === 'tragic' && (b.dur || 0) > 2) errs.push(`${id}: beat emosional > 2 dtk tanpa karakter`);
+    // R5fix4 (S14 f1318 GAGAL): loop yang diikuti aksi deliberate MATI dan
+    // tidak kembali — play() deliberate -> this.loop = null (character_kit.js
+    // _startAction), jadi efek loop (mis. fo.touch brushDust) hilang dari
+    // frame itu sampai shot berakhir. Peringatan bila tidak ada loop pengganti
+    // sesudahnya (S14: nod t=1.2 membunuh brushDust -> sikat melayang f1318).
+    if (i > 0 && LOOPS[beats[i - 1].action] && ACTIONS[b.action] && !beats.slice(i + 1).some(x => LOOPS[x.action]))
+      warns.push(`${id}: loop '${beats[i - 1].action}' dibunuh aksi deliberate '${b.action}' t=${b.t} tanpa loop pengganti — efek loop (mis. touch) hilang sampai akhir shot`);
   });
   return { ok: errs.length === 0, errors: errs, warnings: warns };
 }

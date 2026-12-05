@@ -80,7 +80,7 @@ const R5SHOT = {
     32: [{ t: 2.1, action: 'pullCart', emotion: 'neutral', opp: 'gerobak', walk: { dist: 1.5, speed: 0.9, mode: 'walk' } }], // R5fix2 (butir 9): walk 0.43->pullCart 2.1 (= f1230, jendela S13b) — gerobak + pendorong di luar frame S13a/a2 (close-up, lebar frame di strata hanya ~1,8 m); kini di S13b (lebar ~4,8 m) mendorong gerobak masuk frame
   } },
   14: { start: 1270, tone: 'tragic', opp: 'korban', chars: {
-    31: [{ t: 0, action: 'brushDust', emotion: 'grief' }, { t: 1.2, action: 'nod', emotion: 'grief' }, { t: 2.0, action: 'nod', emotion: 'grief' }], // R5fix1: port brushDust (dulu brush — loop 1,6 dtk, to 35°)
+    31: [{ t: 0, action: 'brushDust', emotion: 'grief' }], // R5fix1: port brushDust (dulu brush — loop 1,6 dtk, to 35°) // R5fix4 (S14 f1318 GAGAL): DUA beat 'nod' t=1.2/2.0 DICABUT — play() aksi deliberate mematikan loop (kit: this.loop = null) dan loop TIDAK PERNAH kembali, jadi fo.touch mati f1307-1350 -> bodySide jatuh ke cabang prop (tangan di lutut, sikat pendek 21u) -> bulu melayang ~15%H di f1318. JANGAN jadwalkan aksi deliberate setelah loop bila efek loop (touch) masih dibutuhkan sesudahnya — lihat peringatan lintBeats.
   } },
   15: { start: 1350, tone: 'tragic', opp: 'lapisan abu', chars: {
     // R5: jalan-sambil-menggali R4 (walk 0.47 + dig) TIDAK didukung kit
