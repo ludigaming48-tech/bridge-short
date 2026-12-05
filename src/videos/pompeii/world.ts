@@ -279,9 +279,25 @@ export class PompeiiWorld {
       const o = kitClone(kit, "cart", 2.6);
       if (o) { o.position.set(-10, 0, 2); o.rotation.y = 0.7; this.town.add(o); }
     }
-    for (const [x, z] of [[-2, 18], [10, 18], [-12, -2], [16, -6]] as const) {
+    for (const [x, z] of [[-2, 18], [14, 14], [-12, -2], [16, -6]] as const) {
       const o = kitClone(kit, "lantern", 2.2);
       if (o) { o.position.set(x, 0, z); this.town.add(o); }
+    }
+    // ---- P5v4 R2: GAPURA "POMPEII" (S1 wide) — pelat diegetik di ambang
+    // gerbang kota (belum pernah dibangun — grep 0 hit di R1). Tiang batu di
+    // (-6.8,18)/(2.5,18), ambang (-2.15,5.15,18), pelat "POMPEII" 2,0x1,0
+    // (rasio 2:1, tekstur 512x256) di muka selatan ambang. NDC wide S1a:
+    // tiang 22%W/95%W, pelat 57%W/63%H. Garis pandang S4a lewat ambang di
+    // y≈4,1 < 4,5 (ambang bawah) + S2 lewat bukaan di bawah ambang — aman.
+    {
+      for (const px of [-6.8, 2.5] as const) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.5, 4.5, 0.5), M.marble);
+        post.position.set(px, 2.25, 18); post.castShadow = true; this.town.add(post);
+      }
+      const lintel = new THREE.Mesh(new THREE.BoxGeometry(9.8, 1.3, 0.6), M.marble);
+      lintel.position.set(-2.15, 5.15, 18); lintel.castShadow = true; this.town.add(lintel);
+      const gatePlate = makeTextPlate("plateGate", ["POMPEII"], 2.0, 1.0, "#e8dcc0", "#2a2018");
+      gatePlate.position.set(-2.15, 5.15, 18.35); this.town.add(gatePlate);
     }
     for (const [x, z, h] of [[-32, -6, 9], [30, -2, 8], [-28, 20, 7], [28, 22, 9], [-36, -30, 8], [34, -30, 7]] as const) {
       const o = kitClone(kit, "tree_cone", h);
@@ -489,11 +505,32 @@ export class PompeiiWorld {
       scroll2.rotation.z = Math.PI / 2; scroll2.position.set(-2.8, 2.05, 97); this.terrace.add(scroll2);
       // P5v3 §6.9: lencana "PLINIUS MUDA" (S5) — papan kecil di tepi selatan
       // teras, di depan Pliny (-4,98), menghadap kamera selatan (S5a/S5b).
-      // Posisi (-4.5,1.0,95.5): ~10° dari sumbu S5a (dalam frame, tepi kiri).
+      // P5v4 R2: PINDAH (-4.5,1.0,95.5) -> (-3.5,1.0,96.5) — posisi lama
+      // 24%W/55%H, terpotong tepi kiri (pelat 1,6 m); NDC R2: 51%W/52%H
+      // f900, 52%W/47%H f930 — tengah frame, tidak menutupi Pliny (29-36%W).
       const badge = makeTextPlate("platePliny", ["PLINIUS MUDA"], 1.6, 0.8);
-      badge.position.set(-4.5, 1.0, 95.5); this.terrace.add(badge);
+      badge.position.set(-3.5, 1.0, 96.5); this.terrace.add(badge);
       const badgePost = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.0, 0.1), M.wood);
-      badgePost.position.set(-4.5, 0.5, 95.5); this.terrace.add(badgePost);
+      badgePost.position.set(-3.5, 0.5, 96.5); this.terrace.add(badgePost);
+      // P5v4 R2 — JRENG S10 (colorful 61,6-63,7, bar 70): mangkuk buah +
+      // kain teal di meja tulis — aksen hue hangat/dingin di foreground bawah
+      // frame (oranye/merah/ungu/teal) tanpa menaikkan saturasi global.
+      // Mangkuk di (-1.3,2.0,97.3) di atas meja (-2,1.9,97); kain di ujung
+      // barat meja (-2.8,2.0,97). Keduanya di selatan Pliny — tidak menutupi
+      // kapal (59%W/20%H) maupun wajah.
+      {
+        const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.18, 0.12, 14), M.plasterRed);
+        bowl.position.set(-1.3, 2.0, 97.3); this.terrace.add(bowl);
+        const fruits: [number, number, number, string][] = [
+          [-1.45, 2.1, 97.25, "#e07b2a"], [-1.2, 2.1, 97.35, "#c0353a"], [-1.32, 2.12, 97.45, "#7b5ac9"],
+        ];
+        for (const [fx, fy, fz, col] of fruits) {
+          const fr = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshLambertMaterial({ color: col }));
+          fr.position.set(fx, fy, fz); this.terrace.add(fr);
+        }
+        const cloth = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.04, 0.9), new THREE.MeshLambertMaterial({ color: "#2f6f6a" }));
+        cloth.position.set(-2.8, 2.0, 97); cloth.rotation.y = 0.15; this.terrace.add(cloth);
+      }
     }
     R.add(this.terrace);
     // ---- rescue ship (shots 5-6): hull + mast + sail on the bay ----
@@ -554,13 +591,32 @@ export class PompeiiWorld {
       // tepi tanah/abu di sekeliling mulut tetap terlihat.
       const pitMouth = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 4.8), M.dark);
       pitMouth.rotation.x = -Math.PI / 2; pitMouth.position.set(px, 0.05, pz); this.pit.add(pitMouth);
-      // exposed house wall fragment at the pit edge
+      // exposed house wall fragment at the pit edge — P5v4 R2: PINDAH dari
+      // (6.5,0.8,5.1) ke tepi UTARA pit timur (9.5,0.8,5.3). Posisi lama = di
+      // DALAM sumbu pandang S16b (look point (6.5,0.9,5.0) di dalam volume
+      // fragmen → dinding merah memenuhi frame f1520) + menutupi papan situs
+      // "1.700 TAHUN" + mengisi 25% bawah frame S17a. Posisi baru: NDC OUT
+      // dari S16a/S16b/K3-barat/S17a — dinding jadi latar timur, bukan oklusi.
       const frag = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.6, 0.5), M.plasterRed);
-      frag.position.set(px - 1.5, 0.8, pz - L / 2 - 0.4); frag.rotation.y = 0.15; frag.castShadow = true; this.pit.add(frag);
+      frag.position.set(9.5, 0.8, 5.3); frag.rotation.y = -0.3; frag.castShadow = true; this.pit.add(frag);
       // ash spoil heaps beside the pit
       for (const [hx, hz] of [[px + 5, pz + 1], [px - 5.5, pz - 1]] as const) {
         const heap = new THREE.Mesh(new THREE.ConeGeometry(1.8, 1.4, 12), M.ash);
         heap.position.set(hx, 0.7, hz); heap.castShadow = true; this.pit.add(heap);
+      }
+      // ---- P5v4 R2: foreground tepi BARAT pit (S16 K3-barat) — lantai abu
+      // R1 kosong ~40% frame bawah = dead. Keranjang + sekop bersandar +
+      // 2 gundukan tanah di dekat kamera K3 (1,3,8). Dari S17a titik-titik ini
+      // di barat (luar frame, pandangan ke tenggara) — aman.
+      {
+        const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.28, 0.5, 12), M.wood);
+        basket.position.set(2.8, 0.25, 7.5); basket.castShadow = true; this.pit.add(basket);
+        const spade = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.1, 0.3), M.wood);
+        spade.position.set(3.2, 0.55, 7.9); spade.rotation.z = 0.35; spade.rotation.x = -0.2; this.pit.add(spade);
+        for (const [mx, mz] of [[3.5, 9.0], [2.2, 8.6]] as const) {
+          const mound = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.4, 10), M.ash);
+          mound.position.set(mx, 0.2, mz); mound.castShadow = true; this.pit.add(mound);
+        }
       }
       // the plaster cast: a still white figure lying in the ash (respectful, no gore)
       const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 1.1, 6, 12), M.castWhite);
@@ -587,19 +643,24 @@ export class PompeiiWorld {
       // NDC probe v3: tiang lama (8.3,5.0) OUT di S9b (di samping kamera (8,2,5),
       // 0,3 m) + papan 1863 di bawah frame S9a. Papan DINAIKKAN (FIORELLI 1.6,
       // 1863 1.25) agar masuk frame S9a (garis pandang y~1.87 di z=5) + S9b.
-      // P5v4: lencana "FIORELLI" tetap di tiang; pelat "1863" DIPINDAH dari tiang
-      // (membelah frame, shot list S17) ke atas peti peralatan di samping bejana
-      // (9.3,4.6) + diperbesar 0,6x0,3 -> 0,9x0,45 — terbaca penuh di S17.
+      // P5v4 R2: lencana "FIORELLI" DIPUTAR menghadap UTARA (rot.y π) — pelat
+      // single-sided (MeshBasicMaterial FrontSide): menghadap selatan (+z) ia
+      // TAK TERLIHAT dari kamera S17/S18 (semuanya di utara tiang); v3/R1
+      // pelat ini tidak pernah terbaca. Pelat "1863" + peti PINDAH dari
+      // (9.3,4.6) — di luar frame S17a (45,7° off-axis) — ke (7.6,9.0) di
+      // samping bejana (di koridor sumbu S17, NDC ~50%W/44%H, di samping
+      // stream, tidak menutupinya); pelat menghadap barat-laut (rot.y -2,86)
+      // ke kamera S17. Peti ikut (peralatan Fiorelli).
       {
         const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.9, 0.1), M.wood);
         post.position.set(8, 0.95, 5.0); this.pit.add(post);
         const fiorelli = makeTextPlate("plateFiorelli", ["FIORELLI"], 0.8, 0.4);
-        fiorelli.position.set(8, 1.6, 5.0); this.pit.add(fiorelli);
+        fiorelli.position.set(8, 1.6, 5.0); fiorelli.rotation.y = Math.PI; this.pit.add(fiorelli);
         const y1863 = makeTextPlate("plate1863", ["1863"], 0.9, 0.45);
-        y1863.position.set(9.3, 0.95, 4.6); y1863.rotation.y = 0.3; this.pit.add(y1863);
+        y1863.position.set(7.6, 0.95, 9.0); y1863.rotation.y = -2.86; this.pit.add(y1863);
         // peti peralatan (set dressing A5) di tepi galian tenggara.
         const crate = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.7, 0.9), M.wood);
-        crate.position.set(9.3, 0.35, 4.6); crate.rotation.y = 0.3; crate.castShadow = true; this.pit.add(crate);
+        crate.position.set(7.6, 0.35, 9.0); crate.rotation.y = -2.86; crate.castShadow = true; this.pit.add(crate);
       }
       // ---- P5v3 §6.9: papan situs "1.700 TAHUN" / "1748" (S8) ----
       // Di (5.5,5.0), selatan galian — ~4.7° dari sumbu S8a (kamera (9,3.2,11)
@@ -647,9 +708,17 @@ export class PompeiiWorld {
           ["1748", 0, 1.1, 0.55],
           ["1863", 1.5, 1.1, 0.55],
         ];
+        // P5v4 R2: pelat DIGESER KELUAR dari papan belakang — local x 0,07 ->
+        // 0,40 + lengan pemasang per pelat. Posisi lama: rot.y 0,4 mengayun
+        // tepi barat pelat 0,21 m ke DALAM papan (muka timur x 0,06) → "1863"
+        // hanya "63", "79" tampak belakangnya. Kini tepi barat 0,40-0,21 =
+        // 0,19 > 0,06 — pelat utuh di luar papan, terbaca penuh (NDC K2:
+        // TL79 70%W, TL1748 54%W, TL1863 32%W).
         for (const [label, lz, w, h] of years) {
           const plate = makeTextPlate(`plateTL${label}`, [label], w, h);
-          plate.position.set(0.07, 0.62, lz); plate.rotation.y = 0.4; tl.add(plate);
+          plate.position.set(0.40, 0.62, lz); plate.rotation.y = 0.4; tl.add(plate);
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.05, 0.05), M.dark);
+          arm.position.set(0.23, 0.62, lz); tl.add(arm);
           const node = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), M.dark);
           node.position.set(0.1, 0.32, lz); tl.add(node);
         }

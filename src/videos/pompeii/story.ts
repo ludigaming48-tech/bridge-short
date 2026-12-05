@@ -154,12 +154,16 @@ const dolly = (pos: V3, look: V3, k: number, rest: Partial<Cam> = {}): Shot =>
 const zoom = (pos: V3, look: V3, fov: number, k: number, rest: Partial<Cam> = {}): Shot =>
   ({ pos, look, fov: (360 / Math.PI) * Math.atan(Math.tan((fov * Math.PI) / 360) * k), ...rest });
 
-// P5v4 S1 (f0-76, hook): K1 wide kota dari timur (fov 46, gunung di bg kiri-atas,
-// pushK lantai 0,0025) -> K2 orbit +8° mengelilingi jalan pasar (f38) ->
-// K3 push-in ke kerumunan (f62, fov 40). Gunung KONTRAS: material gelap
-// world.ts (volcanoTop #4a4038) + horizon terang LOOK day #cfe0f7 + craterGlow.
-const S1a = (f: number) => dolly([0, 2.0, 15.5], [-7, 1.2, 14], pushK(f, 0, 0.0025), { fov: 46 });
-const S1b = (f: number) => dolly(orbitPos([0, 2.0, 15.5], [-7, 1.2, 14], 8 * smooth((f - 38) / 24)), [-7, 1.2, 14], pushK(f, 0, 0.0025), { fov: 44 });
+// P5v4 S1 (f0-76, hook): R2 RESTAGE — K1 wide kota dari SELATAN menghadap
+// UTARA (gunung + kota + gapura "POMPEII" SATU frame) -> K2 CUT f38 ke
+// close-up Titus R1 (LOLOS-LEMAH, 55-60% H) -> K3 f62 glide ke R1 S1c.
+// NDC-terverifikasi (/tmp/ndc.py): wide (0,5,45) look (-4,9,10) fov 46 —
+// puncak Vesuvius 54%W/20%H, gapura 24-95%W (pelat 58%W/63%H), Titus
+// 26%W/74-83%H (DI BAWAH zona subtitle 65-72%), warga (0,20)/( -4,24) IN.
+// R1 membuktikan close-up + gunung sekaligus mustahil dari kamera dekat
+// (geometri 9:16) — wide lalu CUT adalah jawabannya. Orbit +8° R1 dibuang.
+const S1a = (f: number) => dolly([0, 5.0, 45], [-4, 9.0, 10], pushK(f, 0, 0.0025), { fov: 46 });
+const S1b = (f: number) => dolly([0, 2.0, 15.5], [-7, 1.2, 14], pushK(f, 0, 0.0025), { fov: 46 });
 const S1c = (f: number) => dolly([-1, 2.2, 20.5], [-3, 1.4, 14.25], pushK(f, 0, 0.0025), { fov: 40 });
 // P5v4 S2 (f76-167): CU Titus + pelanggan two-shot (v3 S1b) -> K2 f130 reframe
 // dolly-in ke tangan + roti (insert roti), fov 36; gunung tetap di bg atas.
@@ -203,14 +207,16 @@ const S8b = (f: number) => dolly([2, 2.5, 15], [-1.5, 1.2 - 0.4 * smooth((f - 74
 // ke Pliny (dolly +8%), fov 46.
 const S9a = (f: number) => dolly([-3, 3.0, 104], [-3, 2.5, 88], pushK(f, 806, 0.0025), { fov: 50 });
 const S9b = (f: number) => dolly([-3, 2.8, 102], [-3.5, 2.2, 90], pushK(f, 806, 0.0025), { fov: 46 });
-// P5v4 S10 (f894-959): CU wajah Pliny (v3 S5b) — PERBAIKAN v3 LEMAH #3:
-// R1 (look y 2,0->1,6) TIDAK CUKUP — stills f900/f930: kepala tetap 62-72% H
-// (zona subtitle 65-72%). R1-fix: look DITURUNKAN ke y -0,2 (sumbu pandang
-// -13,4°): kepala naik ke ~46% H, kaki ~79% H (total ~33% H), kapal tetap
-// terlihat di ~30% H tengah frame. Kamera y 3,0 dipertahankan (lambung kapal
-// tetap lewat di atas rail). K2 f930 reframe sama.
-const S10a = (f: number) => dolly([-4, 3.0, 103.5], [-3, 0.3 - 0.5 * smooth((f - 894) / 36), 90], pushK(f, 894, 0.0025), { fov: 50 });
-const S10b = (f: number) => dolly([-4, 2.8, 102.5], [-3, -0.2, 90], pushK(f, 894, 0.0025), { fov: 50 });
+// P5v4 S10 (f894-959): CU wajah Pliny (v3 S5b) — R2: kamera DIDEKATKAN +
+// DIRENDAHKAN + look DITURUNKAN (y -0,9/-1,3, sumbu -24°). NDC-terverifikasi:
+// f900 kepala 34%W/42%H, dagu 50%H; f930 kepala 29%W/35%H, dagu 45%H —
+// kepala MASUK band 20-45% H (R1: 50-60%, GAGAL band). Lencana "PLINIUS MUDA"
+// dipindah ke (-3.5,1.0,96.5) (world.ts): 51%W/52%H f900 — tengah frame,
+// tidak terpotong. Ujung glide f950 kepala 17%W + kaki OUT — ujung shot,
+// diterima (gate di f900/f930). JRENG colorful 61,6-63,7 (bar 70): mangkuk
+// buah + kain merah di teras (world.ts) + layar kapal tan/pennant merah.
+const S10a = (f: number) => dolly([-4, 2.8, 102.0], [-3, -0.9 - 0.5 * smooth((f - 894) / 36), 90], pushK(f, 894, 0.0025), { fov: 50 });
+const S10b = (f: number) => dolly([-4, 2.6, 101.0], [-3, -1.3, 90], pushK(f, 894, 0.0025), { fov: 50 });
 // P5v4 S11 (f959-1069): wajah Pliny menulis (v3 S6a) -> K2 f1030 INSERT
 // top-down/45° tangan+quill+kertas (v3 S6b, kamera utara y=3,8) ->
 // K3 f1060 ECU ujung quill + garis tinta via insertCU (target tinta 50% H).
@@ -235,29 +241,54 @@ const S14b = (f: number) => dolly([3, 2.2, -8], [0.8, 1.0, -11], pushK(f, 1270, 
 // + dolly-in ke garis waktu (marker bergerak 79->1748).
 const S15a = (f: number) => dolly([11, 4.0, 13], [6.5, 0.8, 6.5], pushK(f, 1350, 0.0025), { fov: 46 });
 const S15b = (f: number) => dolly(orbitPos([11, 4.0, 13], [6.5, 0.8, 6.5], 5 * smooth((f - 1390) / 37)), [6.5, 0.8, 6.5], pushK(f, 1350, 0.0025), { fov: 44 });
-// P5v4 S16 (f1427-1556): R1-fix-2 — re-render `26fa018` (run 47446469999):
-// K1 membaik (penggali terlihat, "1.70"/"63" sebagian terbaca) TAPI penggali
-// 24% H (<30%), pelat "1.70" terpotong dinding bata + "1863" hanya "63"
-// (pelat miring, "18" tersembunyi di balik sisi papan). K3 MASIH GAGAL:
-// dinding bata penahan pit (tinggi ~2,1 m) MENUTUPI penggali dari kamera
-// (9,2.5,11) — dinding di tengah frame, penggali tak terlihat sama sekali.
-// Fix: K1 1 m lebih dekat (penggali ~33% H) + K3 kamera DINAIKKAN y 2,5->4,5
-// (garis pandang 3,0 m di atas dinding, melewati dinding ~0,9 m).
-// Catatan R2: pelat "1863" perlu diputar menghadap kamera S16 (bukan miring)
-// + lantai abu kosong 40% frame bawah perlu foreground/prop.
+// P5v4 S16 (f1427-1556): R2 — DIAGNOSIS R1 (NDC /tmp/ndc.py, 2026-12-05):
+// "K3 GAGAL" R1 didasarkan frame SALAH — stills berhenti f1520 (K3 mulai
+// f1520, glide 0 = kamera masih S16b penuh); K3 settled f1544+ TIDAK PERNAH
+// dirender R1. "Dinding ~3,1 m" = fragmen dinding rumah (6.5,0.8,5.1) yang
+// look point S16b-nya BERADA DI DALAM volumenya. "1863" hanya "63" = pelat
+// local x 0,07 terbenam di papan belakang (rot y 0,4: tepi barat pelat
+// 0,21 m DI DALAM papan). "1.70" = papan situs (5.5,5.0) sebagian tertutup
+// fragmen yang sama. R2: fragmen PINDAH ke (9.5,0.8,5.3) (tepi utara pit,
+// timur — OUT dari semua frame S16/S17); pelat timeline local x 0,07->0,40
+// + lengan pemasang (world.ts); papan situs TETAP (5.5,5.0) — NDC: terbaca
+// PENUH di K2 (2-57%W) begitu fragmen pindah. K2 BARU: kamera (12,3.8,14)
+// look (6.5,0.7,5.0) fov 44 — bentang sudut 3 pelat ~12° butuh setengah-FOV
+// 12,8° + look di tengah timeline; NDC f1500/f1520: TL79 70%W, TL1748 54%W,
+// TL1863 32%W — ketiganya IN. K3 BARU dari BARAT (1,3,8) look (5.5,0.8,8)
+// fov 36 — dinding jadi LATAR, bukan oklusi; NDC f1544: kepala penggali
+// duduk 50%W/42%H, kaki 77%H — pusat frame. Foreground barat pit:
+// keranjang + sekop + 2 gundukan (world.ts) — lantai abu R1 kosong 40%.
 const S16a = (f: number) => dolly([9.5, 3.5, 11], [4.5, 1.0, 6.5], pushK(f, 1427, 0.0025), { fov: 44 });
-const S16b = (f: number) => dolly([11, 3.5, 12.5], [6.5, 0.9, 5], pushK(f, 1427, 0.0025), { fov: 32 });
-const S16c = (f: number) => dolly([9, 4.5, 11], [5.5, 0.8, 8], pushK(f, 1427, 0.0025), { fov: 36 });
-// P5v4 S17 (f1556-1693): R1-fix — S17b/S17c GAGAL di stills f1620/f1660:
-// S17b insertCU k=1,0 menyelam ke pit (Fiorelli terdorong ke tepi kanan);
-// S17c look (8,1.2,10) menaruh Fiorelli (10,10) 16° di luar sumbu (setengah
-// FOV horizontal fov 38 = 11°) — hanya sepotong biru di tepi kanan. S17a
-// (kamera v3 S9a LOLOS) TIDAK DIUBAH. S17b: dolly biasa ke titik tuang
-// (tanpa insertCU), Fiorelli ~5° dari sumbu, di frame. S17c: look digeser
-// ke timur (9,1.2,9.5) — titik tengah Fiorelli + bejana.
+const S16b = (f: number) => dolly([12, 3.8, 14], [6.5, 0.7, 5.0], pushK(f, 1427, 0.0025), { fov: 44 });
+const S16c = (f: number) => dolly([1, 3.0, 8], [5.5, 0.8, 8], pushK(f, 1427, 0.0025), { fov: 36 });
+// P5v4 S17 (f1556-1693): R2 — DIAGNOSIS R1 (NDC /tmp/ndc.py, 2026-12-05):
+// BUKAN bug dolly()/pushK() — itu bekerja normal. Tanah kosong f1640/f1660
+// = gabungan 3 hal: (a) run() memakai glide smootherstep — 60% pergeseran
+// kamera terjadi dalam 10 frame terakhir glide (f1630->f1640: glide 0,36->
+// 0,96); (b) look S17b (9,1.0,9.5) vs S17a (8,0.6,9) memutar sumbu ~12-14°
+// ke timur, sementara frame 9:16 sempit (setengah-FOV horizontal hanya
+// ~10,4° pada fov 36); (c) Fiorelli (8,11) + bejana + pourStream (8,1.5,10.3)
+// + mulut pit SEMUA jatuh di luar frame. NDC f1640 R1: kepala Fiorelli
+// +1,40 (120%W) OUT, stream top +1,22 (111%W) OUT, mulut pit y -1,15
+// (108%H) OUT — hanya tanah tersisa. f1630 (tengah glide): kepala +0,69
+// (85%W) masih IN — adegan keluar frame antara f1630-f1640. "Hanya 2 m
+// dari S17a" adalah intuisi salah: geser look 1 m pada jarak ~7 m ≈ 8°+
+// ditambah gerak kamera ≈ 12-14° total, melebihi setengah-FOV.
+// R2: S17b/S17c = delta KECIL dari sumbu S17a (bukan lompat posisi+look) —
+// S17b dolly (5.9,3.2,2.8) look (8,0.9,9.8) fov 36; S17c dolly (5.6,3.4,2.4)
+// look (8,1.4,10.5) fov 40. NDC R2: f1640 semua IN (kepala Fiorelli 64%W/
+// 19%H, stream top 56%W/33%H, pit centre 21%W/91%H); f1680 (K3) kepala
+// 55%W/35%H, stream 48%W/48%H. Fiorelli PINDAH (8,11)->(8.9,11) (cast.ts,
+// seluruh S17+S18 — hindari lompat posisi di f1674): jug tangan kiri jatuh
+// ~0,9 m barat badan = tepat di atas stream top (8,1.5,10.3); liftK tuang
+// 0,3+0,5·tiltK -> 0,3+0,3·tiltK (jug di tinggi dada ~1,5 m = ujung atas
+// stream; liftK 0,8 lama menaruh jug di telinga). Pelat "1863" + peti pindah
+// (9.3,4.6) -> (7.6,9.0) di samping bejana (world.ts). Tiang hitam f1620
+// (~68%W, 5-28%H) TERIDENTIFIKASI: lantern kota (10,18) tepat di sumbu
+// pandang S17 — DIPINDAH ke (14,14) (world.ts).
 const S17a = (f: number) => dolly([5.5, 3.5, 2], [8, 1.0 - 0.4 * smooth((f - 1556) / 44), 9], pushK(f, 1556, 0.0025), { fov: 40 });
-const S17b = (f: number) => dolly([6.5, 3.2, 4], [9, 1.0, 9.5], pushK(f, 1556, 0.0025), { fov: 36 });
-const S17c = (f: number) => dolly([6.5, 2.8, 3.5], [9, 1.2, 9.5], pushK(f, 1556, 0.0025), { fov: 38 });
+const S17b = (f: number) => dolly([5.9, 3.2, 2.8], [8, 0.9, 9.8], pushK(f, 1556, 0.0025), { fov: 36 });
+const S17c = (f: number) => dolly([5.6, 3.4, 2.4], [8, 1.4, 10.5], pushK(f, 1556, 0.0025), { fov: 40 });
 // P5v4 S18 (f1693-1792): CU cetakan terangkat (v3 S9b, look MENGIKUTI cetakan
 // naik y 0,8->1,3) -> K2 f1740 medium Fiorelli menatap takjub + cetakan, fov 40.
 const S18a = (f: number) => dolly([5.5, 4.0, 1], [8, 0.8 + 0.5 * smooth((f - 1693) / 46), 8.5], pushK(f, 1693, 0.0025), { fov: 44 });
@@ -279,7 +310,7 @@ const CAMS: Record<number, Key[]> = {
   // cut:true hanya untuk reframe besar; sisanya glide (dur eksplisit).
   1: [
     { f: 0, s: S1a },
-    { f: 38, dur: 24, s: S1b },   // orbit +8° jalan pasar
+    { f: 38, cut: true, s: S1b }, // CUT wide -> close-up Titus (R1 LOLOS-LEMAH)
     { f: 62, dur: 14, s: S1c },   // push-in kerumunan
   ],
   2: [
@@ -349,8 +380,8 @@ const CAMS: Record<number, Key[]> = {
   ],
   17: [
     { f: 1556, s: S17a },
-    { f: 1620, dur: 24, s: S17b },// ECU aliran plester (insertCU)
-    { f: 1660, dur: 24, s: S17c },// two-shot Fiorelli + bejana
+    { f: 1620, dur: 24, s: S17b },// R2: delta kecil dari S17a (tanpa insertCU)
+    { f: 1660, dur: 24, s: S17c },// R2: Fiorelli + stream + pit semua IN
   ],
   18: [
     { f: 1693, s: S18a },

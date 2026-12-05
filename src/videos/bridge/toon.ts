@@ -301,7 +301,7 @@ const mouth = (p: Pen, kind: MouthK, mx: number, my: number, u: number, k = 1) =
     case "smileWide": p.arc(mx, my - 4 * u, 11 * u * k, 6 * u, 15, 165, mw); break;
     case "grin": dmouth(p, mx, my - u, 12 * u * k, 8 * u, u); break;
     case "laugh": dmouth(p, mx, my, 16 * u * k, 11 * u, u, true); break;
-    case "o": p.ell(mx + 4 * u, my, 3.5 * u, 4 * u, MOUTH, 2.8 * u); break;
+    case "o": p.ell(mx + 4 * u, my, 3.5 * u * k, 4 * u * k, MOUTH, 2.8 * u); break;
     case "O": p.ell(mx, my + 2 * u, 9 * u * k, 11 * u, MOUTH, 3.2 * u); break;
     case "wave": { const s: P2[] = []; for (let i = 0; i <= 12; i++) s.push([mx - 9 * u * k + i * 1.5 * u * k, my + 1.5 * u * Math.sin(i * 1.3)]); p.stroke(s, 3 * u); break; }
     case "teeth":
@@ -315,7 +315,7 @@ const mouth = (p: Pen, kind: MouthK, mx: number, my: number, u: number, k = 1) =
 /** face v2 (front / 3-4). u = 1 % of the head path width W. Eyes 26u apart on the centre line, brows 20u up, mouth 20u
  *  down, everything slid toward the facing side. No blush, no catchlights. */
 const faceFront = (p: Pen, cx: number, cy: number, W: number, expr: Expr, facing: number, look: number, lid: number, brim: boolean,
-  skin: string, moustache?: string, stout = false) => {
+  skin: string, moustache?: string, stout = false, mouthK?: number) => {
   const u = W / 100, F = FACE[expr], fx = cx + 7 * u * facing;
   const ex = (F.eye[0] === "shock" ? 12 : 13) * u, ey = cy;
   for (const side of [-1, 1]) {
@@ -327,7 +327,13 @@ const faceFront = (p: Pen, cx: number, cy: number, W: number, expr: Expr, facing
     else taper(p, [x - side * 8.5 * u, by + dI * u], [x + side * 8.5 * u, by + dO * u], 5 * u, 2.5 * u);
   }
   const mx = cx + 8 * u * facing, my = cy + 20 * u;
-  mouth(p, F.mouth, mx, my, u);
+  // P5v4 R2 — siklus mulut (MOUTH_CYCLE): di puncak kata, mulut tertutup
+  // (dash/frown/smile/dll) membuka jadi "o" kecil = mulut bicara; di jeda
+  // antar-kata kembali ke desain ekspresi. grin/laugh/O sudah terbuka.
+  const talking = MOUTH_CYCLE && mouthK !== undefined && mouthK > 0.35;
+  const CLOSED: MouthK[] = ["dash", "frown", "smirk", "smile", "smileWide", "teeth"];
+  const mKind = talking && CLOSED.includes(F.mouth) ? "o" : F.mouth;
+  mouth(p, mKind, mx, my, u, mKind === "o" && talking ? Math.max(0.35, mouthK!) : 1);
   if (moustache) for (const s of [-1, 1])
     taper(p, [mx + s * 1.5 * u, cy + 12.5 * u], [mx + s * (stout ? 19 : 15) * u, cy + (stout ? 10.5 : 15) * u], stout ? 5.5 * u : 4.5 * u, 1.6 * u, moustache);
   if (expr === "nervous") p.ell(cx + 40 * u * (facing || 1), cy - 22 * u, 3 * u, 5 * u, "#9fd4ff", 2 * u);
@@ -447,6 +453,35 @@ const BUILD: Record<Build, { a: number; torso: number; legs: number; tw: number 
   kid: { a: 112, torso: 0.85, legs: 1.0, tw: 0.72 },
 };
 
+/** P5v4 R2 — kCurve (port dari p7-titanic-v3 448e3a8, checklist #4): wind-up →
+ *  snap → overshoot → settle untuk SETIAP gestur (generalisasi pola snap-only
+ *  lama yang tanpa wind-up/settle). Input df = frame sejak gestur mulai;
+ *  output K: 0..windup (4f): 0 → -0.15 (counter-pose: badan merendah / lengan
+ *  menarik ke belakang); windup..windup+snap (5f): -0.15 → 1.1 (snap cepat,
+ *  bentuk x^0.6 dinormalisasi agar mendarat tepat di 1.1); lalu settle (3f):
+ *  1.1 → 1.0 (hold). Total 12f dari gestur mulai sampai settle. K negatif =
+ *  lengan lerp sedikit melewati pose gantung = counter-pose. cast.ts memberi
+ *  kCurve ke pointK/shieldK/coverK/tornK/reachK/liftK/waveK (gestur TAJAM);
+ *  ramp LAMBAT (liftK tuang plester, push pose, posisi/march) tetap prog().
+ *  TIDAK ada deformasi mesh squash/stretch (restudy membuktikan tidak ada di
+ *  referensi — wind-up + snap + overshoot + smear saja). */
+export const kCurve = (df: number, windup = 4, snapF = 5, settle = 3): number => {
+  if (df <= 0) return 0;
+  if (df < windup) { const u = df / windup; return -0.15 * u * u * (3 - 2 * u); }
+  const x = (df - windup) / snapF;
+  if (x < 1) {
+    const s = (Math.pow(x, 0.6) * (1 + 0.08 * Math.sin(x * Math.PI * 0.5))) / 1.08;
+    return -0.15 + 1.25 * s;
+  }
+  const y = Math.min(1, (df - windup - snapF) / settle);
+  return 1.1 - 0.1 * y * y * (3 - 2 * y);
+};
+
+/** P5v4 R2 — kill-switch siklus mulut. true = mulut tokoh depan bergerak
+ *  mengikuti timing kata VO (words.ts mouthKAt); false = mulut statis seperti
+ *  desain ekspresi. Hanya berlaku bila cast.ts mengisi FrontOpts.mouthK. */
+export const MOUTH_CYCLE = true;
+
 export type FrontOpts = {
   phase?: number; expr?: Expr; mode?: "march" | "stroll" | "stand" | "sit" | "fall"; look?: number; blink?: boolean | number; lift?: number;
   prop?: Prop; tilt?: number; headTilt?: number; wave?: number;
@@ -492,6 +527,14 @@ export type FrontOpts = {
    *  melambai (wave = fase ayun). */
   pointK?: number; shieldK?: number; coverK?: number; tornK?: number; reachK?: number;
   liftK?: number; waveK?: number; sweepK?: number;
+  /** P5v4 R2 — mouthK: keterbukaan mulut 0..1 dari timing kata VO (words.ts
+   *  mouthKAt). undefined = mulut statis (perilaku lama). Bila terisi + MOUTH_CYCLE:
+   *  saat puncak kata (mouthK > 0,35) mulut TERTUTUP (dash/frown/smile/dll)
+   *  diganti "o" kecil (mulut bicara); di jeda antar-kata kembali ke desain
+   *  ekspresi. Hanya tokoh depan yang "bercerita" (Pliny/Fiorelli/arkeolog/
+   *  pengunjung); adegan tragis hanya serius/sedih/netral — grin/laugh tidak
+   *  pernah diganti (sudah terbuka). */
+  mouthK?: number;
   /** canvas angle the key light comes FROM (painted crescent + thick outline side) */
   light?: number; facing?: -1 | 0 | 1; seed?: number;
 };
@@ -504,7 +547,7 @@ const footStroke = (p: Pen, a: P2, b: P2, w: number, col: string) => {
 export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   const { phase = 0, expr = "neutral", mode = "march", look = 0, blink = false, lift = 60, prop = null, tilt = 0, headTilt = 0, wave,
     reach = false, cup = false, point = false, drink = false, touch = false, shield = false, cover = false, torn = false,
-    pointK, shieldK, coverK, tornK, reachK, liftK, waveK, sweepK = 0,
+    pointK, shieldK, coverK, tornK, reachK, liftK, waveK, sweepK = 0, mouthK,
     light = DEF_LIGHT, facing = 0, seed = 1 } = opts;
   const Bd = BUILD[o.build ?? "adult"], skin = o.skin ?? SKIN, two = Math.PI * 2, lid = lidOf(blink);
   const H = headBlob(seed, Bd.a, facing), W = 2 * H.a, HH = 2 * H.b, u = W / 100;
@@ -906,7 +949,7 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   p.inkRing(hp, ow, thick);
   hatOn(p, o, hp, H, 300, hc, light, seed, facing, false);
   const brim = !!o.hat && o.hat !== "hair" && o.hat !== "bonnet" && o.hat !== "cap";
-  faceFront(p, 300, hc, W, expr, facing, look, lid, brim, skin, o.moustache, o.build === "stout");
+  faceFront(p, 300, hc, W, expr, facing, look, lid, brim, skin, o.moustache, o.build === "stout", mouthK);
   // D9: the pointing finger + cupped-hand disc are drawn AFTER the head (in the
   // body frame, p.rot = A) so the head can never cover them — D8 drew them before
   // the head and the head covered the cup disc / point finger.
@@ -1292,4 +1335,149 @@ export const fxBlob = (p: Pen, col: string) => {
   const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
   for (const [r, k] of [[0, 0], [0.5, 0.04], [0.64, 0.18], [0.76, 0.42], [0.87, 0.72], [0.95, 0.92], [1, 1]] as const) gr.addColorStop(r, mix(col, WHITE, k));
   g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+};
+
+// ---------------- P5v4 R2: fx berintensitas (port dari p7-titanic-v3 448e3a8) ----------------
+// Dispatcher fx(kind, t, intensity) + debris/flash/shock/lines/sweat/sparkle/
+// smear. Intensity: 1 = kecil (2-3 elemen, ~0,3 m), 2 = sedang (5-8, ~0,8 m),
+// 3 = besar (12+, ~2 m, memenuhi frame). Ukuran kanvas per kind (caller WAJIB
+// samakan cw/ch): burst 500, splash 800, puff 300, debris 500, flash 500,
+// shock 600, lines 300x400, sweat 300, sparkle 300, stars 420x210, ring 600,
+// note 700x520, smear 500x200. (Pelajaran R2: fx P5v4 lama memakai cw:64
+// dengan fxPuff kanvas 300 — kartu kosong, efek TAK PERNAH terlihat.)
+
+/** irregular tumbling debris on a 500 x 500 canvas; t in 0..1, n pieces.
+ *  Polygons are IRREGULAR (5-7 vertices, uneven radii) + rotate + fall with
+ *  gravity (y += 260*t^2) — NOT circles (Pisa v1 lesson). */
+export const fxDebris = (p: Pen, t: number, n = 12) => {
+  const g = p.g, cols = ["#5a4632", "#3a2f24", "#8a6a44", "#6b4a2a"];
+  g.save(); g.globalAlpha = Math.max(0, 1 - 0.4 * t);
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.39996 + 0.7 * rnd(i, 1);
+    const dist = (30 + 120 * rnd(i, 2)) + 220 * t * (0.6 + 0.8 * rnd(i, 3));
+    const x = 250 + dist * Math.cos(a), y = 250 + dist * Math.sin(a) * 0.7 + 260 * t * t;
+    if (y > 490 || y < -20) continue;
+    const r = 10 + 22 * rnd(i, 5), rot = t * (2 + rnd(i, 4) * 4) * (i % 2 ? 1 : -1);
+    const nv = 5 + (i % 3), pts: P2[] = [];
+    for (let k = 0; k < nv; k++) {
+      const b = rot + (k * 2 * Math.PI) / nv, rr = r * (0.6 + 0.8 * rnd(i, 10 + k));
+      pts.push([x + rr * Math.cos(b), y + rr * Math.sin(b)]);
+    }
+    p.poly(pts, cols[i % 4], 4);
+  }
+  g.restore();
+};
+
+/** fireball on a 500 x 500 canvas; t in 0..1 — white-yellow core + orange
+ *  halo + 8-12 spike rays + rising smoke (Cheese t=57,5 pattern). */
+export const fxFlash = (p: Pen, t: number) => {
+  const c = 250, e = 1 - (1 - t) ** 3, rays = 10;
+  const g = p.g;
+  for (let i = 0; i < rays; i++) {
+    const a = rad((i * 360) / rays + 7 * (i % 2)), ra = 40 + 190 * e * (0.75 + 0.25 * (i % 2));
+    p.poly([[c + 20 * Math.cos(a + 0.18), c + 20 * Math.sin(a + 0.18)], [c + ra * Math.cos(a), c + ra * Math.sin(a)],
+      [c + 20 * Math.cos(a - 0.18), c + 20 * Math.sin(a - 0.18)]], "#ff6a1a", Math.max(3, 8 * (1 - t)));
+  }
+  p.ell(c, c, 95 * (1 - 0.45 * t), 95 * (1 - 0.45 * t), "#ffb03a", 6);
+  if (t < 0.5) p.ell(c, c, 56 * (1.4 - t), 56 * (1.4 - t), "#fff8d0", 6);
+  g.save(); g.globalAlpha = Math.max(0, (1 - t) * 0.5);
+  for (let i = 0; i < 3; i++) p.ell(c - 50 + i * 50, 150 - 70 * t, 34 - 10 * t, 26 - 8 * t, "#8a8578", 0);
+  g.restore();
+};
+
+/** expanding shock ring on a 600 x 600 canvas; t in 0..1 — warm rings that
+ *  grow + fade (paired with shakeK in the camera). */
+export const fxShock = (p: Pen, t: number) => {
+  const g = p.g;
+  for (let k = 0; k < 2; k++) {
+    const u = t - k * 0.25;
+    if (u <= 0 || u >= 1) continue;
+    g.save(); g.globalAlpha = 1 - u;
+    g.beginPath(); g.ellipse(300, 300, 50 + 260 * u, 50 + 260 * u, 0, 0, Math.PI * 2);
+    g.strokeStyle = k === 0 ? "#ffd98a" : "#ff6a3a"; g.lineWidth = 10 * (1 - u) + 3; g.stroke();
+    g.restore();
+  }
+  if (t < 0.3) p.ell(300, 300, 60 * (1 - t), 60 * (1 - t), "#fff3b0", 6);
+};
+
+/** wavy lines rising from a source on a 300 x 400 canvas; t in 0..1.
+ *  kind: hiss (white, e.g. steam escaping), smell (yellow), steam (white). */
+export const fxLines = (p: Pen, t: number, kind: "hiss" | "smell" | "steam" = "steam") => {
+  const col = kind === "smell" ? "232,200,50" : "255,255,255";
+  const len = 280 * t, a = Math.max(0, 0.9 - 0.5 * t);
+  for (let j = 0; j < 4; j++) {
+    const x0 = 150 + (j - 1.5) * 22, pts: P2[] = [];
+    for (let s = 0; s <= 10; s++) {
+      const y = 390 - len * (s / 10);
+      pts.push([x0 + 10 * Math.sin(y * 0.045 + j * 1.7 + t * 5), y]);
+    }
+    p.stroke(pts, 6, `rgba(${col},${a.toFixed(3)})`);
+  }
+};
+
+/** 2-3 sweat drops near a head on a 300 x 300 canvas; t in 0..1 — drops
+ *  appear, fall, fade (nervous operator / crew). */
+export const fxSweat = (p: Pen, t: number) => {
+  const g = p.g;
+  const a = t < 0.15 ? t / 0.15 : 1 - Math.max(0, (t - 0.6) / 0.4);
+  if (a <= 0) return;
+  g.save(); g.globalAlpha = a;
+  for (const [x, y] of [[110, 70], [190, 55], [150, 95]] as const) {
+    p.ell(x, y + 50 * t, 9, 15, "#bfe8ff", 2);
+    p.dot(x - 3, y + 50 * t - 5, 3, "#ffffff");
+  }
+  g.restore();
+};
+
+/** twinkling 4-point stars on a 300 x 300 canvas; t in 0..1. */
+export const fxSparkle = (p: Pen, t: number) => {
+  const g = p.g;
+  for (let i = 0; i < 3; i++) {
+    const [x, y] = [[90, 90], [210, 70], [150, 180]][i] as [number, number];
+    const r = 12 + 8 * Math.sin(t * 6 + i * 2.1);
+    const pts: P2[] = [];
+    for (let k = 0; k < 8; k++) { const rr = k % 2 ? r * 0.28 : r, b = rad(k * 45 - 90); pts.push([x + rr * Math.cos(b), y + rr * Math.sin(b)]); }
+    g.save(); g.globalAlpha = 0.6 + 0.4 * Math.sin(t * 8 + i * 2);
+    p.poly(pts, "#ffe98a", 3);
+    g.restore();
+  }
+};
+
+/** smear — a stretched ghost of a fast-moving limb/body on a 500 x 200
+ *  canvas; t in 0..1, dir = unit vector of the motion, len = streak length
+ *  in canvas units. Opacity 0.3, duration 3-5 frames (the caller re-keys t
+ *  over a 3-5f window). ONLY for very fast motion (S8 run) — never for
+ *  normal movement. */
+export const fxSmear = (p: Pen, t: number, dir: [number, number], len: number) => {
+  const g = p.g;
+  g.save();
+  g.globalAlpha = 0.3 * (1 - t);
+  g.translate(250, 100);
+  g.rotate(Math.atan2(dir[1], dir[0]));
+  g.beginPath(); g.ellipse(0, 0, len, len * 0.22, 0, 0, Math.PI * 2); g.fillStyle = "#3a3f52"; g.fill();
+  g.beginPath(); g.ellipse(len * 0.5, 0, len * 0.3, len * 0.3, 0, 0, Math.PI * 2); g.fill();
+  g.restore();
+};
+
+/** intensity dispatcher. intensity 1 = small (2-3 elements), 2 = medium
+ *  (5-8), 3 = large (12+, fills the frame). burst/splash/puff/stars/ring/
+ *  note are fixed-size effects — intensity only scales burst. */
+export type FxKind = "burst" | "splash" | "puff" | "debris" | "flash" | "shock" | "lines" | "sweat" | "sparkle" | "stars" | "ring" | "note" | "smear";
+export const fx = (p: Pen, kind: FxKind, t: number, intensity: 1 | 2 | 3, opts?: { lines?: "hiss" | "smell" | "steam"; smearDir?: [number, number]; smearLen?: number }) => {
+  const n = intensity === 1 ? 3 : intensity === 2 ? 7 : 13;
+  switch (kind) {
+    case "burst": fxBurst(p, t, "#fff3b0", 6 + n, 40, 120 + 40 * intensity); break;
+    case "splash": fxSplash(p, t); break;
+    case "puff": fxPuff(p, t); break;
+    case "debris": fxDebris(p, t, n); break;
+    case "flash": fxFlash(p, t); break;
+    case "shock": fxShock(p, t); break;
+    case "lines": fxLines(p, t, opts?.lines ?? "steam"); break;
+    case "sweat": fxSweat(p, t); break;
+    case "sparkle": fxSparkle(p, t); break;
+    case "stars": fxStars(p, t); break;
+    case "ring": fxRing(p, t); break;
+    case "note": fxNote(p, 0); break;
+    case "smear": fxSmear(p, t, opts?.smearDir ?? [1, 0], opts?.smearLen ?? 120); break;
+  }
 };
