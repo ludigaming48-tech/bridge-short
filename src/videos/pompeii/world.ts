@@ -640,7 +640,7 @@ export class PompeiiWorld {
       }
       // R3: splash disc — genangan plester di kaki stream (tumbuh bersama pourK, terlihat di S17)
       this.splashDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.03, 16), M.castWhite);
-      this.splashDisc.position.set(8, 0.08, 10.3); this.splashDisc.scale.set(0.001, 1, 0.001); this.splashDisc.visible = false; this.pit.add(this.splashDisc);
+      this.splashDisc.position.set(8, -2.31, 9.64); // R3d: cipratan ke kaki stream di atas kolam (R3c: di tanah y=0.08, melayang di atas pit) this.splashDisc.scale.set(0.001, 1, 0.001); this.splashDisc.visible = false; this.pit.add(this.splashDisc);
       // exposed house wall fragment at the pit edge — P5v4 R2: PINDAH dari
       // (6.5,0.8,5.1) ke tepi UTARA pit timur (9.5,0.8,5.3). Posisi lama = di
       // DALAM sumbu pandang S16b (look point (6.5,0.9,5.0) di dalam volume
@@ -668,25 +668,28 @@ export class PompeiiWorld {
           mound.position.set(mx, 0.2, mz); mound.castShadow = true; this.pit.add(mound);
         }
       }
+      // R3d S17a': cetakan geser TIMUR 0.5 m (ujung barat terpotong dinding pit
+      // di f1600; kepala tetap dalam frame ~7%W, ujung barat ~54%W lepas dari dinding)
+      const cx = px + 0.5;
       // the plaster cast: a still white figure lying in the ash (respectful, no gore)
       const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 1.1, 6, 12), M.castWhite);
-      body.rotation.z = Math.PI / 2 - 0.12; body.position.set(px, -D + 0.35, pz); body.castShadow = true;
+      body.rotation.z = Math.PI / 2 - 0.12; body.position.set(cx, -D + 0.35, pz); body.castShadow = true;
       this.castFigure.add(body);
       const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 10), M.castWhite);
-      head.position.set(px + 0.95, -D + 0.38, pz + 0.1); head.castShadow = true;
+      head.position.set(cx + 0.95, -D + 0.38, pz + 0.1); head.castShadow = true;
       this.castFigure.add(head);
       // R3c-fix1: wajah pada cetakan (S18 "wajah muncul" — R3c kepala polos terbaca pil/roti)
       const faceMat = new THREE.MeshBasicMaterial({ color: "#2a2018" });
       for (const s of [-1, 1]) {
         const eye = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), faceMat);
-        eye.position.set(px + 0.95 + 0.09, -D + 0.38 + 0.24, pz + 0.1 + s * 0.10);
+        eye.position.set(cx + 0.95 + 0.09, -D + 0.38 + 0.24, pz + 0.1 + s * 0.10);
         this.castFigure.add(eye);
       }
       const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), faceMat);
-      mouth.scale.set(1.6, 0.5, 1); mouth.position.set(px + 0.95 - 0.12, -D + 0.38 + 0.24, pz + 0.1);
+      mouth.scale.set(1.6, 0.5, 1); mouth.position.set(cx + 0.95 - 0.12, -D + 0.38 + 0.24, pz + 0.1);
       this.castFigure.add(mouth);
       const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.6, 4, 8), M.castWhite);
-      arm.rotation.z = Math.PI / 2 - 0.9; arm.position.set(px + 0.2, -D + 0.5, pz + 0.2); // R3c: lengan melintang di dada (R3b: kapsul putih terbaca pil/roti)
+      arm.rotation.z = Math.PI / 2 - 0.9; arm.position.set(cx + 0.2, -D + 0.5, pz + 0.2); // R3c: lengan melintang di dada (R3b: kapsul putih terbaca pil/roti)
       this.castFigure.add(arm);
       this.pit.add(this.castFigure);
       // P5v2: debu abu di atas cetakan — MEMUDAR saat arkeolog menyikat (S8b,
@@ -695,7 +698,7 @@ export class PompeiiWorld {
       // bentuk tubuh muncul (A1: prop berubah keadaan).
       const dustMat = new THREE.MeshBasicMaterial({ color: "#b9ac93", transparent: true, opacity: 0.75 });
       this.castDust = new THREE.Mesh(new THREE.CapsuleGeometry(0.4, 1.2, 4, 10), dustMat);
-      this.castDust.rotation.z = Math.PI / 2 - 0.12; this.castDust.position.set(px, -D + 0.35, pz);
+      this.castDust.rotation.z = Math.PI / 2 - 0.12; this.castDust.position.set(cx, -D + 0.35, pz);
       this.pit.add(this.castDust);
       // ---- P5v3 §6.9: papan tanda "FIORELLI" + "1863" (S9) ----
       // Tiang penanda di tepi selatan galian (8,5.0) — TEPAT di sumbu pandang S9
@@ -797,8 +800,8 @@ export class PompeiiWorld {
       // garis tipis) + digeser z 9,8 -> 10,3 (lebih dekat ke mulut bejana Fiorelli
       // yang miring di (8,11) — v3 offset ~300px dari bejana).
       {
-        this.pourStream = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.28, 3.9, 10), M.castWhite); // R3c: r 0.14/0.16->0.20/0.28 (R3b: tiang putih)
-        this.pourStream.position.set(8, 1.5, 10.3); // R3 AUDIT 09:01: stream TETAP z=10.3 (10.8 = z pelat, kekeliruan atribusi Bot Tele); geometri pour R2 BENAR
+        this.pourStream = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 3.9, 10), M.castWhite); // R3d: r 0.20/0.28->0.16/0.22 (R3c: masih pilar — tipiskan)
+        this.pourStream.position.set(8, 1.45, 10.3); // R3d: puncak 1.5->1.45 (ke ujung leher kendi yang dimiringkan) // R3 AUDIT 09:01: stream TETAP z=10.3 (10.8 = z pelat, kekeliruan atribusi Bot Tele); geometri pour R2 BENAR
         this.pourStream.rotation.x = 0.17; // R3c: miring ~10° ke utara (bawah ke arah kolam; puncak tetap di jug — kompensasi di update())
     // R3: splashDisc dibuat SEKALI di atas (pit, l.630) — duplikat di sini DIHAPUS (scene tak ada di scope).
     // R3 BOT TELE: dinding strata S16c (digger menyikat dinding barat galian — R2 dinding tak ada di frame).
@@ -810,8 +813,8 @@ export class PompeiiWorld {
     const pitFloor = new THREE.Mesh(new THREE.PlaneGeometry(7, 5), M.mud);
     pitFloor.rotation.x = -Math.PI / 2; pitFloor.position.set(8, -2.59, 8); this.pit.add(pitFloor); this.pourStream.scale.set(1, 0.001, 1); // R3 AUDIT 09:01: stream VERTIKAL (R2) — geometri pour BENAR, tanpa miring (arah -0.15 terbalik: puncak menjauh jug)
         this.pourStream.visible = false; this.pit.add(this.pourStream);
-        this.plasterPool = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 0.25, 20), M.castWhite);
-        this.plasterPool.position.set(8, -2.45, 8); this.plasterPool.scale.set(0.001, 1, 0.001);
+        this.plasterPool = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.25, 20), new THREE.MeshStandardMaterial({ color: "#cfc8b8", roughness: 0.35 })); // R3d: r 1.8->1.0 + plester BASAH (R3c: tersembunyi di bawah cetakan, tak terbaca)
+        this.plasterPool.position.set(8, -2.45, 9.4); // R3d: kolam ke kaki stream (8,9.4) — selatan cetakan, di bawah aliran this.plasterPool.scale.set(0.001, 1, 0.001);
         this.plasterPool.visible = false; this.pit.add(this.plasterPool);
       }
     }
@@ -1176,7 +1179,7 @@ export class PompeiiWorld {
       const sk = Math.max(0.001, pourK);
       this.pourStream.scale.set(1, sk, 1);
       // R3c: miring 0.17 rad — kompensasi posisi agar puncak TETAP di jug (8, 1.5, 10.3)
-      this.pourStream.position.y = 1.5 - 1.95 * sk * Math.cos(0.17);
+      this.pourStream.position.y = 1.45 - 1.95 * sk * Math.cos(0.17);
       this.pourStream.position.z = 10.3 - 1.95 * sk * Math.sin(0.17);
     this.splashDisc.visible = this.pourStream.visible;
     if (this.splashDisc.visible) this.splashDisc.scale.set(Math.max(0.001, pourK), 1, Math.max(0.001, pourK)); // R3: cipratan membesar bersama stream // pusat turun, ujung atas tetap

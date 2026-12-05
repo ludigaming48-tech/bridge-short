@@ -865,9 +865,19 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     } else if (prop === "jug") {
       // D8: clay water jug offered forward — rounded body, neck, handle.
       // D8b: enlarged 11u->14u (D8's jug was a ~10px pot at the waist).
-      p.ell(hx, hy - 2 * u, 20 * u, 22 * u, "#a8643c", 2 * u); // R3b: jug 14u->20u (R3 ~2-3%W, tak terbaca)
-      p.poly([[hx - 8 * u, hy - 25 * u], [hx + 8 * u, hy - 25 * u], [hx + 5 * u, hy - 14 * u], [hx - 5 * u, hy - 14 * u]], "#a8643c", 1.8 * u);
-      p.band([[hx + 18 * u, hy - 19 * u], [hx + 23 * u, hy + 3 * u]], "#8a4f2c", 2.5 * u, 1 * u, "round");
+      // R3d S17a': kendi DIMIRINGKAN saat menuang (R3c: kendi tegak, aliran
+      // pilar putih tak terhubung ke kendi). Putar geometri kendi seputar tangan
+      // (hx,hy) dengan rotPts/rotAbout — p.rot (lean badan) tetap berlaku di
+      // atasnya, jadi kendi tetap menempel di tangan. Sudut = 40 + 95*liftK
+      // saat liftK>0 (f1600 liftK~0.80 -> total ~135°, leher ke bawah-kanan
+      // ke arah stream). Hanya S17 pakai jug+liftK (drink = prop lain) — aman.
+      const pa = liftK ? rad(40 + 95 * liftK) : 0;
+      const [ecx, ecy] = rotAbout([hx, hy - 2 * u], pa, [hx, hy]);
+      const neck = rotPts([[hx - 8 * u, hy - 25 * u], [hx + 8 * u, hy - 25 * u], [hx + 5 * u, hy - 14 * u], [hx - 5 * u, hy - 14 * u]], pa, hx, hy);
+      const handle = rotPts([[hx + 18 * u, hy - 19 * u], [hx + 23 * u, hy + 3 * u]], pa, hx, hy);
+      p.ell(ecx, ecy, 20 * u, 22 * u, "#a8643c", 2 * u); // R3b: jug 14u->20u (R3 ~2-3%W, tak terbaca)
+      p.poly(neck, "#a8643c", 1.8 * u);
+      p.band(handle, "#8a4f2c", 2.5 * u, 1 * u, "round");
       p.dot(hx, hy, 5.5 * u);
     } else if (prop === "loaf") {
       // P5: a fresh loaf held out to a customer (S1b) — round golden crust with

@@ -281,7 +281,13 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
         put({ i: 21, o: PLINY, okey: "pliny" }, -4, 0, 98, { mode: "stand", expr: pk > 0.5 ? "shock" : "neutral", point: true, pointK: pk, headTilt: -15 * pk, mouthK: mouthKAt(f) }, 1.2);
       } else {
         const wk = kCurve(f - 883);
-        put({ i: 21, o: PLINY, okey: "pliny" }, -4, 0, 98, { mode: "stand", expr: wk > 0.6 ? "sad" : "shock", wave: 0.5 + 0.5 * Math.sin(t * 6), waveK: wk, headTilt: -8 * wk, mouthK: mouthKAt(f) }, 1.2);
+        // R3d S10a (L 12:22): Pliny NAIK ke platform (py=1.0) HANYA f894-926.
+        // Akar masalah: platform teras BoxGeometry(14,1,10) di (0,0.5,100)
+        // = y 0-1.0; Pliny di (-4,0,98) BERDIRI DI DALAM box — kaki (y 0-1.0)
+        // terkubur, atap platform (y=1.0) mengiris gaun di pinggang ~68%H.
+        // f927+ (S10b wide, LOLOS) + f883-893 (ekor S9) TETAP y=0.
+        const py = f >= 894 && f < 927 ? 1.0 : 0;
+        put({ i: 21, o: PLINY, okey: "pliny" }, -4, py, 98, { mode: "stand", expr: wk > 0.6 ? "sad" : "shock", wave: 0.5 + 0.5 * Math.sin(t * 6), waveK: wk, headTilt: -8 * wk, mouthK: mouthKAt(f) }, 1.2);
       }
       break;
     }
@@ -307,15 +313,19 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
       // jubah biru gelap; menghadap utara (ke Pompeii/bahaya).
       const shipZ = 74 - (t - 26.865) * 0.55; // R3 STICKMAN: kapal z 62->74 (ikut world.ts; R2 Elder di z=62 = mengambang di belakang kapal)
       const shipY = -0.2 + 0.12 * Math.sin(t * 1.1) + 0.95; // geladak kapal (lambung atas)
+      // R3d S11: Pliny NAIK ke atas platform teras (y 1.0) selama S11 (f959-1069)
+      // — akar masalah yang sama dengan S10a: ia berdiri DI DALAM box platform
+      // (y 0-1.0) sehingga pinggang teriris + kepala tersembunyi di balik meja.
+      const py11 = f >= 959 && f < 1069 ? 1.0 : 0;
       put({ i: 22, o: PLINY_ELDER, okey: "elder" }, 1, shipY, shipZ, { mode: "stand", expr: "stern" }, 1.2,
         { dx: 0, dz: -1 });
       if (f < 1030) {
         const down = kCurve(f - 959);
         const sweep = f >= 1000 ? 0.22 * Math.sin((f - 1000) * 0.35) : 0;
-        put({ i: 21, o: PLINY, okey: "pliny" }, -2, 0, 98, { mode: "stand", expr: "stern", reach: true, reachK: down, sweepK: sweep, prop: "quill", tilt: 15, headTilt: 12 * down, mouthK: mouthKAt(f) }, 1.2);
+        put({ i: 21, o: PLINY, okey: "pliny" }, -2, py11, 98, { mode: "stand", expr: "stern", reach: true, reachK: down, sweepK: sweep, prop: "quill", tilt: 15, headTilt: 12 * down, mouthK: mouthKAt(f) }, 1.2);
       } else if (f < 1100) {
         const sweep = 0.22 * Math.sin((f - 1000) * 0.35);
-        put({ i: 21, o: PLINY, okey: "pliny" }, -2, 0, 98, { mode: "stand", expr: "stern", reach: true, reachK: 1, sweepK: sweep, prop: "quill", tilt: 15, headTilt: 12, mouthK: mouthKAt(f) }, 1.2,
+        put({ i: 21, o: PLINY, okey: "pliny" }, -2, py11, 98, { mode: "stand", expr: "stern", reach: true, reachK: 1, sweepK: sweep, prop: "quill", tilt: 15, headTilt: 12, mouthK: mouthKAt(f) }, 1.2,
           { dx: 0, dz: -1 });
       } else {
         // P5v3 ronde-3: reach DIHAPUS dari S6c — toon.ts bodyFront memeriksa
@@ -327,7 +337,7 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
         // referensi: kembali ke wajah HARUS bawa yang baru).
         const up = kCurve(f - 1100);
         const sk = kCurve(f - 1100);
-        put({ i: 21, o: PLINY, okey: "pliny" }, -2, 0, 98, { mode: "stand", expr: "sad", shield: true, shieldK: sk, prop: "quill", tilt: 15 - 10 * up, headTilt: 12 - 27 * up, mouthK: mouthKAt(f) }, 1.2); // P5v3 H3: "pained" -> "sad" (muram — pamannya baru tewas)
+        put({ i: 21, o: PLINY, okey: "pliny" }, -2, py11, 98, { mode: "stand", expr: "sad", shield: true, shieldK: sk, prop: "quill", tilt: 15 - 10 * up, headTilt: 12 - 27 * up, mouthK: mouthKAt(f) }, 1.2); // P5v3 H3: "pained" -> "sad" (muram — pamannya baru tewas)
       }
       break;
     }
@@ -409,7 +419,8 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
       // "smile_closed" (takjub yang khidmat, bukan grin — P6).
       if (f < 1674) {
         const tiltK = prog(f, 1556, 1620);
-        put({ i: 31, o: FIORELLI, okey: "fiorelli" }, 8.9, 0, 11, { mode: "stand", expr: "shock", prop: "jug", liftK: 0.3 + 0.3 * tiltK, tilt: 10 + 12 * tiltK, headTilt: 8 * tiltK, mouthK: mouthKAt(f) }, 1.2, // R3b ledger A2: shock/kagum mata terbuka (R3 stern = mengantuk)
+        // R3d S17a': liftK 0.3+0.3 -> 0.45+0.45 (kendi diangkat lebih tinggi ke mulut stream).
+        put({ i: 31, o: FIORELLI, okey: "fiorelli" }, 8.9, 0, 11, { mode: "stand", expr: "shock", prop: "jug", liftK: 0.45 + 0.45 * tiltK, tilt: 10 + 12 * tiltK, headTilt: 8 * tiltK, mouthK: mouthKAt(f) }, 1.2, // R3b ledger A2: shock/kagum mata terbuka (R3 stern = mengantuk)
           { dx: 0, dz: -1 });
       } else {
         const lk = kCurve(f - 1674);

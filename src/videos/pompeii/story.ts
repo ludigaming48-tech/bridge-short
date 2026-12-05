@@ -215,14 +215,14 @@ const S9b = (f: number) => dolly([-3, 2.8, 102], [-4, 2.0, 98], pushK(f, 806, 0.
 // tidak terpotong. Ujung glide f950 kepala 17%W + kaki OUT — ujung shot,
 // diterima (gate di f900/f930). JRENG colorful 61,6-63,7 (bar 70): mangkuk
 // buah + kain merah di teras (world.ts) + layar kapal tan/pennant merah.
-const S10a = (f: number) => dolly([-4, 2.2, 100.9], [-4, 1.43, 98], 1, { fov: 50 }); // R3c: angka stickman (kepala ~22-24%H, cut ~64%H, zona subtitle bersih)
+const S10a = (f: number) => dolly([-4, 2.4, 99.8], [-4, 2.4, 98], 1, { fov: 50 }); // R3d: CU sejati (opsi a) — Pliny naik ke platform (cast.ts py=1.0 f894-926), torso isi sampai tepi bawah frame, bukan teriris di pinggang + lantai kosong (L 12:22)
 const S10b = (f: number) => dolly([-3, 3.0, 104], [-3, 1.2, 95], pushK(f, 930, 0.0025), { fov: 50 }); // R3c: angka stickman (kepala ~10-11.5%H, lencana penuh, kapal lengkap)
 // P5v4 S11 (f959-1069): wajah Pliny menulis (v3 S6a) -> K2 f1030 INSERT
 // top-down/45° tangan+quill+kertas (v3 S6b, kamera utara y=3,8) ->
 // K3 f1060 ECU ujung quill + garis tinta via insertCU (target tinta 50% H).
-const S11a = (f: number) => dolly([2, 2, 103], [-4, 1.2, 98], pushK(f, 959, 0.001), { fov: 40 }); // R3: look ke Pliny (-4,98)
-const S11b = (f: number) => dolly([-1, 3.0, 95], [-1.2, 2.0, 97], pushK(f, 959, 0.001), { fov: 36 }); // R3c-fix1: look ke quill/kertas (R3c look (-2,1.2,98) = gulungan menutupi quill)
-const S11c = insertCU((f: number) => dolly([-1, 3.8, 94.0], [-1.1, 2.05, 97.0], pushK(f, 959, 0.0025), { fov: 40 }), 0.35, 0.35); // R3c-fix1: look ke quill f1065 (R3c look (-2,1.9,97.5) = gulungan, quill OUT)
+const S11a = (f: number) => dolly([2, 2, 103], [-2, 1.2, 98], pushK(f, 959, 0.001), { fov: 40 }); // R3d-fix2: look ke Pliny (-2,98) — R3d look (-4,98) bikin Pliny terpotong tepi kanan f980-1020
+const S11b = (f: number) => dolly([-8, 2.4, 98], [-1.5, 2.0, 97.5], pushK(f, 959, 0.001), { fov: 40 }); // R3d: BARAT — profil Pliny menghadap utara (NDC: kepala 69%W/44%H, quill 33%W/48%H, kertas 28%W — semua dalam frame; selatan kehilangan kertas 106%W)
+const S11c = insertCU((f: number) => dolly([-8, 2.4, 98], [-1.5, 2.0, 97.5], pushK(f, 959, 0.0025), { fov: 40 }), 0.5, 0.5); // R3d: ECU barat mengikuti S11b
 // P5v4 S12 (f1069-1167): K1 wide kapal di laut (berlayar ke bahaya, kamera
 // mengikuti kapal) -> K2 f1120 CU wajah Pliny kembali (v3 S6c, sad + shield).
 const S12a = (f: number) => dolly([-2, 2.5, 104], [-4, 1.8, 98], pushK(f, 1069, 0.001), { fov: 46 }); // R3 YT8: Pliny masuk frame K1 (R2: f1100 tanpa karakter — Pliny OUT kiri)
