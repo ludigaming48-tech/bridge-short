@@ -350,7 +350,10 @@ export class PompeiiWorld {
       }
       cart.position.set(3.0, 0, -10.0);
       cart.rotation.y = Math.PI; // R5fix2: gagang ke TIMUR (ke pendorong di (4.9,-10.0) — dulu gagang barat, pendorong mendorong dari sisi yang salah)
-      this.cart13 = cart; this.town.add(cart);
+      // R5fix2 (butir 9): cart di `strata`, BUKAN `town` — town.visible = buried<0.5
+      // (l.1264) sehingga town (dan cart di dalamnya) TERSEMBUNYI di S13 (buried>=0.5);
+      // strata.visible = id 13/14, jadi cart kini benar-benar render di S13b f1250.
+      this.cart13 = cart; this.strata.add(cart);
     }
     // R5 crosser S14: 2 kepul debu foreground (ambient, bukan karakter — suasana
     // khidmat menyikat cetakan; debu melintas = crosser yang benar secara narasi).

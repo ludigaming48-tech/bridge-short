@@ -159,7 +159,19 @@ export function drive(whoI: number, shotId: number, f: number, stride = 1): Driv
   // push/trace/pull: mode push (side) + pose = rentangan lengan.
   // fall: mode fall (front). write/brush: kaki menapak diam (stand).
   // Selain itu mode = staging cast.ts (tidak di-override).
-  const moving = ch.speed > 0.06;
+  // R5fix2 (butir 8): gait aktif selama JENDELA walk beat, bukan hanya saat
+  // ch.speed > 0.06 — ease-in/out walkTo menurunkan speed di bawah ambang di
+  // awal/akhir jalan sehingga kaki LURUS (berdiri) padahal karakter sedang
+  // berjalan/lari (S6 f580 walkPanic 0.4 dtk masuk, S8 f743 run 94% jalan).
+  // Jendela = [t, t + dist/speed] (+0.15 dtk toleransi ease-out).
+  let walkActive = false;
+  for (const b of beats) {
+    if (b.walk && (b.action === "walk" || b.action === "run" || b.action === "walkPanic" || b.action === "pullCart")) {
+      const dur = (b.walk.dist ?? 0) / (b.walk.speed ?? 0.9);
+      if (lt >= b.t && lt <= b.t + dur + 0.15) { walkActive = true; break; }
+    }
+  }
+  const moving = walkActive || ch.speed > 0.06;
   if (moving) {
     const mode = ch.gait.mode === "run" ? "run" : "march";
     const ph = stepPhase(fr.x, stride, mode);

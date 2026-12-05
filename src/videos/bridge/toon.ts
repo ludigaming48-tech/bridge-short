@@ -236,8 +236,11 @@ type EyeK = "dot" | "small" | "lid" | "slit" | "happy" | "dash" | "squeeze" | "s
 type MouthK = "dash" | "frown" | "smirk" | "smile" | "smileWide" | "grin" | "laugh" | "o" | "O" | "wave" | "teeth" | "lick";
 /** eyes [back, front], brows [inner, outer] offsets in u (+ = down), mouth kind */
 const FACE: Record<Expr, { eye: [EyeK, EyeK]; brow: [number, number]; mouth: MouthK }> = {
-  neutral: { eye: ["lid", "lid"], brow: [0, -1], mouth: "dash" },
-  stern: { eye: ["lid", "lid"], brow: [3, -2], mouth: "frown" },
+  // R5fix2 (butir 19 lanjutan): neutral + stern ["lid","lid"]->["small","small"] —
+  // lid + viseme O (say) terbaca MENGUAP (S15 f1395 digger serius, S19 f1830
+  // narator netral); serius/netral butuh mata TERBUKA kecil, alis yang bedakan.
+  neutral: { eye: ["small", "small"], brow: [0, -1], mouth: "dash" },
+  stern: { eye: ["small", "small"], brow: [3, -2], mouth: "frown" },
   grin: { eye: ["happy", "happy"], brow: [-3, -3], mouth: "grin" },
   laugh: { eye: ["squeeze", "squeeze"], brow: [-4, -4], mouth: "laugh" },
   whistle: { eye: ["dash", "dash"], brow: [-2, -4], mouth: "o" },
@@ -430,7 +433,11 @@ const hatOn = (p: Pen, o: Outfit, hp: P2[], H: Blob, cx: number, hc: number, lig
     }
     if (o.hat === "cap") {
       const deg = (a * 180) / Math.PI;
-      if (side) p.poly(R([[cx + 40 * u, cut - 2 * u], [cx + 74 * u, cut + 4 * u], [cx + 40 * u, cut + 6 * u]]), shade(col, 0.8), ow);
+      // R5fix2 (butir 3): peak topi sisi — segitiga tipis (8u) + outline ow (4.25u)
+      // = outline MENUTUP fill seluruhnya -> terbaca PAKU HITAM di depan kepala
+      // (f1210/f1290/f1395 probe B). Kini brim 14u + outline tipis 1.5u: fill
+      // abu-abu terang terbaca sebagai visor topi, bukan paku.
+      if (side) p.poly(R([[cx + 38 * u, cut - 5 * u], [cx + 70 * u, cut + 1 * u], [cx + 70 * u, cut + 6 * u], [cx + 38 * u, cut + 9 * u]]), shade(col, 0.8), 1.5 * u);
       else {
         const s = facing || (rnd(seed, 21) < 0.5 ? -1 : 1), [px, py] = R([[cx + s * 4 * u, cut + 1.5 * u]])[0];
         p.ell(px, py, 32 * u, 0.06 * HH, shade(col, 0.8), ow, 0, 180, deg);
