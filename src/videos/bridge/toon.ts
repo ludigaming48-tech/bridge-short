@@ -231,13 +231,16 @@ const DEF_LIGHT = rad(-120);
 
 // ---------------- faces ----------------
 export type Expr = "neutral" | "stern" | "grin" | "laugh" | "whistle" | "nervous" | "shock" | "relief" | "relief_open" | "dazed"
-  | "pained" | "smile" | "smile_closed" | "lick";
+  | "pained" | "smile" | "smile_closed" | "lick" | "sad";
 type EyeK = "dot" | "small" | "lid" | "slit" | "happy" | "dash" | "squeeze" | "shock" | "shockHalf" | "spiral";
 type MouthK = "dash" | "frown" | "smirk" | "smile" | "smileWide" | "grin" | "laugh" | "o" | "O" | "wave" | "teeth" | "lick";
 /** eyes [back, front], brows [inner, outer] offsets in u (+ = down), mouth kind */
 const FACE: Record<Expr, { eye: [EyeK, EyeK]; brow: [number, number]; mouth: MouthK }> = {
-  neutral: { eye: ["lid", "lid"], brow: [0, -1], mouth: "dash" },
-  stern: { eye: ["lid", "lid"], brow: [3, -2], mouth: "frown" },
+  // R5fix2 (butir 19 lanjutan): neutral + stern ["lid","lid"]->["small","small"] —
+  // lid + viseme O (say) terbaca MENGUAP (S15 f1395 digger serius, S19 f1830
+  // narator netral); serius/netral butuh mata TERBUKA kecil, alis yang bedakan.
+  neutral: { eye: ["small", "small"], brow: [0, -1], mouth: "dash" },
+  stern: { eye: ["small", "small"], brow: [3, -2], mouth: "frown" },
   grin: { eye: ["happy", "happy"], brow: [-3, -3], mouth: "grin" },
   laugh: { eye: ["squeeze", "squeeze"], brow: [-4, -4], mouth: "laugh" },
   whistle: { eye: ["dash", "dash"], brow: [-2, -4], mouth: "o" },
@@ -247,6 +250,13 @@ const FACE: Record<Expr, { eye: [EyeK, EyeK]; brow: [number, number]; mouth: Mou
   relief_open: { eye: ["happy", "happy"], brow: [-2, 1], mouth: "grin" },
   dazed: { eye: ["spiral", "spiral"], brow: [-3, 2], mouth: "wave" },
   pained: { eye: ["squeeze", "lid"], brow: [-3, 2], mouth: "teeth" },
+  // P5v3 H3: "sad" (muram/sedih — duka tenang, BUKAN kesakitan/panik).
+  // Mata setengah tiang (lid, menunduk) + alis dalam NAIK [-2,1] (lereng sedih:
+  // kebalikan stern yang alis dalamnya TURUN [3,-2] = marah/serius) + mulut frown
+  // (turun). Dipakai S6c (Plinius muram — pamannya baru tewas) + S7 (solemn).
+  // R5fix2 (butir 19): mata ["lid","lid"]->["small","small"] — lid + viseme O
+  // (say) terbaca MENGUAP/ngantuk (f940); duka tenang butuh mata TERBUKA kecil.
+  sad: { eye: ["small", "small"], brow: [-2, 1], mouth: "frown" },
   smile: { eye: ["dot", "dot"], brow: [0, -1], mouth: "smirk" },
   smile_closed: { eye: ["happy", "happy"], brow: [0, -1], mouth: "smile" },
   lick: { eye: ["dot", "dot"], brow: [0, -1], mouth: "lick" },
@@ -296,7 +306,7 @@ const mouth = (p: Pen, kind: MouthK, mx: number, my: number, u: number, k = 1) =
     case "smileWide": p.arc(mx, my - 4 * u, 11 * u * k, 6 * u, 15, 165, mw); break;
     case "grin": dmouth(p, mx, my - u, 12 * u * k, 8 * u, u); break;
     case "laugh": dmouth(p, mx, my, 16 * u * k, 11 * u, u, true); break;
-    case "o": p.ell(mx + 4 * u, my, 3.5 * u, 4 * u, MOUTH, 2.8 * u); break;
+    case "o": p.ell(mx + 4 * u, my, 3.5 * u * k, 4 * u * k, MOUTH, 2.8 * u); break;
     case "O": p.ell(mx, my + 2 * u, 9 * u * k, 11 * u, MOUTH, 3.2 * u); break;
     case "wave": { const s: P2[] = []; for (let i = 0; i <= 12; i++) s.push([mx - 9 * u * k + i * 1.5 * u * k, my + 1.5 * u * Math.sin(i * 1.3)]); p.stroke(s, 3 * u); break; }
     case "teeth":
@@ -310,34 +320,54 @@ const mouth = (p: Pen, kind: MouthK, mx: number, my: number, u: number, k = 1) =
 /** face v2 (front / 3-4). u = 1 % of the head path width W. Eyes 26u apart on the centre line, brows 20u up, mouth 20u
  *  down, everything slid toward the facing side. No blush, no catchlights. */
 const faceFront = (p: Pen, cx: number, cy: number, W: number, expr: Expr, facing: number, look: number, lid: number, brim: boolean,
-  skin: string, moustache?: string, stout = false) => {
+  skin: string, moustache?: string, stout = false, mouthK?: number, mouthShape?: "O" | "A" | "E" | "closed", browLift?: number) => {
   const u = W / 100, F = FACE[expr], fx = cx + 7 * u * facing;
   const ex = (F.eye[0] === "shock" ? 12 : 13) * u, ey = cy;
   for (const side of [-1, 1]) {
     const x = fx + side * ex;
     const kind = eyeKind(F.eye[(facing ? side === facing : side > 0) ? 1 : 0], lid);
     eye(p, kind, x, ey, u, side, look, skin);
-    const [dI, dO] = F.brow, by = ey - (brim ? 17 : 20) * u;
-    if (kind === "shock" || kind === "shockHalf") p.arc(x, by - 6 * u, 9 * u, 3 * u, 200, 340, 4 * u);
-    else taper(p, [x - side * 8.5 * u, by + dI * u], [x + side * 8.5 * u, by + dO * u], 5 * u, 2.5 * u);
+    const [dI, dO] = F.brow, bl = browLift ?? 0, by = ey - (brim ? 17 : 20) * u;
+    if (kind === "shock" || kind === "shockHalf") p.arc(x, by - 6 * u + bl * u, 9 * u, 3 * u, 200, 340, 4 * u);
+    else taper(p, [x - side * 8.5 * u, by + (dI + bl) * u], [x + side * 8.5 * u, by + (dO + bl) * u], 5 * u, 2.5 * u);
   }
   const mx = cx + 8 * u * facing, my = cy + 20 * u;
-  mouth(p, F.mouth, mx, my, u);
+  // P5v4 R2 — siklus mulut (MOUTH_CYCLE): di puncak kata, mulut tertutup
+  // (dash/frown/smile/dll) membuka jadi "o" kecil = mulut bicara; di jeda
+  // antar-kata kembali ke desain ekspresi. grin/laugh/O sudah terbuka.
+  const talking = MOUTH_CYCLE && mouthK !== undefined && mouthK > 0.35;
+  const CLOSED: MouthK[] = ["dash", "frown", "smirk", "smile", "smileWide", "teeth"];
+  // P5v4 R4 — viseme (L 14:25): bentuk mulut dari suara, bukan dari ekspresi.
+  // P5v4 R5: A/laugh + E/grin menampilkan LIDAH+gigi = terbaca KETAWA di beat
+  // tragis (f420/f540/f900/f1290). "O" = mulut bulat terbuka tanpa lidah
+  // (tepat untuk "a"); "o" = buka kecil tanpa gigi (untuk "e").
+  const VISEME: Record<"O" | "A" | "E", MouthK> = { O: "O", A: "O", E: "o" };
+  const mKind = mouthShape
+    ? mouthShape === "closed" ? F.mouth : VISEME[mouthShape]
+    : talking && CLOSED.includes(F.mouth) ? "o" : F.mouth;
+  const mk = mouthShape && mouthShape !== "closed"
+    ? mouthK !== undefined ? 0.45 + 0.55 * mouthK : 1
+    : mKind === "o" && talking ? Math.max(0.35, mouthK!) : 1;
+  mouth(p, mKind, mx, my, u, mk);
   if (moustache) for (const s of [-1, 1])
     taper(p, [mx + s * 1.5 * u, cy + 12.5 * u], [mx + s * (stout ? 19 : 15) * u, cy + (stout ? 10.5 : 15) * u], stout ? 5.5 * u : 4.5 * u, 1.6 * u, moustache);
   if (expr === "nervous") p.ell(cx + 40 * u * (facing || 1), cy - 22 * u, 3 * u, 5 * u, "#9fd4ff", 2 * u);
 };
 
 /** profile face (facing screen-right): one eye, brow, nose tick, mouth near the front edge; no skin bump nose, no ear */
-const faceSide = (p: Pen, hx: number, hy: number, W: number, expr: Expr, lid: number, brim: boolean, skin: string, moustache?: string, stout = false) => {
+const faceSide = (p: Pen, hx: number, hy: number, W: number, expr: Expr, lid: number, brim: boolean, skin: string, moustache?: string, stout = false, mouthShape?: "O" | "A" | "E" | "closed", browLift?: number) => {
   const u = W / 100, F = FACE[expr], ex = hx + 27 * u, ey = hy;
   const kind = eyeKind(F.eye[1], lid);
   eye(p, kind, ex, ey, u, 1, 0.6, skin);
-  const by = ey - (brim ? 17 : 20) * u, [dI, dO] = F.brow;
-  if (kind === "shock" || kind === "shockHalf") p.arc(ex, by - 6 * u, 9 * u, 3 * u, 200, 340, 4 * u);
-  else taper(p, [ex + 8 * u, by + dI * u], [ex - 7 * u, by - u + dO * u], 5 * u, 2.5 * u);
+  const by = ey - (brim ? 17 : 20) * u, [dI, dO] = F.brow, bl = browLift ?? 0;
+  if (kind === "shock" || kind === "shockHalf") p.arc(ex, by - 6 * u + bl * u, 9 * u, 3 * u, 200, 340, 4 * u);
+  else taper(p, [ex + 8 * u, by + (dI + bl) * u], [ex - 7 * u, by - u + (dO + bl) * u], 5 * u, 2.5 * u);
   p.stroke([[hx + 44 * u, hy + 4 * u], [hx + 47.5 * u, hy + 9 * u], [hx + 43 * u, hy + 10 * u]], 3 * u);
-  mouth(p, F.mouth, hx + 33 * u, hy + 21 * u, u, 0.62);
+  // P5v4 R4 — viseme profil: bentuk mulut dari suara (kecil, 0.62 — hanya jenis yang berubah).
+  // P5v4 R5: sama seperti front — "laugh"/"grin" menampilkan lidah (P6).
+  const VISEME_S: Record<"O" | "A" | "E", MouthK> = { O: "O", A: "O", E: "o" };
+  const mKindS = mouthShape ? (mouthShape === "closed" ? F.mouth : VISEME_S[mouthShape]) : F.mouth;
+  mouth(p, mKindS, hx + 33 * u, hy + 21 * u, u, 0.62);
   if (moustache) taper(p, [hx + 41 * u, hy + 13.5 * u], [hx + 25 * u, hy + (stout ? 11.5 : 16) * u], stout ? 5.5 * u : 4.5 * u, 1.6 * u, moustache);
   if (expr === "nervous") p.ell(hx - 30 * u, hy - 24 * u, 3 * u, 5 * u, "#9fd4ff", 2 * u);
 };
@@ -352,9 +382,10 @@ const hatBehind = (p: Pen, o: Outfit, H: Blob, cx: number, hc: number, light: nu
   p.inkRing(bb, ow * 0.85, thick);
 };
 
-const hatOn = (p: Pen, o: Outfit, hp: P2[], H: Blob, cx: number, hc: number, light: number, seed: number, facing: number, side: boolean) => {
+const hatOn = (p: Pen, o: Outfit, hp: P2[], H: Blob, cx: number, hc: number, light: number, seed: number, facing: number, side: boolean, hatLag = 1) => {
   const W = 2 * H.a, HH = 2 * H.b, u = W / 100, crown = hc - H.b, ow = 0.85 * 5 * u;
-  const a = H.rot + rad(4 * (rnd(seed, 20) - 0.5)); // tilt with the head, +-2 deg extra
+  // P5v4 R4 — secondary motion (L 14:25): topi tertinggal dari kepala (hat.rot * 0.8); hatLag=1 = ikut persis seperti dulu.
+  const a = H.rot * hatLag + rad(4 * (rnd(seed, 20) - 0.5)); // tilt with the head, +-2 deg extra
   const R = (pts: P2[]) => rotPts(pts, a, cx, hc);
   const sag = (yb: number, wb: number): P2[] => {
     const base: P2[] = [];
@@ -402,13 +433,17 @@ const hatOn = (p: Pen, o: Outfit, hp: P2[], H: Blob, cx: number, hc: number, lig
     }
     if (o.hat === "cap") {
       const deg = (a * 180) / Math.PI;
-      if (side) p.poly(R([[cx + 40 * u, cut - 2 * u], [cx + 74 * u, cut + 4 * u], [cx + 40 * u, cut + 6 * u]]), shade(col, 0.8), ow);
+      // R5fix2 (butir 3): peak topi sisi — segitiga tipis (8u) + outline ow (4.25u)
+      // = outline MENUTUP fill seluruhnya -> terbaca PAKU HITAM di depan kepala
+      // (f1210/f1290/f1395 probe B). Kini brim 14u + outline tipis 1.5u: fill
+      // abu-abu terang terbaca sebagai visor topi, bukan paku.
+      if (side) p.poly(R([[cx + 38 * u, cut - 5 * u], [cx + 70 * u, cut + 1 * u], [cx + 70 * u, cut + 6 * u], [cx + 38 * u, cut + 9 * u]]), shade(col, 0.8), 1.5 * u);
       else {
         const s = facing || (rnd(seed, 21) < 0.5 ? -1 : 1), [px, py] = R([[cx + s * 4 * u, cut + 1.5 * u]])[0];
         p.ell(px, py, 32 * u, 0.06 * HH, shade(col, 0.8), ow, 0, 180, deg);
       }
     }
-  } else if (o.hat === "tophat") {
+  } else if (o.hat === "tophat") {  } else if (o.hat === "tophat") {
     const yb = crown + 0.22 * HH, ht = 0.8 * HH, wb = 0.31 * W, wt = 0.33 * W, col = "#2e2a36";
     const body = R([...sag(yb, wb).reverse(), [cx - wt, yb - ht], [cx + wt, yb - ht]]);
     p.shadedFill(body, col, mul(col, SH_FELT), light, wt, 0.4);
@@ -442,9 +477,45 @@ const BUILD: Record<Build, { a: number; torso: number; legs: number; tw: number 
   kid: { a: 112, torso: 0.85, legs: 1.0, tw: 0.72 },
 };
 
+/** P5v4 R2 — kCurve (port dari p7-titanic-v3 448e3a8, checklist #4): wind-up →
+ *  snap → overshoot → settle untuk SETIAP gestur (generalisasi pola snap-only
+ *  lama yang tanpa wind-up/settle). Input df = frame sejak gestur mulai;
+ *  output K: 0..windup (4f): 0 → -0.15 (counter-pose: badan merendah / lengan
+ *  menarik ke belakang); windup..windup+snap (5f): -0.15 → 1.1 (snap cepat,
+ *  bentuk x^0.6 dinormalisasi agar mendarat tepat di 1.1); lalu settle (3f):
+ *  1.1 → 1.0 (hold). Total 12f dari gestur mulai sampai settle. K negatif =
+ *  lengan lerp sedikit melewati pose gantung = counter-pose. cast.ts memberi
+ *  kCurve ke pointK/shieldK/coverK/tornK/reachK/liftK/waveK (gestur TAJAM);
+ *  ramp LAMBAT (liftK tuang plester, push pose, posisi/march) tetap prog().
+ *  TIDAK ada deformasi mesh squash/stretch (restudy membuktikan tidak ada di
+ *  referensi — wind-up + snap + overshoot + smear saja). */
+export const kCurve = (df: number, windup = 4, snapF = 5, settle = 3): number => {
+  if (df <= 0) return 0;
+  if (df < windup) { const u = df / windup; return -0.15 * u * u * (3 - 2 * u); }
+  const x = (df - windup) / snapF;
+  if (x < 1) {
+    const s = (Math.pow(x, 0.6) * (1 + 0.08 * Math.sin(x * Math.PI * 0.5))) / 1.08;
+    return -0.15 + 1.25 * s;
+  }
+  const y = Math.min(1, (df - windup - snapF) / settle);
+  return 1.1 - 0.1 * y * y * (3 - 2 * y);
+};
+
+/** P5v4 R2 — kill-switch siklus mulut. true = mulut tokoh depan bergerak
+ *  mengikuti timing kata VO (words.ts mouthKAt); false = mulut statis seperti
+ *  desain ekspresi. Hanya berlaku bila cast.ts mengisi FrontOpts.mouthK. */
+export const MOUTH_CYCLE = true;
+
 export type FrontOpts = {
   phase?: number; expr?: Expr; mode?: "march" | "stroll" | "stand" | "sit" | "fall"; look?: number; blink?: boolean | number; lift?: number;
   prop?: Prop; tilt?: number; headTilt?: number; wave?: number;
+  /** P5v4 R5fix3b (Pompeii, S2): propSide = sisi tangan yang memegang prop
+   *  saat >1 lengan depan (reach): -1 = tangan kiri layar (hx < tcx),
+   *  +1 = tangan kanan layar (hx > tcx). Satu lengan depan = guard tidak
+   *  berlaku. Tanpa ini reach menggambar prop di KEDUA tangan (dua roti
+   *  di f110). Driver tidak pernah mengisi propSide, jadi nilai cast.ts
+   *  bertahan lewat merge {...fo,...drv.fo} di put(). */
+  propSide?: -1 | 1;
   /** D8: reach = both arms forward-down (bend over a survivor / push a boat / touch new ground) */
   reach?: boolean;
   /** D8: cup = right hand cupped at the ear (listening); left arm hangs */
@@ -476,6 +547,38 @@ export type FrontOpts = {
    *  (escape). Both hands at ±1.7*T.a on clear diagonals (D9 reach distance)
    *  so the "torn between two choices" reads in one frame. */
   torn?: boolean;
+  /** P5v2 (STANDAR-AKSI-V2, A1): tiap gestur boolean di atas punya interpolasi
+   *  0..1 dari pose gantung (lengan di sisi) ke pose gestur penuh — lengan
+   *  NAIK / MERENTANG / MENURUN sepanjang sub-shot, bukan pop. Bila K tidak
+   *  diisi, gestur boolean = K 1 (perilaku lama persis, tidak ada yang berubah).
+   *  liftK = lengan prop (loaf/shard/jug): 0 = rendah (dekat slab/pinggang),
+   *  1 = terangkat di atas kepala (roti/cetakan diangkat). sweepK = geser
+   *  horizontal tangan reach (satuan T.a, + = ke kanan layar) untuk sapuan
+   *  menulis/menyikat. waveK = lengan lambaian naik dulu (0 = gantung) baru
+   *  melambai (wave = fase ayun). */
+  pointK?: number; shieldK?: number; coverK?: number; tornK?: number; reachK?: number;
+  liftK?: number; waveK?: number; sweepK?: number;
+  /** P5v4 R2 — mouthK: keterbukaan mulut 0..1 dari timing kata VO (words.ts
+   *  mouthKAt). undefined = mulut statis (perilaku lama). Bila terisi + MOUTH_CYCLE:
+   *  saat puncak kata (mouthK > 0,35) mulut TERTUTUP (dash/frown/smile/dll)
+   *  diganti "o" kecil (mulut bicara); di jeda antar-kata kembali ke desain
+   *  ekspresi. Hanya tokoh depan yang "bercerita" (Pliny/Fiorelli/arkeolog/
+   *  pengunjung); adegan tragis hanya serius/sedih/netral — grin/laugh tidak
+   *  pernah diganti (sudah terbuka). */
+  mouthK?: number;
+  /** P5v4 R4 (Aturan 27, L 14:25) — viseme mulut dari envelope suara
+   *  (voiceData.ts): O/A/E/closed. undefined = perilaku lama (mulut dari
+   *  ekspresi + MOUTH_CYCLE). Bila terisi: bentuk mulut mengikuti viseme,
+   *  keterbukaan mengikuti mouthK. */
+  mouthShape?: "O" | "A" | "E" | "closed";
+  /** P5v4 R4 — browLift: alis naik pada kata penekanan (L 14:25:
+   *  brow.raise = emphasisWord ? 1 : 0). Satuan u, negatif = naik
+   *  (+ = ke bawah, sama seperti FACE.brow). 0 / undefined = perilaku lama. */
+  browLift?: number;
+  /** P5v4 R4 — hatLag: topi tertinggal dari kepala (secondary motion,
+   *  L 14:25: hat.targetRot = head.rot * 0.8). Pengali rotasi kepala untuk
+   *  topi; 1 / undefined = topi ikut kepala persis seperti sekarang. */
+  hatLag?: number;
   /** canvas angle the key light comes FROM (painted crescent + thick outline side) */
   light?: number; facing?: -1 | 0 | 1; seed?: number;
 };
@@ -486,8 +589,9 @@ const footStroke = (p: Pen, a: P2, b: P2, w: number, col: string) => {
 };
 
 export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
-  const { phase = 0, expr = "neutral", mode = "march", look = 0, blink = false, lift = 60, prop = null, tilt = 0, headTilt = 0, wave,
+  const { phase = 0, expr = "neutral", mode = "march", look = 0, blink = false, lift = 60, prop = null, propSide, tilt = 0, headTilt = 0, wave,
     reach = false, cup = false, point = false, drink = false, touch = false, shield = false, cover = false, torn = false,
+    pointK, shieldK, coverK, tornK, reachK, liftK, waveK, sweepK = 0, mouthK, mouthShape, browLift, hatLag,
     light = DEF_LIGHT, facing = 0, seed = 1 } = opts;
   const Bd = BUILD[o.build ?? "adult"], skin = o.skin ?? SKIN, two = Math.PI * 2, lid = lidOf(blink);
   const H = headBlob(seed, Bd.a, facing), W = 2 * H.a, HH = 2 * H.b, u = W / 100;
@@ -502,11 +606,17 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   // ---- legs + feet (not rotated) ----
   p.rot = null;
   if (mode === "sit") {
-    for (const side of [-1, 1]) {
-      const h: P2 = [300 + side * 15 * u, hipY], k: P2 = [300 + side * 36 * u, hipY + 0.2 * HH], f: P2 = [300 + side * 44 * u, sole - 8 * u];
-      p.stroke(curve(h, k, f), legW, legCol);
-      footStroke(p, [f[0] - side * 2 * u, f[1]], [f[0] + side * 12 * u, f[1] - 5 * u], footW, footCol);
-    }
+    // R3 AUDIT 09:01 (parent 09:03): "sit" = BERLUTUT (kneel), bukan jongkok simetris.
+    // R2: dua kaki menapak + dua lutut menekuk simetris = terbaca duduk/jongkok.
+    // Kneel: kaki belakang (-1) lutut MENYENTUH tanah + betis rebah ke belakang;
+    // kaki depan (+1) telapak menapak + lutut terangkat (lunge) — tubuh condong
+    // ke depan ke dinding/objek yang disikat (reach di cast.ts).
+    const hL: P2 = [300 - 15 * u, hipY], kL: P2 = [300 - 30 * u, sole - 4 * u], fL: P2 = [300 - 58 * u, sole - 2 * u];
+    p.stroke(curve(hL, kL, fL), legW, legCol);
+    footStroke(p, [fL[0] + 2 * u, fL[1]], [fL[0] - 14 * u, fL[1] - 4 * u], footW, footCol);
+    const hR: P2 = [300 + 15 * u, hipY], kR: P2 = [300 + 30 * u, hipY + 0.35 * HH], fR: P2 = [300 + 48 * u, sole - 8 * u];
+    p.stroke(curve(hR, kR, fR), legW, legCol);
+    footStroke(p, [fR[0] - 2 * u, fR[1]], [fR[0] + 12 * u, fR[1] - 5 * u], footW, footCol);
   } else if (mode === "fall") {
     const legs: [P2, P2, P2][] = [
       [[300 - 15 * u, hipY], [300 - 46 * u, hipY + 0.5 * HH], [300 - 70 * u, hipY + 0.72 * HH]],
@@ -564,27 +674,23 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   // reaching arms instead of the seated arms — the kneel is what puts the hand
   // on the ground. No existing caller sets sit+reach or fall+reach, so the
   // reorder changes no other shot.
-  if (reach) {
-    // D9: both arms forward-down on a CLEAR DIAGONAL — bend over a fallen survivor,
-    // touch new ground. D8b's hands (±1.3*T.a) were still only ~27u outside the torso
-    // silhouette and dropped almost vertically along the torso edge, so the gesture
-    // read as arms hanging. Hands now at ±1.7*T.a (~65u outside the torso) and the
-    // elbow sits out at ±1.35*T.a, so the arm angles down-FORWARD (39° below
-    // horizontal), not down along the jacket.
-    // D9b (fix S9b): `touch` MUST land on the sole line. The old formula
-    // S[1]+0.85*HH stopped 0.33*HH (~76u, ~14 cm) ABOVE the ground in a kneel:
-    // the sit lowers chin to sole-1.3*HH, so S[1]+0.85*HH = sole-0.33*HH — the
-    // 0.85 factor was computed for a standing shoulder. The hand hovered and the
-    // parent read "tidak sentuh tanah". hy is now measured from `sole` directly.
-    // NOTE the lean rotates the hands: with tilt 15°, targeting the sole itself
-    // would put the downhill hand ~19u UNDER it — below the sand surface, where
-    // the ground occludes the card (invisible hand). sole-0.22*HH lands the
-    // downhill hand ~12u above the sole (planted, visible) and the uphill hand
-    // reaches to ~91u above it — one hand touches, as designed.
+  if (reach || reachK !== undefined) {
+    // P5v2: reachK 0..1 — lengan merentang dari gantung (K 0) ke reach penuh
+    // (K 1). Tanpa reachK = reach penuh (perilaku lama). sweepK menggeser
+    // tangan reach horizontal (sapuan menulis/menyikat).
+    // Geometri D9 (dipertahankan): tangan ±1.7*T.a (~65u di luar torso) +
+    // siku ±1.35*T.a = diagonal 39° ke bawah-depan, bukan vertikal di tepi
+    // torso (D8b: ±1.3*T.a terbaca lengan menggantung). touch: hy = sole -
+    // 0.22*HH (D9b: rumus lama S[1]+0.85*HH berhenti 0.33*HH DI ATAS tanah
+    // saat kneel — tangan melayang, "tidak sentuh tanah").
+    const k = reachK ?? 1;
     for (const side of [-1, 1]) {
       const S = sh(side);
       const hy = touch ? sole - 0.22 * HH : S[1] + 0.55 * HH;
-      arms.push({ pts: [S, [tcx + side * 1.35 * T.a, S[1] + 0.25 * HH], [tcx + side * 1.7 * T.a, hy]], front: true });
+      const hg = hang(side, side > 0 ? sw : -sw);
+      const gE: P2 = [tcx + side * 1.35 * T.a, S[1] + 0.25 * HH];
+      const gH: P2 = [tcx + side * 1.7 * T.a + sweepK * T.a, hy];
+      arms.push({ pts: [S, lerp2(hg[1], gE, k), lerp2(hg[2], gH, k)], front: true });
     }
   } else if (mode === "sit") for (const side of [-1, 1]) arms.push({ pts: [sh(side), [tcx + side * (1.1 * T.a + 6 * u), sh(side)[1] + 0.4 * HH], [tcx + side * (1.2 * T.a + 10 * u), torsoBot + 0.04 * HH]], front: false });
   else if (mode === "fall") for (const side of [-1, 1]) arms.push({ pts: [sh(side), [tcx + side * (1.15 * T.a + 12 * u), sh(side)[1] - 0.25 * HH], [tcx + side * (1.3 * T.a + 24 * u), sh(side)[1] - 0.68 * HH]], front: false });
@@ -597,52 +703,74 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     const S = sh(1);
     cupHand = [tcx + 1.6 * H.a, hc + 0.18 * HH];
     arms.push({ pts: [S, [tcx + 1.25 * T.a + 6 * u, S[1] - 0.42 * HH], cupHand], front: true });
-  } else if (shield) {
+  } else if (shield || shieldK !== undefined) {
     // P5: shield the eyes from the eruption column — right hand flat at the
     // forehead, far outside the head edge (1.7*H.a, D9 cup distance) + a flat
     // palm drawn AFTER the head (see below). Left arm hangs. The look-up is
     // set by headTilt in cast.ts (negative = tilt the head back/up).
+    // P5v2: shieldK 0..1 — tangan NAIK dari gantung ke dahi (tanpa shieldK =
+    // penuh, perilaku lama). shieldHand mengikuti (palm digambar setelah kepala).
+    const k = shieldK ?? 1;
     arms.push({ pts: hang(-1, -sw), front: false });
     const S = sh(1);
-    shieldHand = [tcx + 1.7 * H.a, hc - 0.5 * HH];
-    arms.push({ pts: [S, [tcx + 1.25 * T.a + 6 * u, S[1] - 0.55 * HH], shieldHand], front: true });
-  } else if (cover) {
+    const hg = hang(1, sw);
+    const gH: P2 = [tcx + 1.7 * H.a, hc - 0.5 * HH];
+    shieldHand = lerp2(hg[2], gH, k);
+    arms.push({ pts: [S, lerp2(hg[1], [tcx + 1.25 * T.a + 6 * u, S[1] - 0.55 * HH], k), shieldHand], front: true });
+  } else if (cover || coverK !== undefined) {
     // P5: both hands over the head, protecting from falling pumice — hands
-    // ABOVE the crown (crown - 0.5*HH), arms up-out on clear diagonals. The
+    // ABOVE the crown (crown - 0.25*HH), arms up-out on clear diagonals. The
     // hands clear the head entirely, so no after-head drawing is needed.
+    // P5v2: coverK 0..1 — kedua tangan NAIK dari gantung ke atas kepala
+    // (tanpa coverK = penuh, perilaku lama).
+    const k = coverK ?? 1;
     for (const side of [-1, 1]) {
       const S = sh(side);
-      arms.push({ pts: [S, [tcx + side * 1.3 * T.a, S[1] - 0.55 * HH], [tcx + side * 0.9 * H.a, crown - 0.5 * HH]], front: true });
+      const hg = hang(side, side > 0 ? sw : -sw);
+      arms.push({ pts: [S, lerp2(hg[1], [tcx + side * 1.1 * T.a, S[1] - 0.45 * HH], k), lerp2(hg[2], [tcx + side * 1.05 * H.a, crown + 0.15 * HH], k)], front: true }); // R3c-fix1: tangan MENEMPEL sisi atas kepala (R3c: tangan melayang di atas ubun-ubun tetap terbaca antena)
     }
-  } else if (torn) {
+  } else if (torn || tornK !== undefined) {
     // P5: torn between two choices — left hand down-left (oven/livelihood),
     // right hand up-right (door/escape). Both at ±1.7*T.a (D9 reach distance,
     // ~65u outside the torso) so the dilemma reads in a single frame.
+    // P5v2: tornK 0..1 — kedua lengan MERENTANG dari gantung ke diagonal
+    // torn (tanpa tornK = penuh, perilaku lama).
+    const k = tornK ?? 1;
     const SL = sh(-1), SR = sh(1);
-    arms.push({ pts: [SL, [tcx - 1.35 * T.a, SL[1] + 0.25 * HH], [tcx - 1.7 * T.a, SL[1] + 0.55 * HH]], front: true });
-    arms.push({ pts: [SR, [tcx + 1.35 * T.a, SR[1] - 0.25 * HH], [tcx + 1.7 * T.a, SR[1] - 0.6 * HH]], front: true });
+    const hgL = hang(-1, -sw), hgR = hang(1, sw);
+    arms.push({ pts: [SL, lerp2(hgL[1], [tcx - 1.35 * T.a, SL[1] + 0.25 * HH], k), lerp2(hgL[2], [tcx - 1.7 * T.a, SL[1] + 0.55 * HH], k)], front: true });
+    arms.push({ pts: [SR, lerp2(hgR[1], [tcx + 1.35 * T.a, SR[1] - 0.25 * HH], k), lerp2(hgR[2], [tcx + 1.7 * T.a, SR[1] - 0.6 * HH], k)], front: true });
   } else {
     arms.push({ pts: prop === "shako" ? hang(-1, 0) : hang(-1, -sw), front: false });
     if (rifle) {
       const G = lerp2(R0, R1, 0.1);
       arms.push({ pts: [sh(1), [tcx + 1.12 * T.a + 5 * u, sh(1)[1] + 0.45 * HH], G], front: false });
-    } else if (point) {
+    } else if (point || pointK !== undefined) {
       // D9: POINT at the red sun — the arm is a CLEAR DIAGONAL up-right: hand at
       // [S[0]+1.6*T.a, S[1]-0.9*HH] = (518,247), ~100u clear of the head edge, with
       // the elbow out at 1.2*T.a so the arm angles up instead of passing the head.
       // D8's hand (1.18*T.a+28u) sat on the head edge and the finger was drawn
       // before the head (covered). The finger is now drawn AFTER the head.
+      // P5v2: pointK 0..1 — lengan NAIK dari gantung ke tunjuk penuh (tanpa
+      // pointK = penuh, perilaku lama). pointHand mengikuti (jari digambar
+      // setelah kepala).
+      const k = pointK ?? 1;
       const S = sh(1);
-      const Hd: P2 = [S[0] + 1.6 * T.a, S[1] - 0.9 * HH];
-      arms.push({ pts: [S, [tcx + 1.2 * T.a, S[1] - 0.45 * HH], Hd], front: true });
+      const hg = hang(1, sw);
+      const Hd: P2 = lerp2(hg[2], [S[0] + 1.6 * T.a, S[1] - 0.9 * HH], k);
+      arms.push({ pts: [S, lerp2(hg[1], [tcx + 1.2 * T.a, S[1] - 0.45 * HH], k), Hd], front: true });
       pointHand = Hd;
-    } else if (wave !== undefined) {
+    } else if (wave !== undefined || waveK !== undefined) {
       // D8: wave goodbye — raised right arm, palm open; `wave` is a D8c phase 0..1
       // for the small side-to-side sway.
+      // P5v2: waveK 0..1 — lengan NAIK dulu dari gantung ke posisi lambai
+      // (tanpa waveK = terangkat, perilaku lama); ayun sin tetap jalan di atasnya.
       const S = sh(1);
-      const wv = wave!;
-      const Hd: P2 = [tcx + 1.18 * T.a + 16 * u + 12 * u * wv, S[1] - 0.6 * HH];
-      arms.push({ pts: [S, [tcx + 1.1 * T.a + 10 * u + 3 * u * wv, S[1] - 0.22 * HH], Hd], front: false });
+      const wv = wave ?? 0.5;
+      const k = waveK ?? 1;
+      const hg = hang(1, sw);
+      const Hd: P2 = lerp2(hg[2], [tcx + 1.18 * T.a + 16 * u + 12 * u * wv, S[1] - 0.6 * HH], k);
+      arms.push({ pts: [S, lerp2(hg[1], [tcx + 1.1 * T.a + 10 * u + 3 * u * wv, S[1] - 0.22 * HH], k), Hd], front: false });
     } else if (prop === "palm") {
       // D8b: catching ash needs the hand UP (palm up, under the falling ash), not at
       // the waist — D8's waist palm + 2u ash dots were invisible. Raised arm (wave
@@ -662,8 +790,19 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       // P5: the same held-out arm serves a fresh loaf to a customer (S1b) and
       // holds a pottery shard up for the camera (S10b) — the object is drawn
       // at this hand in the prop pass below (loaf/shard get their own shape).
+      // P5v2: liftK 0..1 — tangan prop dari RENDAH (dekat slab/pinggang,
+      // S[1]+0.55*HH) ke TERANGKAT di atas kepala (S[1]-0.9*HH): roti/cetakan
+      // DIANGKAT, bukan sudah terangkat. Tanpa liftK = posisi dada lama
+      // (S[1]+0.2*HH, perilaku lama persis).
       const S = sh(1);
-      arms.push({ pts: [S, [tcx + 1.3 * T.a + 4 * u, S[1] + 0.1 * HH], [tcx + 1.6 * T.a, S[1] + 0.2 * HH]], front: true });
+      const hg = hang(1, sw);
+      const lo: P2 = [tcx + 1.6 * T.a, S[1] + 0.55 * HH];
+      const hi: P2 = [tcx + 1.6 * T.a, S[1] - 0.9 * HH];
+      const Hd: P2 = liftK === undefined ? [tcx + 1.6 * T.a, S[1] + 0.2 * HH] : lerp2(lo, hi, liftK);
+      const El: P2 = liftK === undefined
+        ? [tcx + 1.3 * T.a + 4 * u, S[1] + 0.1 * HH]
+        : lerp2(hg[1], [tcx + 1.3 * T.a + 4 * u, S[1] - 0.45 * HH], liftK);
+      arms.push({ pts: [S, El, Hd], front: true });
     } else if (prop === "icecream" || prop === "letter") {
       const S = sh(1);
       arms.push({ pts: [S, [tcx + 1.05 * T.a + 4 * u, S[1] + 0.45 * HH], [tcx + 0.5 * T.a, S[1] + 0.4 * HH]], front: true });
@@ -745,9 +884,18 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     p.inkRing(tp, ow, thick);
   }
   // in front of the body: hands holding props
+  // R5fix3b (S2): hitung lengan depan sekali — guard propSide butuh jumlahnya.
+  const nFront = arms.reduce((n, a) => n + (a.front ? 1 : 0), 0);
   for (const a of arms) if (a.front) {
     drawArm(a);
     const [hx, hy] = a.pts[2];
+    // R5fix3b (S2): propSide — bila diisi DAN >1 lengan depan, prop hanya
+    // di tangan sisi itu (hx < tcx → -1, > tcx → +1). Satu lengan depan =
+    // guard tidak berlaku (hold pasca-handover tetap gambar loaf di tangan
+    // timur). Lengan non-propSide tetap digambar lengannya + dot tangannya.
+    const side = hx < tcx ? -1 : 1;
+    const drawProp = propSide === undefined || nFront <= 1 || side === propSide;
+    if (drawProp) {
     if (prop === "icecream") {
       p.poly([[hx - 8 * u, hy - 12 * u], [hx + 8 * u, hy - 12 * u], [hx, hy + 7 * u]], "#e0a35a", 1.8 * u);
       p.ell(hx, hy - 19 * u, 11 * u, 10 * u, "#f7c6d9", 2.2 * u);
@@ -762,9 +910,19 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     } else if (prop === "jug") {
       // D8: clay water jug offered forward — rounded body, neck, handle.
       // D8b: enlarged 11u->14u (D8's jug was a ~10px pot at the waist).
-      p.ell(hx, hy - 2 * u, 14 * u, 16 * u, "#a8643c", 2 * u);
-      p.poly([[hx - 6 * u, hy - 18 * u], [hx + 6 * u, hy - 18 * u], [hx + 4 * u, hy - 10 * u], [hx - 4 * u, hy - 10 * u]], "#a8643c", 1.8 * u);
-      p.band([[hx + 13 * u, hy - 14 * u], [hx + 17 * u, hy + 2 * u]], "#8a4f2c", 2.5 * u, 1 * u, "round");
+      // R3d S17a': kendi DIMIRINGKAN saat menuang (R3c: kendi tegak, aliran
+      // pilar putih tak terhubung ke kendi). Putar geometri kendi seputar tangan
+      // (hx,hy) dengan rotPts/rotAbout — p.rot (lean badan) tetap berlaku di
+      // atasnya, jadi kendi tetap menempel di tangan. Sudut = 40 + 95*liftK
+      // saat liftK>0 (f1600 liftK~0.80 -> total ~135°, leher ke bawah-kanan
+      // ke arah stream). Hanya S17 pakai jug+liftK (drink = prop lain) — aman.
+      const pa = liftK ? rad(40 + 95 * liftK) : 0;
+      const [ecx, ecy] = rotAbout([hx, hy - 2 * u], pa, [hx, hy]);
+      const neck = rotPts([[hx - 8 * u, hy - 25 * u], [hx + 8 * u, hy - 25 * u], [hx + 5 * u, hy - 14 * u], [hx - 5 * u, hy - 14 * u]], pa, hx, hy);
+      const handle = rotPts([[hx + 18 * u, hy - 19 * u], [hx + 23 * u, hy + 3 * u]], pa, hx, hy);
+      p.ell(ecx, ecy, 20 * u, 22 * u, "#a8643c", 2 * u); // R3b: jug 14u->20u (R3 ~2-3%W, tak terbaca)
+      p.poly(neck, "#a8643c", 1.8 * u);
+      p.band(handle, "#8a4f2c", 2.5 * u, 1 * u, "round");
       p.dot(hx, hy, 5.5 * u);
     } else if (prop === "loaf") {
       // P5: a fresh loaf held out to a customer (S1b) — round golden crust with
@@ -798,18 +956,22 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       // hand (hx > tcx); the left reach hand just gets its dot. The quill is a
       // long diagonal feather rising up-right from the hand, shaft + vane.
       if (hx > tcx) {
-        p.band([[hx, hy], [hx + 26 * u, hy - 34 * u]], "#8a7a5a", 2 * u, 1 * u, "round");
-        p.poly([[hx + 2 * u, hy - 2 * u], [hx + 22 * u, hy - 30 * u], [hx + 30 * u, hy - 32 * u], [hx + 12 * u, hy - 4 * u]], "#e8e2d4", 1.5 * u);
-        p.band([[hx + 6 * u, hy - 8 * u], [hx + 24 * u, hy - 30 * u]], "#c8c0b0", 1.2 * u, 1 * u, "round");
+        p.band([[hx, hy], [hx + 39 * u, hy - 51 * u]], "#8a7a5a", 3 * u, 1.5 * u, "round"); // R3: quill 1.5x (R2 tak terbaca di insert)
+        p.poly([[hx + 3 * u, hy - 3 * u], [hx + 33 * u, hy - 45 * u], [hx + 45 * u, hy - 48 * u], [hx + 18 * u, hy - 6 * u]], "#e8e2d4", 2.25 * u);
+        p.band([[hx + 9 * u, hy - 12 * u], [hx + 36 * u, hy - 45 * u]], "#c8c0b0", 1.8 * u, 1.5 * u, "round");
       }
       p.dot(hx, hy, 5.5 * u);
     } else if (prop === "brush") {
       // P5: a small archaeologist's brush for the plaster cast (S8b) — drawn
       // ONLY at the right hand (hx > tcx). Wooden handle + dark bristle head,
       // held down toward the cast.
+      // R5fix2 (butir 15): DIBALIK ke bawah — dulu gagang + bulu menunjuk KE
+      // ATAS 22u dari tangan (sikat di pinggang, bulu ke atas, tak menyentuh
+      // lantai f1290). Kini bulu di bawah tangan, ujung tepat di lantai saat
+      // tangan touch (hy = sole-0,22*HH ≈ sole-49u; bulu s.d. hy+21u).
       if (hx > tcx) {
-        p.band([[hx, hy], [hx + 4 * u, hy - 22 * u]], "#8a6a45", 3.5 * u, 1.2 * u, "round");
-        p.poly([[hx - 3 * u, hy - 22 * u], [hx + 11 * u, hy - 24 * u], [hx + 14 * u, hy - 12 * u], [hx, hy - 10 * u]], "#3a2f24", 1.5 * u);
+        p.band([[hx, hy], [hx + 3 * u, hy + 14 * u]], "#8a6a45", 3.5 * u, 1.2 * u, "round");
+        p.poly([[hx - 3 * u, hy + 14 * u], [hx + 10 * u, hy + 15 * u], [hx + 13 * u, hy + 21 * u], [hx, hy + 20 * u]], "#3a2f24", 1.5 * u);
       }
       p.dot(hx, hy, 5.5 * u);
     } else if (Array.isArray(prop)) {
@@ -831,10 +993,14 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
         // P5: a pickaxe for digging the ash (S8a) — same swing arm as the hammer
         // (k 0..1 raises/lowers), but a curved double-pointed steel head instead
         // of a flat mallet, so the dig reads as a dig, not a hammer blow.
+        // R5fix2 (butir 16): DIBALIK ke bawah — dulu gagang + mata menunjuk KE
+        // ATAS dari tangan (mata tak pernah mencapai tanah). Kini mata di bawah
+        // tangan; ayunan ang -70..+35 menyapu mata melewati titik terendah
+        // (tepat di tanah saat tangan touch / berlutut).
         const ang = rad(-70 + 105 * clamp(prop[1], 0, 1));
         const Rh = (pts: P2[]) => rotPts(pts, ang, hx, hy);
-        p.band(Rh([[hx, hy + 12 * u], [hx, hy - 40 * u]]), "#8a5a34", 5 * u, 1.5 * u, "round");
-        p.poly(Rh([[hx - 22 * u, hy - 52 * u], [hx - 2 * u, hy - 58 * u], [hx + 20 * u, hy - 50 * u], [hx + 24 * u, hy - 42 * u], [hx + 2 * u, hy - 44 * u], [hx - 18 * u, hy - 42 * u]]), "#7d848c", 2.2 * u);
+        p.band(Rh([[hx, hy - 12 * u], [hx, hy + 40 * u]]), "#8a5a34", 5 * u, 1.5 * u, "round");
+        p.poly(Rh([[hx - 22 * u, hy + 52 * u], [hx - 2 * u, hy + 58 * u], [hx + 20 * u, hy + 50 * u], [hx + 24 * u, hy + 42 * u], [hx + 2 * u, hy + 44 * u], [hx - 18 * u, hy + 42 * u]]), "#7d848c", 2.2 * u);
         p.dot(hx, hy, 5.5 * u);
       } else {
         const ang = rad(-70 + 105 * clamp(prop[1], 0, 1));
@@ -843,6 +1009,11 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
         p.poly(Rh([[hx - 12 * u, hy - 58 * u], [hx + 20 * u, hy - 58 * u], [hx + 20 * u, hy - 42 * u], [hx - 12 * u, hy - 42 * u]]), "#7d848c", 2.2 * u);
         p.dot(hx, hy, 5.5 * u);
       }
+    }
+    } else {
+      // R5fix3b (S2): lengan non-propSide — prop tidak digambar, tapi dot
+      // tangan tetap digambar agar tangan tidak hilang.
+      p.dot(hx, hy, 5.5 * u);
     }
   }
   if (prop === "shako") { // carried by the left hand
@@ -858,9 +1029,9 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   const hp = blobPts(300, hc, H);
   p.shadedFill(hp, skin, mul(skin, SH_SKIN), light, H.a);
   p.inkRing(hp, ow, thick);
-  hatOn(p, o, hp, H, 300, hc, light, seed, facing, false);
+  hatOn(p, o, hp, H, 300, hc, light, seed, facing, false, hatLag);
   const brim = !!o.hat && o.hat !== "hair" && o.hat !== "bonnet" && o.hat !== "cap";
-  faceFront(p, 300, hc, W, expr, facing, look, lid, brim, skin, o.moustache, o.build === "stout");
+  faceFront(p, 300, hc, W, expr, facing, look, lid, brim, skin, o.moustache, o.build === "stout", mouthK, mouthShape, browLift);
   // D9: the pointing finger + cupped-hand disc are drawn AFTER the head (in the
   // body frame, p.rot = A) so the head can never cover them — D8 drew them before
   // the head and the head covered the cup disc / point finger.
@@ -884,11 +1055,31 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
 };
 
 export type SideOpts = {
-  phase?: number; expr?: Expr; mode?: "march" | "stand" | "swing" | "push" | "row"; blink?: boolean | number; stomp?: number; pose?: number;
+  phase?: number; expr?: Expr; mode?: "march" | "stand" | "swing" | "push" | "row" | "run" | "sit"; blink?: boolean | number; stomp?: number; pose?: number;
   /** step length as a multiple of 0.8 m (370 units): matches 1.6 m/s at 2 steps/s; scale by the view's foreshortening */
   stride?: number; light?: number; seed?: number;
   /** push mode: where the hands land at pose 1, in final canvas units (e.g. the swing kid's back) */
   hand?: [number, number];
+  /** P5v4 R5fix1 (Pompeii): prop di tangan near + isyarat point/cover di
+   *  profile — dulu bodySide tidak punya ketiganya, jadi quill/brush/pick
+   *  tidak pernah ter-render di side view (S11 f1040, S14 f1290) dan
+   *  point/cover hanya hidup di front view. */
+  prop?: Prop; pointK?: number; coverK?: number;
+  /** P5v4 R5fix3 (Pompeii, S14): touch = reach ke LANTAI di profile, cermin
+   *  FrontOpts.touch — dulu bodySide TIDAK PUNYA cabang touch dan put()
+   *  tidak meneruskan fo.touch, jadi brushDust (driver set fo.touch=true)
+   *  tidak pernah sampai ke side view: sikat melayang di ketinggian lutut
+   *  (f1290 GAGAL) meski front view sudah diperbaiki di fix2. Hanya saat
+   *  berlutut (mode "sit", S14/S16); di "stand" lengan tak sampai ke tanah. */
+  touch?: boolean;
+  /** P5v4 R5fix2 (Pompeii, butir 19/tambahan): wave di profile (S10b/S20
+   *  wide) — dulu bodySide tidak punya cabang waveK/liftK, jadi lambaian
+   *  di shot profile tidak pernah ter-render. */
+  waveK?: number;
+  /** P5v4 R4 (Aturan 27) — sama seperti FrontOpts: viseme, alis, lag topi. */
+  mouthShape?: "O" | "A" | "E" | "closed";
+  browLift?: number;
+  hatLag?: number;
 };
 
 /** two-bone leg, knee bending forward (+x) */
@@ -904,7 +1095,7 @@ const SWING_HIP = 733;
 /** side view facing screen-right; march footfalls land at phase 0 (near foot) and 0.5 (far foot), like the front view.
  *  The stance foot is planted: it slides back at exactly the walking speed while the hip rises and falls over it. */
 export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
-  const { phase = 0, expr = "neutral", mode = "march", blink = false, stomp = 1, pose = 0, stride = 1, light = DEF_LIGHT, seed = 1 } = opts;
+  const { phase = 0, expr = "neutral", mode = "march", blink = false, stomp = 1, pose = 0, stride = 1, light = DEF_LIGHT, seed = 1, mouthShape, browLift, hatLag } = opts;
   const Bd = BUILD[o.build ?? "adult"], skin = o.skin ?? SKIN, two = Math.PI * 2, lid = lidOf(blink);
   const H: Blob = { ...headBlob(seed, Bd.a, 1), asym: 0.12, rot: rad(3 + 3 * (rnd(seed, 7) - 0.5)) };
   const W = 2 * H.a, HH = 2 * H.b, u = W / 100, sole = 975, ankY = sole - 4 * u;
@@ -929,6 +1120,31 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
       legs.push({ ank: [300 + L.x, ankY - L.h], pitch: L.stance ? 0 : rad(35 * Math.sin(Math.PI * L.s) * (1 - 1.6 * L.s)), near });
     lean = 4 + 3 * Math.cos(2 * two * phase); // 7 deg at contact, 1 deg at passing
     nearFwd = nL.x / (S / 2);
+  } else if (mode === "run") {
+    // P5v3 H1: klip LARI sesungguhnya (bukan march dipercepat — Tahap 0 H1).
+    // Beda kunci dari march: (1) stance HANYA 35% siklus, flight 65%;
+    // (2) ada jendela FLIGHT — kedua kaki lepas tanah (nL.c in [0.35, 0.5),
+    // fL.c = nL.c + 0.5 in [0.85, 1.0)) — saat itulah pinggul NAIK
+    // (flightLift), sedangkan march pinggulnya SELALU turun dari tinggi berdiri;
+    // (3) lean 12° SUSTAINED ke depan (bukan osilasi 1-7° march);
+    // (4) kaki terangkat lebih tinggi (liftH 60+ vs 40+) + pitch kaki 50°.
+    const S = 370 * stride, liftH = Math.max(40, 60 + 70 * (stomp - 1));
+    const st = (ph: number) => {
+      const c = (((phase + ph) % 1) + 1) % 1;
+      if (c < 0.35) { const s = c / 0.35; return { x: S / 2 - S * s, h: 0, stance: true, s, c }; }
+      const s = (c - 0.35) / 0.65; // flight: cycloid, kaki terangkat
+      return { x: -S / 2 + S * s - (S / Math.PI) * Math.sin(2 * Math.PI * s), h: liftH * Math.sin(Math.PI * s), stance: false, s, c };
+    };
+    const nL = st(0), fL = st(0.5), stance = nL.stance ? nL : fL;
+    const Leff = legLen * (1 - 0.035 * Math.sin(Math.PI * stance.s));
+    const bothAir = !nL.stance && !fL.stance;
+    const flightS = bothAir ? (nL.c - 0.35) / 0.15 : 0;
+    const flightLift = bothAir ? Math.sin(Math.PI * flightS) * 0.06 * legLen : 0;
+    hipY = ankY - Math.sqrt(Math.max(1, Leff * Leff - stance.x * stance.x)) - flightLift;
+    for (const [L, near] of [[fL, false], [nL, true]] as const)
+      legs.push({ ank: [300 + L.x, ankY - L.h], pitch: L.stance ? 0 : rad(50 * Math.sin(Math.PI * L.s) * (1 - 1.6 * L.s)), near });
+    lean = 12; // badan condong ke depan (sustained)
+    nearFwd = nL.x / (S / 2);
   } else if (mode === "push") {
     hipY = ankY - 0.87 * legLen;
     legs.push({ ank: [300 - 0.5 * legLen, ankY], pitch: rad(-8), near: false }, { ank: [300 + 0.32 * legLen, ankY], pitch: 0, near: true });
@@ -950,6 +1166,23 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
     }
     lean = 18 * pose; // D9: torso rocks 0-18° with each pull (D8's 4-16° read as
     // upright — the rock must be unmistakable in the rowing shot)
+  } else if (mode === "sit") {
+    // R5fix1 (Pompeii): BERLUTUT — pinggul turun ke ~0.55x tinggi kaki,
+    // lutut belakang hampir menyentuh tanah, kaki depan menjejak ke depan,
+    // torso condong ~18° ke depan. Dulu "sit" jatuh ke else (kaki berdiri)
+    // sehingga arkeolog S14/S16-K3 BERDIRI tegak di profile (f1290/f1544).
+    // R5fix3 (S14 touch): jongkok LEBIH DALAM (0.30x) saat touch — bahu turun
+    // ~83u sehingga lengan (0.95*HH) sampai ke tanah; tanpa ini tangan di
+    // ketinggian lutut meski lengan terentang penuh. Hanya saat touch (S14/
+    // S16 berlutut); sit biasa (tanpa touch) tetap 0.55 agar tak regresi.
+    // R5fix3b/c: 0.18x/0.22x + tangan 0.75/0.70 DICABUT — tangan makin ke
+    // utara (depan) makin TINGGI di layar S14b (utara = atas), jadi sikat
+    // melayang di lutut (f1318 fix3b/c); 0.30x/0.5*aLen fix3 dipulihkan
+    // (f1290 LOLOS, f1318 sikat di paha — GAGAL, tapi bukan melayang).
+    // Perbaikan f1318 kini lewat KAMERA S14b (story.ts), bukan geometri.
+    hipY = ankY - (opts.touch ? 0.30 : 0.55) * legLen;
+    legs.push({ ank: [300 - 0.28 * legLen, ankY], pitch: rad(-10), near: false }, { ank: [300 + 0.45 * legLen, ankY], pitch: rad(8), near: true });
+    lean = 18;
   } else {
     legs.push({ ank: [300 - 4 * u, ankY], pitch: 0, near: false }, { ank: [300 + 4 * u, ankY], pitch: 0, near: true });
   }
@@ -974,6 +1207,12 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
     const e: P2 = [S[0] + Math.sin(ang) * aLen * 0.5, S[1] + Math.cos(ang) * aLen * 0.5], a2 = ang + rad(16) * Math.sign(ang || 1);
     return [S, e, [e[0] + Math.sin(a2) * aLen * 0.5, e[1] + Math.cos(a2) * aLen * 0.5]];
   };
+  // P5v3 H1 (run): lengan MEMOMPA — siku ditekuk ~45° (bukan 16° jalan),
+  // ayunan lebih besar, tangan naik ke depan dada / ke belakang pinggul.
+  const pumpArm = (ang: number): [P2, P2, P2] => {
+    const e: P2 = [S[0] + Math.sin(ang) * aLen * 0.45, S[1] + Math.cos(ang) * aLen * 0.45], a2 = ang + rad(45) * Math.sign(ang || 1);
+    return [S, e, [e[0] + Math.sin(a2) * aLen * 0.55, e[1] + Math.cos(a2) * aLen * 0.55]];
+  };
   const rifle = !!o.rifle && (mode === "march" || mode === "stand");
   const B0: P2 = [tcx + 0.72 * T.a, chin + 0.58 * HH], B1: P2 = [tcx - 0.95 * T.a - 22 * u, crown - 0.4 * HH];
   let near: [P2, P2, P2], far: [P2, P2, P2] | null;
@@ -994,7 +1233,46 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
     const g: P2 = [S[0] + 0.55 * aLen, S[1] + 0.42 * HH];
     near = [S, [(S[0] + g[0]) / 2, (S[1] + g[1]) / 2 + 0.04 * HH], g];
     far = [S, [(S[0] + g[0]) / 2 - 5 * u, (S[1] + g[1]) / 2 - 0.03 * HH], [g[0] - 7 * u, g[1] - 0.06 * HH]];
+  } else if (opts.pointK !== undefined) {
+    // R5fix1 (Pompeii): menunjuk di profile (S3 K3, S4, S12, S19) — lengan
+    // near lurus ke depan setinggi bahu; dulu point hanya di front view.
+    near = swingArm(rad(75) * clamp(opts.pointK, 0, 1));
+    far = swingArm(rad(10));
+  } else if (opts.coverK !== undefined) {
+    // R5fix1 (Pompeii): cover/cower di profile (S5/S6/S8) — kedua lengan ke
+    // atas kepala; dulu cover hanya di front view.
+    near = swingArm(rad(150) * clamp(opts.coverK, 0, 1));
+    far = swingArm(rad(130) * clamp(opts.coverK, 0, 1));
+  } else if (opts.waveK !== undefined) {
+    // R5fix2 (Pompeii): wave di profile (S10b/S20 wide) — lengan near NAIK
+    // di samping kepala (seperti front view), far menggantung. Tanpa ini
+    // lambaian di shot profile tidak pernah ter-render.
+    near = swingArm(rad(140) * clamp(opts.waveK, 0, 1));
+    far = swingArm(rad(15));
+  } else if (opts.touch && mode === "sit") {
+    // R5fix3 (Pompeii, S14): TANGAN KE LANTAI di profile — lengan near
+    // merentang ke depan-bawah hingga tangan di dekat tanah (cermin
+    // FrontOpts.touch hy = sole-0.22*HH). Geometri terkalibrasi: jongkok
+    // dalam (hipY 0.30*legLen) + tangan di S+0.5*aLen ke depan,
+    // S+0.825*HH ke bawah = lengan terentang penuh (jarak = aLen) dengan
+    // tangan akhir ~76u di atas sole; sikat panjang (34u, di bawah) menutup
+    // sisanya hingga bulu tepat di sole. Tanpa cabang ini tangan berhenti
+    // di S+0.45*HH (ketinggian lutut) dan bulu 28u+ di atas lantai (f1290
+    // GAGAL). Hanya saat touch+sit (S14 brushDust, S16 digReveal); sit
+    // biasa dan stand tak tersentuh.
+    // R5fix3b/c: 0.75/0.70*aLen DICABUT (lihat jongkok di atas).
+    const g: P2 = [S[0] + 0.5 * aLen, S[1] + 0.825 * HH];
+    near = [S, [(S[0] + g[0]) / 2, (S[1] + g[1]) / 2 + 0.04 * HH], g];
+    far = [S, [(S[0] + g[0]) / 2 - 5 * u, (S[1] + g[1]) / 2 - 0.03 * HH], [g[0] - 7 * u, g[1] - 0.06 * HH]];
+  } else if (opts.prop && (mode === "sit" || mode === "stand")) {
+    // R5fix1 (Pompeii): prop di tangan near — lengan merentang ke depan-bawah
+    // (menulis/menyikat/mengangkat); tanpa ini prop melayang di sisi badan
+    // dan quill/brush tidak pernah terpegang di side view (S11 f1040).
+    const g: P2 = [S[0] + 0.5 * aLen, S[1] + 0.45 * HH];
+    near = [S, [(S[0] + g[0]) / 2, (S[1] + g[1]) / 2 + 0.04 * HH], g];
+    far = [S, [(S[0] + g[0]) / 2 - 5 * u, (S[1] + g[1]) / 2 - 0.03 * HH], [g[0] - 7 * u, g[1] - 0.06 * HH]];
   } else if (rifle) { near = [S, [S[0] - 4 * u, S[1] + 0.42 * HH], B0]; far = mode === "march" ? swingArm(rad(30) * nearFwd) : swingArm(0); }
+  else if (mode === "run") { near = pumpArm(rad(-45) * nearFwd); far = pumpArm(rad(45) * nearFwd); } // P5v3 H1: lengan memompa ±45°
   else { near = swingArm(rad(-30) * nearFwd); far = mode === "march" ? swingArm(rad(30) * nearFwd) : null; }
   if (far) { p.stroke(curve(far[0], far[1], far[2]), 5.2 * u, farArm); p.dot(far[2][0], far[2][1], 5.5 * u); }
   p.gradFill(tp, o.jacket, mul(o.jacket, SH_CLOTH), light);
@@ -1023,15 +1301,67 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
     p.ell(tip[0], tip[1], 12 * u, 20 * u, "#c8a06a", 2 * u);
   }
   p.stroke(curve(near[0], near[1], near[2]), 5.2 * u, armCol); p.dot(near[2][0], near[2][1], 5.5 * u);
+  // R5fix1 (Pompeii): prop di tangan near — bentuk sama seperti bodyFront,
+  // disederhanakan untuk profile. Tanpa ini prop (quill/brush/pick/jug/loaf)
+  // tidak pernah muncul di side view meski so.prop sudah diteruskan.
+  if (opts.prop) {
+    const [hx, hy] = near[2], prop = opts.prop;
+    if (prop === "quill") {
+      p.band([[hx, hy], [hx + 39 * u, hy - 51 * u]], "#8a7a5a", 3 * u, 1.5 * u, "round");
+      p.poly([[hx + 3 * u, hy - 3 * u], [hx + 33 * u, hy - 45 * u], [hx + 45 * u, hy - 48 * u], [hx + 18 * u, hy - 6 * u]], "#e8e2d4", 2.25 * u);
+      p.band([[hx + 9 * u, hy - 12 * u], [hx + 36 * u, hy - 45 * u]], "#c8c0b0", 1.8 * u, 1.5 * u, "round");
+      p.dot(hx, hy, 5.5 * u);
+    } else if (prop === "brush") {
+      // R5fix2 (butir 15): DIBALIK ke bawah (sama seperti front) — bulu di
+      // bawah tangan, ujung di lantai saat berlutut.
+      // R5fix3 (S14 touch): sikat LEBIH PANJANG saat touch — tangan touch
+      // berhenti ~76u di atas sole (lengan sudah terentang penuh), jadi
+      // sikat pendek (bulu s.d. hy+21u = 50u) berhenti ~26u di atas lantai.
+      // Gagang 22u + bulu s.d. 34u (= 80u) menutup celah hingga ujung bulu
+      // tepat di sole. Hanya saat touch; sikat biasa tetap 21u.
+      const bl = opts.touch ? 34 : 21, hl = opts.touch ? 22 : 14;
+      p.band([[hx, hy], [hx + 3 * u, hy + hl * u]], "#8a6a45", 3.5 * u, 1.2 * u, "round");
+      p.poly([[hx - 3 * u, hy + hl * u], [hx + 10 * u, hy + (hl + 1) * u], [hx + 13 * u, hy + bl * u], [hx, hy + (bl - 1) * u]], "#3a2f24", 1.5 * u);
+      p.dot(hx, hy, 5.5 * u);
+    } else if (prop === "jug") {
+      p.ell(hx, hy - 2 * u, 20 * u, 22 * u, "#a8643c", 2 * u);
+      p.poly([[hx - 8 * u, hy - 25 * u], [hx + 8 * u, hy - 25 * u], [hx + 5 * u, hy - 14 * u], [hx - 5 * u, hy - 14 * u]], "#a8643c", 1.8 * u);
+      p.band([[hx + 18 * u, hy - 19 * u], [hx + 23 * u, hy + 3 * u]], "#8a4f2c", 2.5 * u, 1 * u, "round");
+      p.dot(hx, hy, 5.5 * u);
+    } else if (prop === "loaf") {
+      p.ell(hx, hy - 2 * u, 15 * u, 13 * u, "#b0712f", 2 * u);
+      p.ell(hx, hy - 7 * u, 10 * u, 6 * u, "#d9a55c", 1.5 * u);
+      p.band([[hx - 8 * u, hy - 8 * u], [hx - 2 * u, hy - 4 * u]], "#8a5a22", 1.8 * u, 1 * u, "round");
+      p.band([[hx + 1 * u, hy - 9 * u], [hx + 7 * u, hy - 5 * u]], "#8a5a22", 1.8 * u, 1 * u, "round");
+      p.dot(hx, hy, 5.5 * u);
+    } else if (prop === "shard") {
+      p.poly([[hx - 12 * u, hy - 4 * u], [hx - 6 * u, hy - 26 * u], [hx + 8 * u, hy - 28 * u], [hx + 13 * u, hy - 6 * u]], "#b0563a", 2 * u);
+      p.band([[hx - 8 * u, hy - 16 * u], [hx + 9 * u, hy - 18 * u]], "#7d3a24", 2.5 * u, 1 * u, "round");
+      p.dot(hx, hy, 5.5 * u);
+    } else if (prop === "letter") {
+      p.poly([[hx - 13 * u, hy - 18 * u], [hx + 13 * u, hy - 18 * u], [hx + 13 * u, hy + 14 * u], [hx - 13 * u, hy + 14 * u]], "#f1e6c8", 2 * u);
+      p.band([[hx - 8 * u, hy - 9 * u], [hx + 8 * u, hy - 9 * u]], "#8a7a5a", 1.6 * u, 1 * u, "round");
+      p.ell(hx + 6 * u, hy + 8 * u, 4.5 * u, 4.5 * u, "#a02828", 1.5 * u);
+      p.dot(hx, hy, 5.5 * u);
+    } else if (Array.isArray(prop) && prop[0] === "pick") {
+      // R5fix2 (butir 16): DIBALIK ke bawah (sama seperti front) — mata di
+      // bawah tangan; ayunan menyapu mata melewati tanah saat berlutut.
+      const ang = rad(-70 + 105 * clamp(prop[1], 0, 1));
+      const Rh = (pts: P2[]) => rotPts(pts, ang, hx, hy);
+      p.band(Rh([[hx, hy - 12 * u], [hx, hy + 40 * u]]), "#8a5a34", 5 * u, 1.5 * u, "round");
+      p.poly(Rh([[hx - 22 * u, hy + 52 * u], [hx - 2 * u, hy + 58 * u], [hx + 20 * u, hy + 50 * u], [hx + 24 * u, hy + 42 * u], [hx + 2 * u, hy + 44 * u], [hx - 18 * u, hy + 42 * u]]), "#7d848c", 2.2 * u);
+      p.dot(hx, hy, 5.5 * u);
+    }
+  }
   // ---- head ----
   const hx = 300 + 4 * u;
   hatBehind(p, o, H, hx, hc, light, thick, ow, true);
   const hp = blobPts(hx, hc, H);
   p.shadedFill(hp, skin, mul(skin, SH_SKIN), light, H.a);
   p.inkRing(hp, ow, thick);
-  hatOn(p, o, hp, H, hx, hc, light, seed, 1, true);
+  hatOn(p, o, hp, H, hx, hc, light, seed, 1, true, hatLag);
   const brim = !!o.hat && o.hat !== "hair" && o.hat !== "bonnet" && o.hat !== "cap";
-  faceSide(p, hx, hc, W, expr, lid, brim, skin, o.moustache, o.build === "stout");
+  faceSide(p, hx, hc, W, expr, lid, brim, skin, o.moustache, o.build === "stout", mouthShape, browLift);
   p.rot = null;
 };
 
