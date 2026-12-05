@@ -187,21 +187,36 @@ export function drive(whoI: number, shotId: number, f: number, stride = 1): Driv
   // diwarisi staging cast (S14/S16-K3 sit -> bodySide sit; dulu driver
   // memaksa stand sehingga arkeolog BERDIRI di S14 f1290). write tetap stand.
 
-  // --- gestur K (front). Semua K di-reset ke 0 — pustaka yang menggerakkan. ---
+  // --- gestur K (front). R5fix2 — AKAR #1 SIM ≠ RENDER (19:03, dibuktikan
+  // kode + angka + frame): JANGAN PERNAH emit K bernilai 0 yang TERDEFINISI.
+  // toon.ts menguji cabang lengan dengan `!== undefined`, dan cabang `reach`
+  // dicek PERTAMA — jadi reachK: 0 membuat SEMUA aksi digambar sebagai reach
+  // k=0 (lengan menggantung di sisi), seberapa pun besar coverK/waveK/
+  // pointK/liftK yang dihitung driver (terukur: coverK=1.00, waveK=0.79–1.00,
+  // pointK=1.00, liftK=0.75 — tapi frame f490/f940/f1660 lengan menggantung).
+  // Hanya gestur AKTIF yang mengisi K-nya; yang lain dibiarkan undefined
+  // supaya (a) cabang toon yang benar yang jalan, dan (b) nilai manual
+  // cast.ts (kCurve) bertahan sebagai fallback bila driver tidak mengemudi
+  // (spread {...fo, ...drv.fo} tidak menimpa kunci yang undefined).
+  // Boolean (shield/cover/torn/point/reach) aman di-false — cabang toon
+  // memakai `flag || K !== undefined`, false + undefined = tidak cocok.
+  // wave JUGA harus undefined saat tidak aktif: `wave !== undefined` saja
+  // sudah memicu cabang wave dengan k = waveK ?? 1 = 1 (lengan terangkat
+  // penuh untuk SEMUA karakter). sweepK undefined aman (toon default 0).
   fo.shield = false;
   fo.cover = false;
   fo.torn = false;
   fo.point = false;
   fo.reach = false;
-  fo.shieldK = 0;
-  fo.coverK = 0;
-  fo.tornK = 0;
-  fo.pointK = 0;
-  fo.reachK = 0;
-  fo.liftK = 0;
-  fo.waveK = 0;
-  fo.wave = 0;
-  fo.sweepK = 0;
+  fo.shieldK = undefined;
+  fo.coverK = undefined;
+  fo.tornK = undefined;
+  fo.pointK = undefined;
+  fo.reachK = undefined;
+  fo.liftK = undefined;
+  fo.waveK = undefined;
+  fo.wave = undefined;
+  fo.sweepK = undefined;
   let pickK: number | undefined;
   switch (active) {
     case "shield":
