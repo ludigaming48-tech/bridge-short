@@ -287,7 +287,7 @@ const S16c = (f: number) => dolly([-0.5, 2.0, 8], [6.2, 0.8, 7.3], pushK(f, 1427
 // (~68%W, 5-28%H) TERIDENTIFIKASI: lantern kota (10,18) tepat di sumbu
 // pandang S17 — DIPINDAH ke (14,14) (world.ts).
 const S17a = (f: number) => dolly([6.5, 4.5, 3], [8, 0.2, 9], pushK(f, 1556, 0.001), { fov: 44 }); // R3c: tinggi/curam — lihat KE DALAM pit (R3b: lantai pit di luar fov)
-const S17b = (f: number) => dolly([4, 3, 5.5], [8, 1.0, 10], pushK(f, 1556, 0.0025), { fov: 40 }); // R3c-fix1: medium barat-daya (R3c CU-pour GAGAL render — Fiorelli terpotong, stream pilar raksasa)
+const S17b = (f: number) => dolly([2.5, 3.8, 3.5], [8, 0.3, 9.8], pushK(f, 1556, 0.0005), { fov: 40 }); // R3e-v2: mundur + lihat ke bawah (probe v1: stream 12%W tapi pool hanya selip tepi bawah, cast OUT, tuang tanpa ujung — pilar tetap). Target: pool+cast masuk sepertiga bawah, stream berakhir terlihat di pool
 // P5v4 S18 (f1693-1792): CU cetakan terangkat (v3 S9b, look MENGIKUTI cetakan
 // naik y 0,8->1,3) -> K2 f1740 medium Fiorelli menatap takjub + cetakan, fov 40.
 const S18a = (f: number) => dolly([4.5, 4.0, -0.5], [8, 0.8, 8.5], pushK(f, 1693, 0.001), { fov: 44 }); // R3 YT8/lane7: mundur 1.5m (cetakan + Fiorelli + rongga satu frame)
