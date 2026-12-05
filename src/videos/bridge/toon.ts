@@ -315,16 +315,16 @@ const mouth = (p: Pen, kind: MouthK, mx: number, my: number, u: number, k = 1) =
 /** face v2 (front / 3-4). u = 1 % of the head path width W. Eyes 26u apart on the centre line, brows 20u up, mouth 20u
  *  down, everything slid toward the facing side. No blush, no catchlights. */
 const faceFront = (p: Pen, cx: number, cy: number, W: number, expr: Expr, facing: number, look: number, lid: number, brim: boolean,
-  skin: string, moustache?: string, stout = false, mouthK?: number) => {
+  skin: string, moustache?: string, stout = false, mouthK?: number, mouthShape?: "O" | "A" | "E" | "closed", browLift?: number) => {
   const u = W / 100, F = FACE[expr], fx = cx + 7 * u * facing;
   const ex = (F.eye[0] === "shock" ? 12 : 13) * u, ey = cy;
   for (const side of [-1, 1]) {
     const x = fx + side * ex;
     const kind = eyeKind(F.eye[(facing ? side === facing : side > 0) ? 1 : 0], lid);
     eye(p, kind, x, ey, u, side, look, skin);
-    const [dI, dO] = F.brow, by = ey - (brim ? 17 : 20) * u;
-    if (kind === "shock" || kind === "shockHalf") p.arc(x, by - 6 * u, 9 * u, 3 * u, 200, 340, 4 * u);
-    else taper(p, [x - side * 8.5 * u, by + dI * u], [x + side * 8.5 * u, by + dO * u], 5 * u, 2.5 * u);
+    const [dI, dO] = F.brow, bl = browLift ?? 0, by = ey - (brim ? 17 : 20) * u;
+    if (kind === "shock" || kind === "shockHalf") p.arc(x, by - 6 * u + bl * u, 9 * u, 3 * u, 200, 340, 4 * u);
+    else taper(p, [x - side * 8.5 * u, by + (dI + bl) * u], [x + side * 8.5 * u, by + (dO + bl) * u], 5 * u, 2.5 * u);
   }
   const mx = cx + 8 * u * facing, my = cy + 20 * u;
   // P5v4 R2 — siklus mulut (MOUTH_CYCLE): di puncak kata, mulut tertutup
@@ -332,23 +332,33 @@ const faceFront = (p: Pen, cx: number, cy: number, W: number, expr: Expr, facing
   // antar-kata kembali ke desain ekspresi. grin/laugh/O sudah terbuka.
   const talking = MOUTH_CYCLE && mouthK !== undefined && mouthK > 0.35;
   const CLOSED: MouthK[] = ["dash", "frown", "smirk", "smile", "smileWide", "teeth"];
-  const mKind = talking && CLOSED.includes(F.mouth) ? "o" : F.mouth;
-  mouth(p, mKind, mx, my, u, mKind === "o" && talking ? Math.max(0.35, mouthK!) : 1);
+  // P5v4 R4 — viseme (L 14:25): bentuk mulut dari suara, bukan dari ekspresi.
+  const VISEME: Record<"O" | "A" | "E", MouthK> = { O: "O", A: "laugh", E: "grin" };
+  const mKind = mouthShape
+    ? mouthShape === "closed" ? F.mouth : VISEME[mouthShape]
+    : talking && CLOSED.includes(F.mouth) ? "o" : F.mouth;
+  const mk = mouthShape && mouthShape !== "closed"
+    ? mouthK !== undefined ? 0.45 + 0.55 * mouthK : 1
+    : mKind === "o" && talking ? Math.max(0.35, mouthK!) : 1;
+  mouth(p, mKind, mx, my, u, mk);
   if (moustache) for (const s of [-1, 1])
     taper(p, [mx + s * 1.5 * u, cy + 12.5 * u], [mx + s * (stout ? 19 : 15) * u, cy + (stout ? 10.5 : 15) * u], stout ? 5.5 * u : 4.5 * u, 1.6 * u, moustache);
   if (expr === "nervous") p.ell(cx + 40 * u * (facing || 1), cy - 22 * u, 3 * u, 5 * u, "#9fd4ff", 2 * u);
 };
 
 /** profile face (facing screen-right): one eye, brow, nose tick, mouth near the front edge; no skin bump nose, no ear */
-const faceSide = (p: Pen, hx: number, hy: number, W: number, expr: Expr, lid: number, brim: boolean, skin: string, moustache?: string, stout = false) => {
+const faceSide = (p: Pen, hx: number, hy: number, W: number, expr: Expr, lid: number, brim: boolean, skin: string, moustache?: string, stout = false, mouthShape?: "O" | "A" | "E" | "closed", browLift?: number) => {
   const u = W / 100, F = FACE[expr], ex = hx + 27 * u, ey = hy;
   const kind = eyeKind(F.eye[1], lid);
   eye(p, kind, ex, ey, u, 1, 0.6, skin);
-  const by = ey - (brim ? 17 : 20) * u, [dI, dO] = F.brow;
-  if (kind === "shock" || kind === "shockHalf") p.arc(ex, by - 6 * u, 9 * u, 3 * u, 200, 340, 4 * u);
-  else taper(p, [ex + 8 * u, by + dI * u], [ex - 7 * u, by - u + dO * u], 5 * u, 2.5 * u);
+  const by = ey - (brim ? 17 : 20) * u, [dI, dO] = F.brow, bl = browLift ?? 0;
+  if (kind === "shock" || kind === "shockHalf") p.arc(ex, by - 6 * u + bl * u, 9 * u, 3 * u, 200, 340, 4 * u);
+  else taper(p, [ex + 8 * u, by + (dI + bl) * u], [ex - 7 * u, by - u + (dO + bl) * u], 5 * u, 2.5 * u);
   p.stroke([[hx + 44 * u, hy + 4 * u], [hx + 47.5 * u, hy + 9 * u], [hx + 43 * u, hy + 10 * u]], 3 * u);
-  mouth(p, F.mouth, hx + 33 * u, hy + 21 * u, u, 0.62);
+  // P5v4 R4 — viseme profil: bentuk mulut dari suara (kecil, 0.62 — hanya jenis yang berubah).
+  const VISEME_S: Record<"O" | "A" | "E", MouthK> = { O: "O", A: "laugh", E: "grin" };
+  const mKindS = mouthShape ? (mouthShape === "closed" ? F.mouth : VISEME_S[mouthShape]) : F.mouth;
+  mouth(p, mKindS, hx + 33 * u, hy + 21 * u, u, 0.62);
   if (moustache) taper(p, [hx + 41 * u, hy + 13.5 * u], [hx + 25 * u, hy + (stout ? 11.5 : 16) * u], stout ? 5.5 * u : 4.5 * u, 1.6 * u, moustache);
   if (expr === "nervous") p.ell(hx - 30 * u, hy - 24 * u, 3 * u, 5 * u, "#9fd4ff", 2 * u);
 };
@@ -363,9 +373,10 @@ const hatBehind = (p: Pen, o: Outfit, H: Blob, cx: number, hc: number, light: nu
   p.inkRing(bb, ow * 0.85, thick);
 };
 
-const hatOn = (p: Pen, o: Outfit, hp: P2[], H: Blob, cx: number, hc: number, light: number, seed: number, facing: number, side: boolean) => {
+const hatOn = (p: Pen, o: Outfit, hp: P2[], H: Blob, cx: number, hc: number, light: number, seed: number, facing: number, side: boolean, hatLag = 1) => {
   const W = 2 * H.a, HH = 2 * H.b, u = W / 100, crown = hc - H.b, ow = 0.85 * 5 * u;
-  const a = H.rot + rad(4 * (rnd(seed, 20) - 0.5)); // tilt with the head, +-2 deg extra
+  // P5v4 R4 — secondary motion (L 14:25): topi tertinggal dari kepala (hat.rot * 0.8); hatLag=1 = ikut persis seperti dulu.
+  const a = H.rot * hatLag + rad(4 * (rnd(seed, 20) - 0.5)); // tilt with the head, +-2 deg extra
   const R = (pts: P2[]) => rotPts(pts, a, cx, hc);
   const sag = (yb: number, wb: number): P2[] => {
     const base: P2[] = [];
@@ -543,6 +554,19 @@ export type FrontOpts = {
    *  pengunjung); adegan tragis hanya serius/sedih/netral — grin/laugh tidak
    *  pernah diganti (sudah terbuka). */
   mouthK?: number;
+  /** P5v4 R4 (Aturan 27, L 14:25) — viseme mulut dari envelope suara
+   *  (voiceData.ts): O/A/E/closed. undefined = perilaku lama (mulut dari
+   *  ekspresi + MOUTH_CYCLE). Bila terisi: bentuk mulut mengikuti viseme,
+   *  keterbukaan mengikuti mouthK. */
+  mouthShape?: "O" | "A" | "E" | "closed";
+  /** P5v4 R4 — browLift: alis naik pada kata penekanan (L 14:25:
+   *  brow.raise = emphasisWord ? 1 : 0). Satuan u, negatif = naik
+   *  (+ = ke bawah, sama seperti FACE.brow). 0 / undefined = perilaku lama. */
+  browLift?: number;
+  /** P5v4 R4 — hatLag: topi tertinggal dari kepala (secondary motion,
+   *  L 14:25: hat.targetRot = head.rot * 0.8). Pengali rotasi kepala untuk
+   *  topi; 1 / undefined = topi ikut kepala persis seperti sekarang. */
+  hatLag?: number;
   /** canvas angle the key light comes FROM (painted crescent + thick outline side) */
   light?: number; facing?: -1 | 0 | 1; seed?: number;
 };
@@ -555,7 +579,7 @@ const footStroke = (p: Pen, a: P2, b: P2, w: number, col: string) => {
 export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   const { phase = 0, expr = "neutral", mode = "march", look = 0, blink = false, lift = 60, prop = null, tilt = 0, headTilt = 0, wave,
     reach = false, cup = false, point = false, drink = false, touch = false, shield = false, cover = false, torn = false,
-    pointK, shieldK, coverK, tornK, reachK, liftK, waveK, sweepK = 0, mouthK,
+    pointK, shieldK, coverK, tornK, reachK, liftK, waveK, sweepK = 0, mouthK, mouthShape, browLift, hatLag,
     light = DEF_LIGHT, facing = 0, seed = 1 } = opts;
   const Bd = BUILD[o.build ?? "adult"], skin = o.skin ?? SKIN, two = Math.PI * 2, lid = lidOf(blink);
   const H = headBlob(seed, Bd.a, facing), W = 2 * H.a, HH = 2 * H.b, u = W / 100;
@@ -971,9 +995,9 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   const hp = blobPts(300, hc, H);
   p.shadedFill(hp, skin, mul(skin, SH_SKIN), light, H.a);
   p.inkRing(hp, ow, thick);
-  hatOn(p, o, hp, H, 300, hc, light, seed, facing, false);
+  hatOn(p, o, hp, H, 300, hc, light, seed, facing, false, hatLag);
   const brim = !!o.hat && o.hat !== "hair" && o.hat !== "bonnet" && o.hat !== "cap";
-  faceFront(p, 300, hc, W, expr, facing, look, lid, brim, skin, o.moustache, o.build === "stout", mouthK);
+  faceFront(p, 300, hc, W, expr, facing, look, lid, brim, skin, o.moustache, o.build === "stout", mouthK, mouthShape, browLift);
   // D9: the pointing finger + cupped-hand disc are drawn AFTER the head (in the
   // body frame, p.rot = A) so the head can never cover them — D8 drew them before
   // the head and the head covered the cup disc / point finger.
@@ -1002,6 +1026,10 @@ export type SideOpts = {
   stride?: number; light?: number; seed?: number;
   /** push mode: where the hands land at pose 1, in final canvas units (e.g. the swing kid's back) */
   hand?: [number, number];
+  /** P5v4 R4 (Aturan 27) — sama seperti FrontOpts: viseme, alis, lag topi. */
+  mouthShape?: "O" | "A" | "E" | "closed";
+  browLift?: number;
+  hatLag?: number;
 };
 
 /** two-bone leg, knee bending forward (+x) */
@@ -1017,7 +1045,7 @@ const SWING_HIP = 733;
 /** side view facing screen-right; march footfalls land at phase 0 (near foot) and 0.5 (far foot), like the front view.
  *  The stance foot is planted: it slides back at exactly the walking speed while the hip rises and falls over it. */
 export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
-  const { phase = 0, expr = "neutral", mode = "march", blink = false, stomp = 1, pose = 0, stride = 1, light = DEF_LIGHT, seed = 1 } = opts;
+  const { phase = 0, expr = "neutral", mode = "march", blink = false, stomp = 1, pose = 0, stride = 1, light = DEF_LIGHT, seed = 1, mouthShape, browLift, hatLag } = opts;
   const Bd = BUILD[o.build ?? "adult"], skin = o.skin ?? SKIN, two = Math.PI * 2, lid = lidOf(blink);
   const H: Blob = { ...headBlob(seed, Bd.a, 1), asym: 0.12, rot: rad(3 + 3 * (rnd(seed, 7) - 0.5)) };
   const W = 2 * H.a, HH = 2 * H.b, u = W / 100, sole = 975, ankY = sole - 4 * u;
@@ -1174,9 +1202,9 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
   const hp = blobPts(hx, hc, H);
   p.shadedFill(hp, skin, mul(skin, SH_SKIN), light, H.a);
   p.inkRing(hp, ow, thick);
-  hatOn(p, o, hp, H, hx, hc, light, seed, 1, true);
+  hatOn(p, o, hp, H, hx, hc, light, seed, 1, true, hatLag);
   const brim = !!o.hat && o.hat !== "hair" && o.hat !== "bonnet" && o.hat !== "cap";
-  faceSide(p, hx, hc, W, expr, lid, brim, skin, o.moustache, o.build === "stout");
+  faceSide(p, hx, hc, W, expr, lid, brim, skin, o.moustache, o.build === "stout", mouthShape, browLift);
   p.rot = null;
 };
 

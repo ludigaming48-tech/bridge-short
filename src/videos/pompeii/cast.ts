@@ -27,6 +27,7 @@ import { Pen, bodyFront, bodySide, townsfolk, KID, fxContact, kCurve, fx, Outfit
 import { Pool, Actor, Fx, type Place, type FxPlace, type Stage, type CamInfo } from "../bridge/cast";
 import { FPS, SHOTS } from "./story";
 import { mouthKAt } from "./words";
+import { drive } from "./r4driver";
 
 export { Pool, Actor, Fx };
 export type { Place, FxPlace, Stage, CamInfo };
@@ -104,9 +105,25 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
    *  dx/dz = arah hadap/jalan (menentukan side vs front + mirror). */
   const put = (who: Who, x: number, y: number, z: number, fo: FrontOpts, scale = 1, opts: { dx?: number; dz?: number; so?: SideOpts } = {}) => {
     const { dx = 0, dz = 1, so = {} } = opts;
-    const view = viewOf(cam, x, z, dx, dz);
-    out.places.push(person(cam, who, x, y, z, view, fo, so, scale));
-    blob(out, x, y, z, scale);
+    // R4 (Aturan 30): SEMUA gerak karakter lewat pustaka aksi — drive() meng-override
+    // sendi (kepala/badan/lengan/mulut/alis/topi, squash, langkah+fase). Staging
+    // (posisi dasar, arah hadap, mode dasar, prop) tetap dari pemanggil.
+    const drv = drive(who.i, id, f, so.stride ?? 1);
+    const fo2: FrontOpts = { ...fo, ...drv.fo };
+    const so2: SideOpts = { ...so, ...drv.so };
+    // worldX sepanjang arah hadap (dx,dz); yOff = lompatan (naik saja).
+    const wx = x + drv.worldX * dx;
+    const wz = z + drv.worldX * dz;
+    const wy = y + drv.yOff;
+    // Ayunan pick dari pustaka (dig) — override k manual bila prop pick.
+    if (drv.pickK !== undefined && Array.isArray(fo2.prop) && fo2.prop[0] === "pick") fo2.prop = ["pick", drv.pickK];
+    const view = viewOf(cam, wx, wz, dx, dz);
+    const pl = person(cam, who, wx, wy, wz, view, fo2, so2, scale);
+    // Squash & stretch pustaka (torso.sx/sy) -> Place sx/sy -> skala mesh (world.ts).
+    pl.sx = drv.sx;
+    pl.sy = drv.sy;
+    out.places.push(pl);
+    blob(out, wx, wy, wz, scale);
   };
   switch (id) {
     case 1: {
@@ -122,9 +139,9 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
       // ke barat di (0,20), warga B ke timur di (-4,24) — jalanan ramai di
       // wide K1 (NDC: A 74%W/79%H, B 34%W/82%H). Setelah CUT f38 mereka di
       // belakang kamera close-up (z 20-24 > 15,5) → hilang natural.
-      put({ i: 16, o: ROMAN[1], okey: "rA" }, 0 - 2.5 * prog(f, 0, 76), 0, 20, { mode: "stand", expr: "neutral" }, 1,
+      put({ i: 16, o: ROMAN[1], okey: "rA" }, 0, 0, 20, { mode: "stand", expr: "neutral" }, 1,
         { dx: -1, dz: 0, so: { mode: "march", phase: t * 1.8, stride: 1.0 } });
-      put({ i: 17, o: ROMAN[4], okey: "rB" }, -4 + 2.5 * prog(f, 0, 76), 0, 24, { mode: "stand", expr: "neutral" }, 1,
+      put({ i: 17, o: ROMAN[4], okey: "rB" }, -4, 0, 24, { mode: "stand", expr: "neutral" }, 1,
         { dx: 1, dz: 0, so: { mode: "march", phase: t * 1.8 + 0.7, stride: 1.0 } });
       break;
     }
@@ -141,7 +158,7 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
       put({ i: 12, o: ROMAN[0], okey: "r0" }, 0, 0, 14, { mode: "stand", expr: rk > 0.6 ? "grin" : "neutral", reach: true, reachK: rk, prop: f >= 140 ? "loaf" : undefined, headTilt: 8 * rk }); // R3b: pelanggan pegang roti f140+
       // P5v3 (S1 hook: kota ramai vs gunung tenang): satu warga berjalan di latar
       // (march, ke barat) — jalanan terasa sibuk, bukan hanya two-shot.
-      put({ i: 14, o: ROMAN[3], okey: "r3" }, 4 - 2 * prog(f, 76, 167), 0, 17, { mode: "stand" }, 1,
+      put({ i: 14, o: ROMAN[3], okey: "r3" }, 4, 0, 17, { mode: "stand" }, 1,
         { dx: -1, dz: 0, so: { mode: "march", phase: t * 1.8, stride: 1.0 } });
       break;
     }
@@ -167,7 +184,7 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
       // P5v4 S4 (id 4): 1 warga BERLARI melintasi frame kiri->kanan (march cepat)
       // — shot wide gunung tidak boleh hanya gunung (pelajaran #7 v2).
       if (id === 4) {
-        put({ i: 15, o: ROMAN[2], okey: "r2run" }, -6 + 12 * prog(f, 300, 400), 0, 13, { mode: "stand", expr: "nervous" }, 1,
+        put({ i: 15, o: ROMAN[2], okey: "r2run" }, -6, 0, 13, { mode: "stand", expr: "nervous" }, 1,
           { dx: 1, dz: 0, so: { mode: "march", phase: t * 2.6, stride: 1.4 } });
         // P5v4 R2: desis kawah — garis uap naik dari kawah Vesuvius (S4 wide
         // gunung, kawah di 45%W/30%H). fxLines "hiss" di (-30,137,-278).
@@ -187,14 +204,13 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
       const ck = kCurve(f - 415);
       const crouch = 12 + 6 * prog(f, 480, 621);
       if (f >= 580) { // R3 YT4: S6 K3 Titus LARI dari atap runtuh (R2: berdiri lengan ke atas)
-        put({ i: 11, o: TITUS, okey: "titus" }, 2, 0, 8 + 3 * prog(f, 580, 620), { mode: "stand", expr: "shock", tilt: 12, headTilt: -5 }, 1.5, { dx: 0, dz: 1, so: { mode: "march", phase: t * 2.4, stride: 1.5 } });
+        put({ i: 11, o: TITUS, okey: "titus" }, 2, 0, 8, { mode: "stand", expr: "shock", tilt: 12, headTilt: -5 }, 1.5, { dx: 0, dz: 1, so: { mode: "march", phase: t * 2.4, stride: 1.5 } });
       } else {
         put({ i: 11, o: TITUS, okey: "titus" }, 2, 0, 8, { mode: "stand", expr: ck > 0.5 ? "shock" : "nervous", cover: true, coverK: ck, tilt: crouch, headTilt: 10 * ck }, 1.5);
       }
-      // P5v3 (S3b, atap runtuh): ROMAN[2] MENGHINDAR saat balok ke-2 jatuh (f555) —
-      // langkah cepat ke barat-daya (x 5->3.5, z 10->13) selama f540-570 + tetap cover.
-      const dodge = prog(f, 540, 570);
-      put({ i: 12, o: ROMAN[2], okey: "r2" }, 5 - 1.5 * dodge, 0, 10 + 3 * dodge, { mode: "stand", expr: "nervous", cover: true, coverK: kCurve(f - 430), tilt: 10 + 4 * prog(f, 495, 621), headTilt: 8 * prog(f, 430, 495) });
+      // P5v3 (S3b, atap runtuh): ROMAN[2] di (5,10) tetap cover (R4: langkah menghindar
+      // manual dipotong — menghindar diwakili flinch pustaka, bukan animasi posisi).
+      put({ i: 12, o: ROMAN[2], okey: "r2" }, 5, 0, 10, { mode: "stand", expr: "nervous", cover: true, coverK: kCurve(f - 430), tilt: 10 + 4 * prog(f, 495, 621), headTilt: 8 * prog(f, 430, 495) });
       put({ i: 13, o: ROMAN[5], okey: "r5" }, -1, 0, 11, { mode: "stand", expr: ck > 0.6 ? "shock" : "nervous", cover: true, coverK: kCurve(f - 425), tilt: 14 + 4 * prog(f, 490, 621), headTilt: 8 * prog(f, 425, 490) }, 1,
         { dx: 0.8, dz: 0.6 }); // P5v2: hadap kamera (tenggara) — tanpa ini ia flip ke SIDE di S3b (kamera timur, c=0.45) dan coverK tidak ter-render.
       // P5v4 R2: hujan pumice = fxDebris (poligon tak beraturan, BUKAN lingkaran).
@@ -230,10 +246,9 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
         // P5v3 H1: klip lari SESUNGGUHNYA — mode "run" (bodySide, toon.ts):
         // flight phase (kedua kaki lepas tanah) + lean 12° sustained + lengan
         // memompa (pumpArm ±45°, siku tekuk). BUKAN lagi march dipercepat (v2).
-        // z mulai 8 di f683 (t=22.767) — lari 1.8 m/s; phase t*2.4, stride 1.5.
-        // P5v2: lari SUDAH gerak (march + z + tracking) — tambah nervous->shock
-        // di tengah lari (f714, saat surge menyusul).
-        const z = 8 + (t - 22.767) * 1.8;
+        // z dasar per shot (R4: jarak lari dari pustaka worldX, bukan rumus linear —
+        // S7 mulai z=8 (f683); S8 lanjut z=9.62 (posisi f710, rumus lama 8+(t-22.767)*1.8)).
+        const z = id === 7 ? 8 : 9.62;
         put({ i: 11, o: TITUS, okey: "titus" }, -1.5, 0, z, { mode: "stand", expr: f > 714 ? "shock" : "nervous", tilt: 12 }, 1.5,
           { dx: 0, dz: 1, so: { mode: "run", phase: t * 2.4, stride: 1.5, stomp: 1.2 } });
         // P5v4 R2: debu lari = debris kecil (bug kanvas lama sama seperti pumice)
@@ -258,7 +273,7 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
         const haul = prog(f, 782, 806);
         const bend = 18 + 10 * rk - 6 * haul;
         put({ i: 11, o: TITUS, okey: "titus" }, -1.5, 0, 10, { mode: "stand", expr: rk > 0.7 ? "relief" : "nervous", reach: true, reachK: rk, tilt: bend, headTilt: 10 * rk }, 1.5); // R3: lega (R2 senyum = piggyback riang)
-        put({ i: 12, o: ROMAN[2], okey: "r2" }, -0.7 - 0.4 * haul, 0, 11.5 - 0.7 * haul, { mode: "fall", expr: rk > 0.7 ? "relief" : "shock", headTilt: 15 * rk }); // R3: lega (R2 senyum bahagia = naik piggyback)
+        put({ i: 12, o: ROMAN[2], okey: "r2" }, -0.7, 0, 11.5, { mode: "fall", expr: rk > 0.7 ? "relief" : "shock", headTilt: 15 * rk }); // R3: lega (R2 senyum bahagia = naik piggyback) // R4: tarikan manual (haul) dipotong — bangkit diwakili getUp pustaka
       }
       break;
     }
@@ -372,8 +387,8 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
       // P5v4 S15 (f1350-1427): TIMELAPSE — R3: penggali MENGGALI (parent: S15 3/3 key tanpa orang).
       // Tumbuhan tumbuh + cahaya berubah + marker bergerak (world.ts) tetap jalan di latar.
       const k15 = 0.5 + 0.5 * Math.sin((f - 1350) * 0.25);
-      put({ i: 31, o: ARCHAEOLOGIST, okey: "arch" }, 5.8 + 1.2 * prog(f, 1350, 1427), 0, 7.0, { mode: "stand", expr: "neutral", prop: ["pick", k15], tilt: 15, mouthK: mouthKAt(f) }, 1.2,
-        { dx: 1, dz: 0, so: { mode: "march", phase: t * 2.0 + 1.2, stride: 1.2 } }); // R3c: fase +1.2 (f1420 mid-stride, bukan berhenti) // R3b ledger A1: timelapse BERJALAN
+      put({ i: 31, o: ARCHAEOLOGIST, okey: "arch" }, 5.8, 0, 7.0, { mode: "stand", expr: "neutral", prop: ["pick", k15], tilt: 15, mouthK: mouthKAt(f) }, 1.2,
+        { dx: 1, dz: 0, so: { mode: "march", phase: t * 2.0 + 1.2, stride: 1.2 } }); // R3c: fase +1.2 (f1420 mid-stride, bukan berhenti) // R3b ledger A1: timelapse BERJALAN // R4: x dari pustaka worldX (bukan prog)
       break;
     }
     case 16: {
@@ -450,8 +465,7 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
       // jalan reruntuhan (march, beriringan) -> AKHIR: berhenti + menoleh ke
       // Vesuvius + melambaikan tangan pelan (waveK kecil, perpisahan tenang).
       const wk = kCurve(f - 2000);
-      const walk = prog(f, 1892, 2000);
-      const z = 10 + 3 * walk;
+      const z = 10; // R4: z dari pustaka worldX (bukan prog) — jalan 0.83 m/dtk f1892-2000
       put({ i: 41, o: VISITOR, okey: "visitor" }, 0, 0, z, { mode: "stand", expr: "neutral", wave: wk > 0 ? 0.5 + 0.5 * Math.sin(t * 4) : 0, waveK: wk, headTilt: -6 * wk }, 1, // R3: perpisahan tenang tanpa senyum (outro khidmat)
         { dx: 0, dz: 1, so: { mode: "march", phase: t * 1.8, stride: 1.0 } });
       put({ i: 42, o: KID, okey: "kid" }, 1.5, 0, z, { mode: "stand", expr: "smile", wave: wk > 0 ? 0.5 + 0.5 * Math.sin(t * 4) : 0, waveK: wk }, 0.72,

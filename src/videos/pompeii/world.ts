@@ -93,6 +93,8 @@ export class PompeiiWorld {
   private surgePuffs: THREE.Mesh[] = [];
   private ashFall: THREE.Points;
   private ashFallBase: Float32Array;
+  private digDust: THREE.Points; // R4: debu galian S13/S14/S16
+  private digDustBase: Float32Array;
   private ashOverlay: THREE.Mesh;
   private ashPatches: THREE.Mesh[] = [];
   private mounds: THREE.Mesh[] = [];
@@ -471,6 +473,24 @@ export class PompeiiWorld {
       this.ashFall = new THREE.Points(geo, mat);
       this.ashFall.frustumCulled = false;
       R.add(this.ashFall);
+    }
+    // ---- R4: debu galian (S13/S14/S16) — 60 partikel di dekat strata/sikat,
+    // period-correct (debu dari menyikat, BUKAN hujan abu 1748).
+    {
+      const N_D = 60;
+      const base = new Float32Array(N_D * 3);
+      for (let i = 0; i < N_D; i++) {
+        base[i * 3] = -2 + Math.random() * 6;
+        base[i * 3 + 1] = Math.random() * 3;
+        base[i * 3 + 2] = -16 + Math.random() * 6;
+      }
+      this.digDustBase = base;
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(base.slice(), 3));
+      const mat = new THREE.PointsMaterial({ color: "#b8a98a", size: 0.15, transparent: true, opacity: 0.35 });
+      this.digDust = new THREE.Points(geo, mat);
+      this.digDust.frustumCulled = false;
+      R.add(this.digDust);
     }
     // ---- Misenum terrace (shots 5-6): stone platform + writing desk + scroll ----
     {
@@ -1033,19 +1053,27 @@ export class PompeiiWorld {
       m.lookAt(cam.position.x, m.position.y, cam.position.z);
       mat.map = this.cloudMaps[s.light][i % 4];
       const a = (i / 9) * Math.PI * 2 + 0.3, d = 620 + (i % 3) * 60;
-      m.position.set(Math.cos(a) * d + cloudT * 8 - 160, 120 + (i % 4) * 38, Math.sin(a) * d);
+      m.position.set(Math.cos(a) * d + cloudT * 8 - 160, 120 + (i % 4) * 38 + 3 * Math.sin(t * 0.5 + i), Math.sin(a) * d); // R4: awan berdenyut ±3 m
     }
     // ---- volcano: smoke column + crater glow follow the eruption ----
     const er = eruptionAt(t);
     this.volcano.visible = true;
-    (this.craterGlow.material as THREE.MeshBasicMaterial).opacity = er <= 0.02 ? 0 : Math.max(0.75, 0.85 * er * (0.85 + 0.15 * Math.sin(t * 3))); // R3c: oranye PADAT saat erupsi (R3: pink/lavender saat er 0.55-0.75)
+    (this.craterGlow.material as THREE.MeshBasicMaterial).opacity = er <= 0.02 ? 0 : Math.max(0.75, 0.85 * er * (0.85 + 0.30 * Math.sin(t * 3))); // R3c: oranye PADAT saat erupsi (R3: pink/lavender saat er 0.55-0.75) // R4: flicker 0.15->0.30 (denyut kawah)
     this.smoke.forEach((m, i) => {
       const g = er * (0.55 + 0.45 * Math.sin(t * 0.7 + i * 1.3));
-      m.scale.setScalar(Math.max(0.001, (18 + i * 7) * (0.4 + 0.6 * er)));
+      // R4: denyut asap ±8% (scale) di atas napas — siluet berubah ≤8%, gate aman.
+      m.scale.setScalar(Math.max(0.001, (18 + i * 7) * (0.4 + 0.6 * er) * (1 + 0.08 * Math.sin(t * 2 + i))));
       (m.material as THREE.MeshBasicMaterial).opacity = 0.15 + 0.55 * Math.max(0, g);
       m.visible = er > 0.02;
     });
-    this.smokeCols.forEach((m) => { m.visible = id === 7; }); // R3c: kolom asap HANYA di S7 (R3b: 2 silinder abu melayang f930/f75)
+    // R4: kolom asap S7 berdenyut (sebelumnya statis total) — scale ±5% + opacity ±0.05 (basis 0.55).
+    this.smokeCols.forEach((m, i) => {
+      m.visible = id === 7;
+      if (m.visible) {
+        m.scale.setScalar(1 + 0.05 * Math.sin(t * 2 + i));
+        (m.material as THREE.MeshBasicMaterial).opacity = 0.55 + 0.05 * Math.sin(t * 2 + i);
+      }
+    }); // R3c: kolom asap HANYA di S7 (R3b: 2 silinder abu melayang f930/f75)
     // ---- surge: grey wall racing from the volcano toward the town (shot 4) ----
     const sg = surgeAt(t);
     this.surge.visible = sg > 0.01;
@@ -1053,6 +1081,9 @@ export class PompeiiWorld {
       this.surgePuffs.forEach((m, i) => {
         m.position.set(-30 + i * 14 + sg * 30, 8 + i * 4, -160 + sg * 175 + i * 6);
         (m.material as THREE.MeshBasicMaterial).opacity = 0.9 * sg;
+        // R4: denyut surge ±10% — KALIKAN skala dasar (26+i*8, 12+i*3, 20), JANGAN setScalar (akan mengecilkan 26×).
+        const sp = 1 + 0.10 * Math.sin(t * 4 + i);
+        m.scale.set((26 + i * 8) * sp, (12 + i * 3) * sp, 20 * sp);
       });
     }
     // ---- falling pumice + ash (shots 2-4) ----
@@ -1065,11 +1096,24 @@ export class PompeiiWorld {
       const arr = pos.array as Float32Array;
       for (let i = 0; i < pos.count; i++) {
         const bx = this.ashFallBase[i * 3], by = this.ashFallBase[i * 3 + 1], bz = this.ashFallBase[i * 3 + 2];
-        arr[i * 3] = bx;
+        arr[i * 3] = bx + 0.5 * Math.sin(t * 2 + i); // R4: hujan bergoyang ±0,5 m (denyut horizontal)
         arr[i * 3 + 1] = 60 - ((t * 9 + by) % 60);
         arr[i * 3 + 2] = bz;
       }
       pos.needsUpdate = true;
+    }
+    // R4: debu galian — naik pelan (siklus 12 dtk) + bergoyang ±0,3 m.
+    this.digDust.visible = id === 13 || id === 14 || id === 16;
+    if (this.digDust.visible) {
+      const dp = this.digDust.geometry.attributes.position as THREE.BufferAttribute;
+      const darr = dp.array as Float32Array;
+      for (let i = 0; i < dp.count; i++) {
+        const bx = this.digDustBase[i * 3], by = this.digDustBase[i * 3 + 1], bz = this.digDustBase[i * 3 + 2];
+        darr[i * 3] = bx + 0.3 * Math.sin(t * 0.8 + i * 1.7);
+        darr[i * 3 + 1] = 0.2 + ((t * 0.25 + by) % 3);
+        darr[i * 3 + 2] = bz;
+      }
+      dp.needsUpdate = true;
     }
     // ---- ash cover: streets grey over, then the town is buried, then dug out ----
     const ash = ashAt(t), buried = buriedAt(t), dig = digAt(t);
@@ -1092,13 +1136,17 @@ export class PompeiiWorld {
     this.terrace.visible = id >= 9 && id <= 12; // Misenum: S9 point/wave + S10 wave + S11/S12 write
     this.ship.visible = id >= 9 && id <= 12;
     if (this.ship.visible) {
-      this.ship.position.y = -0.2 + 0.12 * Math.sin(t * 1.1);
+      // R4: bob ±0,12->±0,25 m + roll 0,02 rad + z ±0,3 m (laju dasar 0,55 m/dtk TIDAK diubah — gate f1100).
+      this.ship.position.y = -0.2 + 0.25 * Math.sin(t * 1.1);
       // Fase 1: kapal paman berlayar ke UTARA (-z, menuju Pompeii/bahaya), bukan ke
       // timur (+x, v2). Arah ini yang benar (menyelamatkan orang) + kapal jadi
       // target lambaian Pliny di S6c (di utara teras, searah pandang kamera S6c).
       // P5v3 §6.3: z awal 86 (bukan 80 — di atas laut yang terlihat).
-      this.ship.position.z = 74 - (t - 26.865) * 0.55; // R3: basis z 74 (S10 z~72.3)
+      this.ship.position.z = 74 - (t - 26.865) * 0.55 + 0.3 * Math.sin(t * 0.9); // R3: basis z 74 (S10 z~72.3)
+      this.ship.rotation.z = 0.02 * Math.sin(t * 1.1);
     }
+    // R4: laut berdenyut ±0,05 m (basis y -0,6) — terlihat dari teras (S9-S12).
+    this.sea.position.y = -0.6 + 0.05 * Math.sin(t * 1.1);
     // shot-gated props: oven (S1 + S2 hook + S7/S8 dilemma bg — oven = "pilihan" kiri),
     // strata cutaway (S13/S14), bread slab (S17/S18 pit)
     this.oven.visible = id === 1 || id === 2 || id === 7 || id === 8;
@@ -1123,10 +1171,11 @@ export class PompeiiWorld {
     // menggeser ±0.06 m. Terlihat hanya saat menulis (S11a akhir + S11b insert).
     this.quill3d.visible = (id === 11 || id === 12) && f >= 1000 && f < 1100;
     this.quill3d.position.x = -1.54 + 0.69 * ik + 0.06 * Math.sin((f - 1000) * 0.35);
+    this.quill3d.position.y = 2.06 + 0.02 * Math.sin((f - 1000) * 0.35); // R4: quill berdenyut ±0,02 m (basis y 2,06)
     this.quill3d.position.z = 97.0 + 0.07 * ik;
     // (b) debu cetakan MEMUDAR saat disikat (S16 K3, f1480-1556): opacity 0.75 -> 0.
     const dk = id === 16 ? smooth((f - 1480) / 76) : 0;
-    (this.castDust.material as THREE.MeshBasicMaterial).opacity = 0.75 * (1 - dk);
+    (this.castDust.material as THREE.MeshBasicMaterial).opacity = 0.75 * (1 - dk) * (1 + 0.10 * Math.sin(t * 5)); // R4: debu berkelip ±10% selama memudar
     this.castDust.visible = id === 16 && dk < 1;
     // (c) garis telusur TUMBUH mengikuti tangan (S13/S14, f1167-1350).
     const tk = id === 13 || id === 14 ? smooth((f - 1167) / 183) : 0;
@@ -1177,23 +1226,30 @@ export class PompeiiWorld {
     this.pourStream.visible = id === 17 && f >= 1556 && f < 1693; // R3: perpanjang s.d. f1693 (R2 mati f1680)
     if (this.pourStream.visible) {
       const sk = Math.max(0.001, pourK);
-      this.pourStream.scale.set(1, sk, 1);
+      // R4: denyut radius stream ±8% (lebar ±1,5 cm — top stream di gate f1640/f1660 tidak berubah).
+      const spu = 1 + 0.08 * Math.sin(t * 6);
+      this.pourStream.scale.set(spu, sk, spu);
       // R3c: miring 0.17 rad — kompensasi posisi agar puncak TETAP di jug (8, 1.5, 10.3)
       this.pourStream.position.y = 1.45 - 1.95 * sk * Math.cos(0.17);
       this.pourStream.position.z = 10.3 - 1.95 * sk * Math.sin(0.17);
     this.splashDisc.visible = this.pourStream.visible;
-    if (this.splashDisc.visible) this.splashDisc.scale.set(Math.max(0.001, pourK), 1, Math.max(0.001, pourK)); // R3: cipratan membesar bersama stream // pusat turun, ujung atas tetap
+    if (this.splashDisc.visible) { const sp2 = Math.max(0.001, pourK) * (1 + 0.08 * Math.sin(t * 6)); this.splashDisc.scale.set(sp2, 1, sp2); } // R3: cipratan membesar bersama stream // pusat turun, ujung atas tetap // R4: denyut ±8%
     }
     this.plasterPool.visible = (id === 17 || id === 18) && pourK > 0.001;
-    if (this.plasterPool.visible) this.plasterPool.scale.set(Math.max(0.001, pourK), 1, Math.max(0.001, pourK));
+    // R4: kolam berdenyut — ±8% selama tuang (S17), ±3% setelah penuh (S18).
+    if (this.plasterPool.visible) { const pp = Math.max(0.001, pourK) * (id === 17 ? 1 + 0.08 * Math.sin(t * 6) : 1 + 0.03 * Math.sin(t * 2)); this.plasterPool.scale.set(pp, 1, pp); }
     // (i) cetakan NAIK keluar dari rongga (S18, f1693-1792): castFigure naik 2.5 m.
     const liftK = id === 18 ? smooth((f - 1693) / 67) : (id > 18 ? 1 : 0); // R3: naik penuh di f1760 (R2: f1792 baru y=0)
-    this.castFigure.position.y = 3.5 * liftK; // R3: naik 3.5m (y=+1.0 di atas tanah saat penuh — R2 2.5m = tepat kedalaman pit, tak pernah muncul)
+    // R4: setelah penuh (f1760+), cetakan berdenyut ±0,05 m (fade-in 15f agar tidak pop di f1760).
+    const liftBob = id === 18 ? 0.05 * smooth((f - 1760) / 15) * Math.sin(t * 2) : 0;
+    this.castFigure.position.y = 3.5 * liftK + liftBob; // R3: naik 3.5m (y=+1.0 di atas tanah saat penuh — R2 2.5m = tepat kedalaman pit, tak pernah muncul)
     // (j) tumbuhan timelapse (S15, f1350-1427): semak di bukit TUMBUH 0 -> 1.4.
     const plantK = id === 15 ? smooth((f - 1350) / 77) : (id > 15 ? 1 : 0);
-    this.timelapsePlants.forEach((p) => {
+    this.timelapsePlants.forEach((p, i) => {
       p.visible = buried > 0.02 && plantK > 0.001;
-      if (p.visible) p.scale.setScalar(2.0 * Math.max(0.001, plantK)); // R3: tumbuhan tumbuh 2.0x (R2 1.4x = timelapse tak terbaca)
+      // R4: setelah tumbuh (S16), tumbuhan bergoyang ±5% (di S15 tumbuh bersih tanpa goyang).
+      const psway = id > 15 ? 1 + 0.05 * Math.sin(t * 1.5 + i) : 1;
+      if (p.visible) p.scale.setScalar(2.0 * Math.max(0.001, plantK) * psway); // R3: tumbuhan tumbuh 2.0x (R2 1.4x = timelapse tak terbaca)
     });
     // (k) P18: penanda garis waktu (S15/S16) — BERGERAK 79 -> 1748 selama
     // timelapse S15 (f1350-1427, waktu berlalu; bergerak sepanjang sumbu z,
@@ -1203,6 +1259,8 @@ export class PompeiiWorld {
     if (this.timelineMarker) {
       const mk = id === 15 ? smooth((f - 1350) / 77) : 1;
       this.timelineMarker.position.z = -1.5 + 1.5 * mk;
+      // R4: setelah menetap (S16), penanda berdenyut ±0,05 m (basis y 0,45).
+      this.timelineMarker.position.y = 0.45 + (id === 16 ? 0.05 * Math.sin(t * 3) : 0);
       this.timelineMarker.visible = id === 15 || id === 16;
     }
     // ---- cast ----
@@ -1221,7 +1279,8 @@ export class PompeiiWorld {
       a.mesh.visible = true;
       a.mesh.position.set(p.x, p.y, p.z);
       a.mesh.rotation.set(0, p.yaw ?? Math.atan2(cam.position.x - p.x, cam.position.z - p.z), p.roll ?? 0);
-      a.mesh.scale.set(p.mirror ? -sc2 : sc2, sc2, sc2);
+      // P5v4 R4 — squash & stretch: sx/sy dari Place (default 1 = tidak berubah).
+      a.mesh.scale.set((p.mirror ? -sc2 : sc2) * (p.sx ?? 1), sc2 * (p.sy ?? 1), sc2);
       if (a.mat.emissiveMap) a.mat.emissive.set(tint);
       a.mesh.castShadow = L.actorShadow;
       used.push(a);
