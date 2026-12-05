@@ -548,11 +548,11 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
         // (driver meng-override per beat); "smile" di cast adalah sumber kedua
         // senyum di f1824/f1840 (beat "membunuh"). S20 TIDAK diubah (menunggu
         // keputusan koordinator soal senyum penutup).
-        put({ i: 42, o: KID, okey: "kid" }, 1.5, 0, 10, { mode: "stand", expr: "neutral", wave: 0.5 + 0.5 * Math.sin(t * 6), waveK: wk }, 0.72); // P5v3: "laugh" -> "smile" (P6) — R5fix1: "smile" -> "neutral"
+        put({ i: 42, o: KID, okey: "kid" }, 1.5, 0, 12, { mode: "stand", expr: "neutral", wave: 0.5 + 0.5 * Math.sin(t * 6), waveK: wk }, 0.72); // P5v3: "laugh" -> "smile" (P6) — R5fix1: "smile" -> "neutral"
       } else {
         const lk = kCurve(f - 1850);
         put({ i: 41, o: VISITOR, okey: "visitor" }, 0, 0, 10, { mode: "stand", expr: "stern", prop: "shard", liftK: lk, headTilt: -8 * lk, mouthK: mouthKAt(f) }, 1); // R3: serius saat angkat fresko
-        put({ i: 42, o: KID, okey: "kid" }, 1.5, 0, 10, { mode: "stand", expr: "neutral", point: true, pointK: kCurve(f - 1850) }, 0.72); // R5fix1: "smile" -> "neutral" (sama — beat "membunuh")
+        put({ i: 42, o: KID, okey: "kid" }, 1.5, 0, 12, { mode: "stand", expr: "neutral", point: true, pointK: kCurve(f - 1850) }, 0.72); // R5fix1: "smile" -> "neutral" (sama — beat "membunuh")
       }
       // R5 crosser: turis (anak) melintas (f1800-1845).
       if (f >= 1800 && f < 1845) put({ i: 43, o: KID, okey: "xt43" }, -3, 0, 12, { mode: "stand", expr: "neutral" }, 0.72,

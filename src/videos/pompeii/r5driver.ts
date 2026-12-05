@@ -180,6 +180,11 @@ export function drive(whoI: number, shotId: number, f: number, stride = 1): Driv
     fo.phase = ph;
     so.phase = ph;
     if (mode === "run") so.stomp = 1.2;
+    // R5fix2d: front-view run lift. bodyFront march lift = lift*1.25; default lift 60
+    // -> up 75u (~4%H) tidak terbaca sebagai lari di front view (kaki tampak lurus,
+    // kedua telapak di tanah — f728/f743). Lari butuh angkat lebih tinggi: lift 120
+    // -> up 150u, lutut tertekuk + telapak jelas di udara. Walk tetap lift 60.
+    if (mode === "run") fo.lift = 120;
   } else if (active === "fall") {
     fo.mode = "fall";
     so.mode = "stand";
