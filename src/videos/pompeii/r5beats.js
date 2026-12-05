@@ -1,0 +1,119 @@
+'use strict';
+// r5beats.js — jadwal beat R5 (kit baru character_kit.js): emosi + aksi + lawan main + tone.
+// Format: R5SHOT[id] = { start, tone, opp, chars: { whoI: [beat] } }.
+// beat = { t, action, emotion, tone?, opp?, event?, dir?, walk? }.
+//   t: detik dari awal shot. action: nama aksi kit (ACTIONS/LOOPS) atau 'walk'/'run' (→ walkTo).
+//   tone: 'tragic' | 'neutral' (default = tone shot). opp: lawan main (default = opp shot).
+//   event: tipe kejadian reactTo — bila ada, driver memanggil reactTo (bukan play);
+//          action = aksi pertama yang dijadwalkan reactTo (untuk lintBeats).
+//   walk: {dist, speed, mode} — jarak (m) sepanjang arah hadap; driver mengakumulasi.
+//   Kata (say) TIDAK di sini — driver memuat WORDS[shot][who] dari r5words.js (pembicara saja).
+// Diturunkan dari beatSchedule.js R4 + suplemen R5 (crosser, S4 point, S7 shock,
+// reaksi 0,25/0,2, S10 lambai khidmat, S18 shock di f1717). Emosi dari cast.ts + narasi.
+const R5SHOT = {
+  1: { start: 0, tone: 'neutral', opp: 'roti/oven', chars: {
+    11: [{ t: 0, action: 'pull', emotion: 'serious', opp: 'peel roti' }],
+    16: [{ t: 0, action: 'walk', emotion: 'neutral', opp: 'pasar', walk: { dist: 2.53, speed: 1.0, mode: 'walk' } }],
+    17: [{ t: 0, action: 'walk', emotion: 'neutral', opp: 'pasar', walk: { dist: 2.53, speed: 1.0, mode: 'walk' } }],
+    42: [{ t: 1.33, action: 'run', emotion: 'happy', opp: 'jalan', walk: { dist: 2.08, speed: 2.6, mode: 'run' } }],
+  } },
+  2: { start: 76, tone: 'neutral', opp: 'roti', chars: {
+    11: [{ t: 0, action: 'lift', emotion: 'serious' }, { t: 1.0, action: 'carry', emotion: 'serious' }, { t: 2.2, action: 'nod', emotion: 'serious' }],
+    12: [{ t: 0.5, action: 'carry', emotion: 'neutral' }, { t: 1.8, action: 'nod', emotion: 'neutral' }, { t: 2.4, action: 'nod', emotion: 'neutral' }],
+    14: [{ t: 0, action: 'walk', emotion: 'neutral', walk: { dist: 2.0, speed: 0.66, mode: 'walk' } }],
+    15: [{ t: 0.3, action: 'walk', emotion: 'neutral', opp: 'pasar', walk: { dist: 1.5, speed: 1.0, mode: 'walk' } }],
+  } },
+  3: { start: 167, tone: 'tragic', opp: 'letusan Vesuvius', chars: {
+    11: [{ t: 0, action: 'lookThrough', emotion: 'awe' }, { t: 1.5, action: 'nod', emotion: 'awe' }, { t: 2.2, action: 'nod', emotion: 'awe' }, { t: 2.77, action: 'point', emotion: 'awe' }],
+    12: [{ t: 0.2, action: 'shock', emotion: 'shocked', event: 'explosion', dir: -1 }, { t: 1.9, action: 'nod', emotion: 'fear' }, { t: 2.6, action: 'nod', emotion: 'fear' }],
+    13: [{ t: 0.3, action: 'shock', emotion: 'shocked', event: 'explosion', dir: -1 }, { t: 2.0, action: 'nod', emotion: 'fear' }, { t: 2.8, action: 'nod', emotion: 'fear' }],
+    14: [{ t: 0.43, action: 'run', emotion: 'panic', walk: { dist: 2.52, speed: 3.6, mode: 'run' } }],
+  } },
+  4: { start: 273, tone: 'tragic', opp: 'langit hitam', chars: {
+    11: [{ t: 0, action: 'lookThrough', emotion: 'awe' }, { t: 1.5, action: 'nod', emotion: 'awe' }, { t: 2.2, action: 'nod', emotion: 'awe' }, { t: 3.0, action: 'shield', emotion: 'awe' }, { t: 3.6, action: 'point', emotion: 'awe', opp: 'gunung' }],
+    15: [{ t: 0, action: 'shock', emotion: 'panic' }, { t: 0.9, action: 'run', emotion: 'panic', walk: { dist: 12.0, speed: 3.6, mode: 'run' } }],
+  } },
+  5: { start: 415, tone: 'tragic', opp: 'abu/batu apung', chars: {
+    11: [{ t: 0, action: 'lookUp', emotion: 'awe', event: 'ashfall', dir: -1 }, { t: 1.5, action: 'coverHead', emotion: 'fear' }, { t: 2.0, action: 'flinch', emotion: 'fear', event: 'impact', opp: 'batu apung' }, { t: 2.7, action: 'coverHead', emotion: 'fear' }],
+    12: [{ t: 0.25, action: 'lookUp', emotion: 'awe', event: 'ashfall', dir: -1 }, { t: 1.75, action: 'coverHead', emotion: 'fear' }, { t: 2.3, action: 'flinch', emotion: 'fear', event: 'impact', opp: 'batu apung' }],
+    13: [{ t: 0.2, action: 'lookUp', emotion: 'awe', event: 'ashfall', dir: -1 }, { t: 1.7, action: 'coverHead', emotion: 'fear' }, { t: 2.2, action: 'flinch', emotion: 'fear', event: 'impact', opp: 'batu apung' }],
+  } },
+  6: { start: 514, tone: 'tragic', opp: 'atap runtuh', chars: {
+    11: [{ t: 0, action: 'coverHead', emotion: 'fear' }, { t: 2.2, action: 'run', emotion: 'panic', walk: { dist: 3.08, speed: 2.25, mode: 'run' } }],
+    12: [{ t: 0.5, action: 'coverHead', emotion: 'fear' }, { t: 2.5, action: 'flinch', emotion: 'fear', event: 'debris', dir: -1 }],
+    13: [{ t: 0.3, action: 'coverHead', emotion: 'fear' }, { t: 2.6, action: 'flinch', emotion: 'fear', event: 'debris', dir: -1 }],
+    15: [{ t: 2.87, action: 'run', emotion: 'panic', walk: { dist: 2.52, speed: 3.6, mode: 'run' } }],
+  } },
+  7: { start: 621, tone: 'tragic', opp: 'awan panas', chars: {
+    11: [{ t: 0.1, action: 'shock', emotion: 'panic', event: 'surge', dir: 1 }],
+    12: [{ t: 0.2, action: 'coverHead', emotion: 'fear' }],
+    13: [{ t: 0.35, action: 'coverHead', emotion: 'fear' }],
+    14: [{ t: 0.13, action: 'run', emotion: 'panic', walk: { dist: 2.52, speed: 3.6, mode: 'run' } }],
+  } },
+  8: { start: 710, tone: 'tragic', opp: 'api/gas', chars: {
+    11: [{ t: 0, action: 'run', emotion: 'panic', walk: { dist: 2.1, speed: 1.8, mode: 'run' } }, { t: 1.17, action: 'lift', emotion: 'panic' }, { t: 2.5, action: 'nod', emotion: 'fear' }],
+    12: [{ t: 0, action: 'slump', emotion: 'grief' }, { t: 1.2, action: 'nod', emotion: 'grief' }, { t: 1.8, action: 'nod', emotion: 'grief' }, { t: 2.4, action: 'getUp', emotion: 'determined' }],
+    13: [{ t: 0.3, action: 'coverHead', emotion: 'fear' }],
+    14: [{ t: 0.5, action: 'coverHead', emotion: 'fear' }],
+    15: [{ t: 0.17, action: 'run', emotion: 'panic', walk: { dist: 2.52, speed: 3.6, mode: 'run' } }],
+  } },
+  9: { start: 806, tone: 'tragic', opp: 'kapal', chars: {
+    21: [{ t: 0, action: 'point', emotion: 'serious' }, { t: 1.5, action: 'nod', emotion: 'serious' }, { t: 2.2, action: 'nod', emotion: 'serious' }],
+    16: [{ t: 0.13, action: 'walk', emotion: 'neutral', opp: 'teras', walk: { dist: 1.2, speed: 1.2, mode: 'walk' } }],
+  } },
+  10: { start: 894, tone: 'tragic', opp: 'kapal berlayar', chars: {
+    21: [{ t: 0, action: 'wave', emotion: 'sad', opp: 'kapal' }, { t: 1.0, action: 'nod', emotion: 'sad' }],
+    16: [{ t: 1.2, action: 'walk', emotion: 'neutral', opp: 'teras', walk: { dist: 1.25, speed: 1.5, mode: 'walk' } }],
+  } },
+  11: { start: 959, tone: 'tragic', opp: 'surat', chars: {
+    21: [{ t: 0, action: 'write', emotion: 'serious' }, { t: 1.8, action: 'nod', emotion: 'serious' }],
+    22: [{ t: 0, action: 'slump', emotion: 'grief' }, { t: 0.7, action: 'point', emotion: 'serious' }, { t: 1.4, action: 'nod', emotion: 'serious' }, { t: 2.0, action: 'lookThrough', emotion: 'serious' }, { t: 2.7, action: 'nod', emotion: 'serious' }, { t: 3.2, action: 'nod', emotion: 'serious' }],
+    16: [{ t: 0.37, action: 'walk', emotion: 'neutral', opp: 'teras', walk: { dist: 1.2, speed: 1.2, mode: 'walk' } }],
+  } },
+  12: { start: 1069, tone: 'tragic', opp: 'kapal karam', chars: {
+    21: [{ t: 0, action: 'write', emotion: 'sad' }, { t: 1.03, action: 'shield', emotion: 'sad' }, { t: 2.2, action: 'nod', emotion: 'sad' }],
+    22: [{ t: 0, action: 'slump', emotion: 'grief' }, { t: 0.7, action: 'point', emotion: 'grief' }, { t: 1.4, action: 'nod', emotion: 'grief' }, { t: 2.0, action: 'lookThrough', emotion: 'grief' }, { t: 2.7, action: 'nod', emotion: 'grief' }],
+    16: [{ t: 0.2, action: 'walk', emotion: 'neutral', opp: 'teras', walk: { dist: 1.0, speed: 1.0, mode: 'walk' } }],
+  } },
+  13: { start: 1167, tone: 'tragic', opp: 'dinding strata', chars: {
+    31: [{ t: 0, action: 'trace', emotion: 'serious' }, { t: 1.5, action: 'nod', emotion: 'serious' }, { t: 2.5, action: 'nod', emotion: 'serious' }],
+    32: [{ t: 0.43, action: 'walk', emotion: 'neutral', opp: 'gerobak', walk: { dist: 1.5, speed: 0.9, mode: 'walk' } }],
+  } },
+  14: { start: 1270, tone: 'tragic', opp: 'korban', chars: {
+    31: [{ t: 0, action: 'brush', emotion: 'grief' }, { t: 1.2, action: 'nod', emotion: 'grief' }, { t: 2.0, action: 'nod', emotion: 'grief' }],
+  } },
+  15: { start: 1350, tone: 'tragic', opp: 'lapisan abu', chars: {
+    // R5: jalan-sambil-menggali R4 (walk 0.47 + dig) TIDAK didukung kit
+    // (gait meng-override loop saat bergerak) — dig di tempat, kamera dolly
+    // yang memberi gerak. Jarak jalan 1,21 m dihapus; cek stills S15.
+    31: [{ t: 0, action: 'dig', emotion: 'serious' }],
+    32: [{ t: 0.17, action: 'walk', emotion: 'serious', opp: 'galian', walk: { dist: 1.25, speed: 0.83, mode: 'walk' } }],
+  } },
+  16: { start: 1427, tone: 'tragic', opp: 'cetakan', chars: {
+    31: [{ t: 0, action: 'dig', emotion: 'serious' }, { t: 0.8, action: 'nod', emotion: 'serious' }, { t: 1.77, action: 'brush', emotion: 'serious' }, { t: 3.0, action: 'nod', emotion: 'serious' }],
+    32: [{ t: 0.5, action: 'dig', emotion: 'serious' }, { t: 2.5, action: 'brush', emotion: 'serious' }],
+    33: [{ t: 0.8, action: 'dig', emotion: 'serious' }],
+    34: [{ t: 1.0, action: 'dig', emotion: 'serious' }],
+    35: [{ t: 0.43, action: 'walk', emotion: 'neutral', opp: 'galian', walk: { dist: 1.8, speed: 1.2, mode: 'walk' } }],
+  } },
+  17: { start: 1556, tone: 'tragic', opp: 'plester', chars: {
+    31: [{ t: 0, action: 'pour', emotion: 'serious' }, { t: 1.2, action: 'nod', emotion: 'serious' }, { t: 2.0, action: 'nod', emotion: 'serious' }, { t: 2.6, action: 'pour', emotion: 'serious' }, { t: 3.8, action: 'nod', emotion: 'serious' }],
+    32: [{ t: 0.47, action: 'walk', emotion: 'neutral', opp: 'galian', walk: { dist: 1.6, speed: 1.2, mode: 'walk' } }],
+  } },
+  18: { start: 1693, tone: 'tragic', opp: 'cetakan bangkit', chars: {
+    // R5: shock di f1717 (t=0.8, saat wajah muncul) — bukan 1.5 (f1738).
+    31: [{ t: 0, action: 'lift', emotion: 'serious' }, { t: 0.8, action: 'shock', emotion: 'shocked' }, { t: 2.5, action: 'nod', emotion: 'awe' }],
+    32: [{ t: 0.23, action: 'walk', emotion: 'neutral', opp: 'galian', walk: { dist: 1.4, speed: 1.2, mode: 'walk' } }],
+  } },
+  19: { start: 1792, tone: 'neutral', opp: 'kota mati', chars: {
+    41: [{ t: 0, action: 'point', emotion: 'neutral' }, { t: 1.5, action: 'nod', emotion: 'neutral' }, { t: 1.93, action: 'lift', emotion: 'neutral' }, { t: 2.8, action: 'nod', emotion: 'neutral' }],
+    42: [{ t: 0.27, action: 'wave', emotion: 'happy' }, { t: 1.93, action: 'point', emotion: 'happy' }, { t: 2.8, action: 'nod', emotion: 'happy' }],
+    43: [{ t: 0.27, action: 'walk', emotion: 'neutral', opp: 'kota', walk: { dist: 1.8, speed: 1.2, mode: 'walk' } }],
+  } },
+  20: { start: 1892, tone: 'neutral', opp: 'kota', chars: {
+    41: [{ t: 0, action: 'walk', emotion: 'happy', walk: { dist: 3.0, speed: 0.83, mode: 'walk' } }, { t: 3.6, action: 'wave', emotion: 'happy' }],
+    42: [{ t: 0, action: 'walk', emotion: 'happy', walk: { dist: 3.0, speed: 0.83, mode: 'walk' } }, { t: 3.6, action: 'wave', emotion: 'happy' }],
+    43: [{ t: 0.27, action: 'walk', emotion: 'neutral', opp: 'kota', walk: { dist: 1.8, speed: 1.2, mode: 'walk' } }],
+  } },
+};
+module.exports = { R5SHOT };

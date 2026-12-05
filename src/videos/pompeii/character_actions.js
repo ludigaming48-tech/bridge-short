@@ -192,8 +192,10 @@ const ACTIONS = {
     Object.assign({ t: .14 + hold }, rest()) ] }),
 
   /* melambai / memanggil (loop halus, bukan pose beku) */
-  wave: ({ i }) => ({ keys: [
-    { t: 0, 'armR.sh': 2.7, 'armR.el': .5, 'torso.rot': -.05, 'face.smile': .6, 'face.mouth': .5, 'face.brow': .5 } ],
+  // P5v4 R5: smile diparameterisasi (default .6 — S19/S20); S10 pakai -0.65
+  // (lambai khidmat, override "sad" driver menyala; P33c).
+  wave: ({ i, smile = .6 }) => ({ keys: [
+    { t: 0, 'armR.sh': 2.7, 'armR.el': .5, 'torso.rot': -.05, 'face.smile': smile, 'face.mouth': .35, 'face.brow': .5 } ],
     loop: { for: 2, fn: (lt, add, ch, f, h, st, ii) => { addv(add, 'armR.sh', .45 * ii * Math.sin(lt * 2 * Math.PI * 3), f); addv(add, 'armR.el', .35 * Math.sin(lt * 2 * Math.PI * 3 + 1), f); } } }),
 
   /* mengangkat benda berat: jongkok -> genggam (event) -> bangkit, badan condong ke belakang */
@@ -233,11 +235,16 @@ const ACTIONS = {
     Object.assign({ t: .8 }, rest({ 'face.eye': .8 })) ] }),
 
   /* berlindung/menunduk: jongkok, tangan di atas kepala, wajah mengernyit */
+  // P5v4 R5: torso.rot .5->.2 (~11°, bukan domino 28-31° f420/f540);
+  // head.rot .4->.3; root.y -.2->-.1; lutut 1.6/1.5->1.05/.95; k 330,c 24 ->
+  // k 260,c 30 (zeta ~0.93, overshoot ~0%); wobble .03->.015; lockGround;
+  // face.eye .3->.6 (tidak menyipit), mouth .4->.25, smile -.5->-.65
+  // (smile < -0.5 = override "sad" driver menyala).
   cower: ({ i, hold = 1.5 }) => ({ keys: [
-    { t: 0, 'root.y': -.2, 'legL.hip': .8, 'legR.hip': .7, 'legL.knee': 1.6, 'legR.knee': 1.5, 'torso.rot': .5 * i, 'head.rot': .4,
-      'armL.sh': 2.6, 'armR.sh': 2.5, 'armL.el': 2.0, 'armR.el': 2.1, 'face.eye': .3, 'face.brow': -.3, 'face.mouth': .4, 'face.smile': -.5, k: 330, c: 24 },
+    { t: 0, 'root.y': -.1, 'legL.hip': .55, 'legR.hip': .5, 'legL.knee': 1.05, 'legR.knee': .95, 'torso.rot': .2 * i, 'head.rot': .3,
+      'armL.sh': 2.6, 'armR.sh': 2.5, 'armL.el': 2.0, 'armR.el': 2.1, 'face.eye': .6, 'face.brow': -.3, 'face.mouth': .25, 'face.smile': -.65, k: 260, c: 30 },
     Object.assign({ t: hold }, rest()) ],
-    loop: { for: hold, fn: (lt, add, ch, f) => { ch.d('torso.rot', .03 * Math.sin(lt * 70), f); ch.d('root.x', .008 * Math.sin(lt * 63), f); } } }),
+    loop: { for: hold, fn: (lt, add, ch, f) => { ch.d('torso.rot', .015 * Math.sin(lt * 70), f); ch.d('root.x', .008 * Math.sin(lt * 63), f); ch.lockGround = true; } } }),
 
   /* mengintip lewat teleskop */
   lookThrough: () => ({ keys: [

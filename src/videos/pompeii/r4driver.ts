@@ -18,7 +18,7 @@ import { SHOT } from "./beatSchedule";
 import { ENV, VISEME, EMPHASIS } from "./voiceData";
 import { FPS } from "./story";
 import { stepPhase } from "./rig";
-import type { FrontOpts, SideOpts } from "../bridge/toon";
+import type { FrontOpts, SideOpts, Expr } from "../bridge/toon";
 
 const RAD = 180 / Math.PI;
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
@@ -77,32 +77,40 @@ export function drive(whoI: number, shotId: number, f: number, stride = 1): Driv
   // head.rot + = menunduk (sama tanda dengan headTilt toon.ts); torso.rot + = condong
   // ke depan (sama tanda dengan tilt). Ambang terlihat toon.ts >= 5 derajat.
   fo.headTilt = p["head.rot"] * RAD;
-  fo.tilt = clamp(p["torso.rot"] * RAD, -30, 30);
+  // P5v4 R5 — TILT_CAP per aksi (backstop anti-domino f420/f540): fall 90,
+  // getUp 55, stagger 18, flinch 20, lainnya 12. Pustaka cower sudah .2 rad
+  // (~11°); cap ini menahan overshoot spring + aksi lain yang lolos.
+  const TILT_CAP = active === "fall" ? 90 : active === "getUp" ? 55 : active === "stagger" ? 18 : active === "flinch" ? 20 : 12;
+  fo.tilt = clamp(p["torso.rot"] * RAD, -TILT_CAP, TILT_CAP);
   fo.blink = clamp01(1 - p["face.eye"]);
   so.blink = fo.blink;
   fo.mouthK = p["face.mouth"];
-  // Viseme dari data suara (VISEME), bukan dari kata — hanya bila mulut terbuka.
+  // --- ekspresi dinamis (P6) — DIHITUNG DULU (R5): gate viseme butuh overrideExpr.
+  const mouth = p["face.mouth"];
+  const browF = p["face.brow"];
+  const smile = p["face.smile"];
+  let overrideExpr: Expr | undefined;
+  if (mouth > 0.7 && browF > 0.5) overrideExpr = "shock";
+  else if (smile < -0.5) overrideExpr = "sad";
+  // Viseme dari data suara (VISEME), bukan dari kata — hanya bila mulut terbuka
+  // DAN pembicara (SPEAKERS) DAN suara keras (ENV > 0.10). Warga/anak/Elder
+  // diam: mulut hanya dari kunci aksi. Bila ekspresi efektif "sad", viseme
+  // dimatikan (mouthShape "closed") — mulut tetap buka-tutup via mouthK,
+  // tapi TANPA lidah/grin (P6 f900/f1290).
   const vis = VISEME[f] ?? "closed";
-  fo.mouthShape = p["face.mouth"] > 0.15 ? vis : "closed";
+  const speaking = SPEAKERS.has(whoI) && (ENV[f] ?? 0) > 0.1;
+  fo.mouthShape = p["face.mouth"] > 0.15 && speaking ? (overrideExpr === "sad" ? "closed" : vis) : "closed";
   so.mouthShape = fo.mouthShape;
+  if (overrideExpr) {
+    fo.expr = overrideExpr;
+    so.expr = overrideExpr;
+  }
   // Alis: dari pustaka (suara keras -> naik) + kata pukul (EMPHASIS -> -6).
   fo.browLift = clamp(-6 * clamp(p["face.brow"], -1, 1) + (EMPHASIS[f] ? -6 : 0), -12, 6);
   so.browLift = fo.browLift;
   fo.hatLag = 0.8; // topi tertinggal dari kepala (secondary motion, L 14:25)
   so.hatLag = 0.8;
   fo.look = clamp(p["face.lookX"], -1.2, 1.2) * 7; // pupil +-7.1u
-
-  // --- ekspresi dinamis (P6: hanya shock/sad yang di-override; senyum ikut base) ---
-  const mouth = p["face.mouth"];
-  const browF = p["face.brow"];
-  const smile = p["face.smile"];
-  if (mouth > 0.7 && browF > 0.5) {
-    fo.expr = "shock";
-    so.expr = "shock";
-  } else if (smile < -0.5) {
-    fo.expr = "sad";
-    so.expr = "sad";
-  }
 
   // --- mode + fase langkah (hanya bila mode = aksi) ---
   // walk/run: fase dari JARAK (stepPhase) — kaki menapak, Aturan 28.
@@ -123,6 +131,10 @@ export function drive(whoI: number, shotId: number, f: number, stride = 1): Driv
     so.pose = kFrom(armR, 1.55);
   } else if (active === "row") {
     so.mode = "row";
+  } else if (active === "write" || active === "brush") {
+    // P5v4 R5 (P-C2b): write/brush profil TIDAK PERNAH march — kaki menapak
+    // diam (S11b f1040 kaki melangkah saat menulis = bug mode di opts.so).
+    so.mode = "stand";
   }
 
   // --- gestur K (front). Semua K di-reset ke 0 — pustaka yang menggerakkan. ---
@@ -147,7 +159,7 @@ export function drive(whoI: number, shotId: number, f: number, stride = 1): Driv
       fo.shield = true;
       fo.shieldK = kFrom(armR, 2.5);
       break;
-    case "cower": // tangan di atas kepala + membungkuk (tilt 28 deg) — tetap berdiri
+    case "cower": // tangan di atas kepala + membungkuk (tilt ~11 deg, R5) — tetap berdiri
     case "shock":
     case "flinch":
       fo.cover = true;
@@ -166,7 +178,9 @@ export function drive(whoI: number, shotId: number, f: number, stride = 1): Driv
       fo.liftK = kFrom(armR, 1.25);
       break;
     case "pour": // kendi miring = lengan naik (stream di world.ts)
-      fo.liftK = kFrom(armR, 1.5);
+      // P5v4 R5 (P-D2): liftK dicap 0.80 (pa ~116°) — tangan TIDAK di atas
+      // kepala; mulut jug turun bertemu puncak stream (y 1.60).
+      fo.liftK = Math.min(kFrom(armR, 1.5), 0.8);
       break;
     case "write":
       fo.reach = true;

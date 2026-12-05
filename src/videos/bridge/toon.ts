@@ -333,7 +333,10 @@ const faceFront = (p: Pen, cx: number, cy: number, W: number, expr: Expr, facing
   const talking = MOUTH_CYCLE && mouthK !== undefined && mouthK > 0.35;
   const CLOSED: MouthK[] = ["dash", "frown", "smirk", "smile", "smileWide", "teeth"];
   // P5v4 R4 — viseme (L 14:25): bentuk mulut dari suara, bukan dari ekspresi.
-  const VISEME: Record<"O" | "A" | "E", MouthK> = { O: "O", A: "laugh", E: "grin" };
+  // P5v4 R5: A/laugh + E/grin menampilkan LIDAH+gigi = terbaca KETAWA di beat
+  // tragis (f420/f540/f900/f1290). "O" = mulut bulat terbuka tanpa lidah
+  // (tepat untuk "a"); "o" = buka kecil tanpa gigi (untuk "e").
+  const VISEME: Record<"O" | "A" | "E", MouthK> = { O: "O", A: "O", E: "o" };
   const mKind = mouthShape
     ? mouthShape === "closed" ? F.mouth : VISEME[mouthShape]
     : talking && CLOSED.includes(F.mouth) ? "o" : F.mouth;
@@ -356,7 +359,8 @@ const faceSide = (p: Pen, hx: number, hy: number, W: number, expr: Expr, lid: nu
   else taper(p, [ex + 8 * u, by + (dI + bl) * u], [ex - 7 * u, by - u + (dO + bl) * u], 5 * u, 2.5 * u);
   p.stroke([[hx + 44 * u, hy + 4 * u], [hx + 47.5 * u, hy + 9 * u], [hx + 43 * u, hy + 10 * u]], 3 * u);
   // P5v4 R4 — viseme profil: bentuk mulut dari suara (kecil, 0.62 — hanya jenis yang berubah).
-  const VISEME_S: Record<"O" | "A" | "E", MouthK> = { O: "O", A: "laugh", E: "grin" };
+  // P5v4 R5: sama seperti front — "laugh"/"grin" menampilkan lidah (P6).
+  const VISEME_S: Record<"O" | "A" | "E", MouthK> = { O: "O", A: "O", E: "o" };
   const mKindS = mouthShape ? (mouthShape === "closed" ? F.mouth : VISEME_S[mouthShape]) : F.mouth;
   mouth(p, mKindS, hx + 33 * u, hy + 21 * u, u, 0.62);
   if (moustache) taper(p, [hx + 41 * u, hy + 13.5 * u], [hx + 25 * u, hy + (stout ? 11.5 : 16) * u], stout ? 5.5 * u : 4.5 * u, 1.6 * u, moustache);
