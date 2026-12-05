@@ -164,36 +164,36 @@ const zoom = (pos: V3, look: V3, fov: number, k: number, rest: Partial<Cam> = {}
 // (geometri 9:16) — wide lalu CUT adalah jawabannya. Orbit +8° R1 dibuang.
 const S1a = (f: number) => dolly([0, 5.0, 45], [-4, 9.0, 10], pushK(f, 0, 0.0025), { fov: 46 });
 const S1b = (f: number) => dolly([0, 2.0, 15.5], [-7, 1.2, 14], pushK(f, 0, 0.0025), { fov: 46 });
-const S1c = (f: number) => dolly([-1, 2.2, 20.5], [-3, 1.4, 14.25], pushK(f, 0, 0.0025), { fov: 40 });
+const S1c = (f: number) => dolly([-1, 2.5, 30], [-5, 1.4, 14], pushK(f, 62, 0.0015), { fov: 40 }); // R3: creep 0.15%/f (skill: hold statis = freeze)
 // P5v4 S2 (f76-167): CU Titus + pelanggan two-shot (v3 S1b) -> K2 f130 reframe
 // dolly-in ke tangan + roti (insert roti), fov 36; gunung tetap di bg atas.
-const S2a = (f: number) => dolly([-1, 2.2, 20.5], [-1, 1.4, 14.25], pushK(f, 76, 0.0025), { fov: 40 });
-const S2b = (f: number) => dolly([-1, 2.0, 19], [-1.5, 1.3, 14], pushK(f, 76, 0.0025), { fov: 36 });
+const S2a = (f: number) => dolly([-1, 2.2, 23.5], [-1, 1.4, 14.25], pushK(f, 76, 0.001), { fov: 40 }); // R3: mundur (Titus+pelanggan utuh)
+const S2b = (f: number) => dolly([-1, 2, 19], [-1.5, 1.3, 14], pushK(f, 76, 0.001), { fov: 36 }); // R3: pushK lembut
 // P5v4 S3 (f167-273): low street, look naik mengikuti kolom asap -> K2 f220
 // WHIP PAN 6f ke kolom asap -> K3 f250 push-in ke kawah + craterGlow, fov 46.
-const S3a = (f: number) => dolly([-2, 2.0, 15.5], [-3, 2 + 8 * smooth((f - 167) / 63), -50], pushK(f, 167, 0.0025), { fov: 54 });
+const S3a = (f: number) => dolly([-4, 2.2, 22], [-3, 6, -50], pushK(f, 167, 0.0015), { fov: 54 }); // R3: creep 0.15%/f
 const S3b = (f: number) => dolly([-2, 2.2, 15.5], [-3, 6 + 4 * smooth((f - 220) / 30), -50], pushK(f, 167, 0.0025), { fov: 50 });
-const S3c = (f: number) => dolly([-2, 2.5, 15], [-3, 8, -50], pushK(f, 167, 0.0025), { fov: 46 });
+const S3c = (f: number) => dolly([-4, 2.5, 20], [-2, 4, -50], pushK(f, 250, 0.0015), { fov: 50 }); // R3: creep 0.15%/f
 // P5v4 S4 (f273-415): wide gunung dari jalan (v3 S2b) -> K2 f340 orbit -6° +
 // dolly-in ke Titus foreground kanan (>=30% H) -> K3 f390 CU wajah Titus, fov 36.
-const S4a = (f: number) => dolly([-2, 3, 24], [-10, 30, -120], pushK(f, 273, 0.0025), { fov: 50 });
+const S4a = (f: number) => dolly([-2, 3, 24], [-6, 6, -40], pushK(f, 273, 0.001), { fov: 50 }); // R3: look turun (Titus 62%W + gunung + kuil)
 const S4b = (f: number) => dolly(orbitPos([-2, 3, 24], [-10, 30, -120], -6 * smooth((f - 340) / 30)), [-2, 1.8, 10], pushK(f, 273, 0.0025), { fov: 44 });
-const S4c = (f: number) => dolly([-1, 2.2, 14], [-2, 1.6, 10], pushK(f, 273, 0.0025), { fov: 36 });
+const S4c = (f: number) => dolly([-1, 2.2, 14], [-2, 1.6, 10], pushK(f, 273, 0.001), { fov: 36 }); // R3: pushK lembut (f414)
 // P5v4 S5 (f415-514): CU Titus + atap (v3 S3a, shake saat balok ke-1 f490-508)
 // -> K2 f470 reframe ke tangan + batu apung memantul (insert batu), fov 40.
-const S5a = (f: number) => dolly([2, 4, 14], [2, 1.8 + 0.5 * smooth((f - 415) / 65), 8], pushK(f, 415, 0.0025), { fov: 46, roll: shakeK(f, 490, 508, 0.02, 1.2) }); // getar saat balok ke-1 jatuh (roof_thud f495)
-const S5b = (f: number) => dolly([2, 3.5, 13], [2, 1.0, 8], pushK(f, 415, 0.0025), { fov: 40 });
+const S5a = (f: number) => dolly([6, 4, 14], [2, 1.8, 8], pushK(f, 415, 0.001), { fov: 46 }); // R3: timur (balok OUT, Titus 50%W)
+const S5b = (f: number) => dolly([5, 3.5, 13], [2, 1, 8], pushK(f, 415, 0.001), { fov: 40 }); // R3: timur
 // P5v4 S6 (f514-621): wide jalan + kanopi dari barat (v3 S3b, kamera DI LUAR
 // kanopi) -> K2 f570 dolly-in ke tumpukan abu + "3 METER", fov 44 ->
 // K3 f600 shake + push-in ke balok ke-3 jatuh, fov 42.
-const S6a = (f: number) => dolly([-2, 3.0, 16], [1.5, 1.5 + 0.5 * smooth((f - 520) / 65), 9], pushK(f, 514, 0.0025), { fov: 48, roll: shakeK(f, 550, 568, 0.025, 1.2) + shakeK(f, 595, 613, 0.025, 1.2) }); // getar saat balok ke-2 (f555) + ke-3 (f600) jatuh
-const S6b = (f: number) => dolly([-1, 2.8, 14], [1.5, 1.2, 9], pushK(f, 514, 0.0025), { fov: 44 });
-const S6c = (f: number) => dolly([-1, 2.6, 13.5], [1.5, 1.0, 9], pushK(f, 514, 0.0025), { fov: 42, roll: shakeK(f, 595, 613, 0.025, 1.2) });
+const S6a = (f: number) => dolly([-4, 3.5, 15], [1.2, 1.8, 7], pushK(f, 514, 0.001), { fov: 48 }); // R3: barat + naik 0.5m (atap maks 15% atas)
+const S6b = (f: number) => dolly([-4, 3.5, 15], [0.8, 1.5, 5.5], pushK(f, 514, 0.001), { fov: 44 }); // R3: CU pelat + naik 0.5m
+const S6c = (f: number) => dolly([-4, 3.5, 14.5], [2, 1.0, 8], pushK(f, 514, 0.001), { fov: 42 }); // R3: barat + naik 0.5m
 // P5v4 S7 (f621-710): dilemma — Titus TORN close-up dari selatan (v3 S4a,
 // shake kuat saat surge tiba f621-645) -> K2 f680 WHIP PAN 6f dari surge ke
 // Titus + dolly-in, fov 40. Surge + Titus DALAM 1 FRAME (QA-P27).
 const S7a = (f: number) => dolly([-4, 2.0, 20], [-7, 1.5, 12], pushK(f, 621, 0.0025), { fov: 36, roll: shakeK(f, 621, 645, 0.03, 1.1) }); // getar kuat saat surge tiba (surge_hit f621)
-const S7b = (f: number) => dolly([-5, 2.0, 18], [-7, 1.5, 12], pushK(f, 621, 0.0025), { fov: 40 });
+const S7b = (f: number) => dolly([-2, 2.5, 26], [-5, 3, -20], pushK(f, 621, 0.001), { fov: 46 }); // R3: Titus 70%W + surge puff0 47%W (P27)
 // P5v4 S8 (f710-806): TRACKING SIDE mengikuti Titus BERLARI (jalur x=-1,5,
 // BEBAS kanopi (1,10); kamera x=-4,5, y=1,8 — BUKAN top-down ronde-4 yang
 // GAGAL) -> K2 f770 reframe ke rescue, dolly-in ke tangan + wanita jatuh, fov 42.
@@ -201,12 +201,12 @@ const S8a = (f: number) => {
   const z = 8 + (f / FPS - 22.767) * 1.8;
   return { pos: [-4.5, 1.8, z + 2] as V3, look: [-1.5, 1.2, z] as V3, fov: 46, roll: shakeK(f, 710, 760, 0.015, 1.1) };
 };
-const S8b = (f: number) => dolly([2, 2.5, 15], [-1.5, 1.2 - 0.4 * smooth((f - 745) / 37) + 0.2 * smooth((f - 782) / 24), 10.5], pushK(f, 710, 0.0025), { fov: 42 });
+const S8b = (f: number) => dolly([2, 2.5, 15], [-1.5, 1.8, 10.5], pushK(f, 710, 0.0015), { fov: 42 }); // R3: creep 0.15%/f
 // P5v4 S9 (f806-894): medium-wide teras Misenum — Pliny + teluk + kapal +
 // gunung SATU frame (v3 S5a, kamera y=3,0 di atas rail) -> K2 f860 push-in
 // ke Pliny (dolly +8%), fov 46.
-const S9a = (f: number) => dolly([-3, 3.0, 104], [-3, 2.5, 88], pushK(f, 806, 0.0025), { fov: 50 });
-const S9b = (f: number) => dolly([-3, 2.8, 102], [-3.5, 2.2, 90], pushK(f, 806, 0.0025), { fov: 46 });
+const S9a = (f: number) => dolly([-3, 3.0, 104], [-4, 2.0, 88], pushK(f, 806, 0.0015), { fov: 50 }); // R3: creep 0.15%/f
+const S9b = (f: number) => dolly([-3, 2.8, 102], [-4, 2.0, 98], pushK(f, 806, 0.001), { fov: 46 }); // R3: look ke Pliny (tengah)
 // P5v4 S10 (f894-959): CU wajah Pliny (v3 S5b) — R2: kamera DIDEKATKAN +
 // DIRENDAHKAN + look DITURUNKAN (y -0,9/-1,3, sumbu -24°). NDC-terverifikasi:
 // f900 kepala 34%W/42%H, dagu 50%H; f930 kepala 29%W/35%H, dagu 45%H —
@@ -215,31 +215,31 @@ const S9b = (f: number) => dolly([-3, 2.8, 102], [-3.5, 2.2, 90], pushK(f, 806, 
 // tidak terpotong. Ujung glide f950 kepala 17%W + kaki OUT — ujung shot,
 // diterima (gate di f900/f930). JRENG colorful 61,6-63,7 (bar 70): mangkuk
 // buah + kain merah di teras (world.ts) + layar kapal tan/pennant merah.
-const S10a = (f: number) => dolly([-4, 2.8, 102.0], [-3, -0.9 - 0.5 * smooth((f - 894) / 36), 90], pushK(f, 894, 0.0025), { fov: 50 });
-const S10b = (f: number) => dolly([-4, 2.6, 101.0], [-3, -1.3, 90], pushK(f, 894, 0.0025), { fov: 50 });
+const S10a = (f: number) => dolly([-4, 2.2, 100.1], [-4, 1.7, 98], 1, { fov: 50 }); // R3 AUDIT 09:01: pushK=0 (proposal stickman, S10a LOLOS terverifikasi; creep DIBATALKAN)
+const S10b = (f: number) => dolly([-3, 3.0, 104], [-3, 2.0, 88], pushK(f, 930, 0.0025), { fov: 50 }); // R3 AUDIT 09:01: anchor f930 (C2 anchor f806 RUSAK — kepala OUT total f940)
 // P5v4 S11 (f959-1069): wajah Pliny menulis (v3 S6a) -> K2 f1030 INSERT
 // top-down/45° tangan+quill+kertas (v3 S6b, kamera utara y=3,8) ->
 // K3 f1060 ECU ujung quill + garis tinta via insertCU (target tinta 50% H).
-const S11a = (f: number) => dolly([2, 2.0, 103], [-2, 1.2 - 0.3 * smooth((f - 959) / 41), 97.5], pushK(f, 959, 0.0025), { fov: 40 });
-const S11b = (f: number) => dolly([-1, 3.8, 94.0], [-1.5, 1.9, 97.5], pushK(f, 959, 0.0025), { fov: 40 });
-const S11c = insertCU((f: number) => dolly([-1, 3.8, 94.0], [-1.5, 1.9, 97.5], pushK(f, 959, 0.0025), { fov: 40 }), 0.5, 0.5);
+const S11a = (f: number) => dolly([2, 2, 103], [-4, 1.2, 98], pushK(f, 959, 0.001), { fov: 40 }); // R3: look ke Pliny (-4,98)
+const S11b = (f: number) => dolly([-1, 4.5, 92], [-2, 1.9, 97.5], pushK(f, 959, 0.001), { fov: 40 }); // R3: mundur+naik (keluar dinding/meja)
+const S11c = insertCU((f: number) => dolly([-1, 3.8, 94.0], [-2, 1.9, 97.5], pushK(f, 959, 0.0025), { fov: 40 }), 0.35, 0.35); // R3 YT8: insert ke TANGAN+pena (R2 mangkuk buah), zoom 0.35 (kertas 50%)
 // P5v4 S12 (f1069-1167): K1 wide kapal di laut (berlayar ke bahaya, kamera
 // mengikuti kapal) -> K2 f1120 CU wajah Pliny kembali (v3 S6c, sad + shield).
-const S12a = (f: number) => dolly([0, 3.0, 104], [1, 1.0, 70], pushK(f, 1069, 0.0025), { fov: 46 });
-const S12b = (f: number) => dolly([0, 2.5, 104], [-2, 2.5 - 0.5 * smooth((f - 1100) / 40), 90], pushK(f, 1069, 0.0025), { fov: 46 });
+const S12a = (f: number) => dolly([-2, 2.5, 104], [-4, 1.8, 98], pushK(f, 1069, 0.001), { fov: 46 }); // R3 YT8: Pliny masuk frame K1 (R2: f1100 tanpa karakter — Pliny OUT kiri)
+const S12b = (f: number) => dolly([-2, 2.5, 101], [-4, 1.8, 98], pushK(f, 1069, 0.001), { fov: 46 }); // R3: Pliny tengah
 // P5v4 S13 (f1167-1270): slow dolly di atas strata cutaway (v3 S7a, look
 // mengikuti tangan) -> K2 f1220 CU tangan + pelat "1.000+" via insertCU
 // (target pelat 40% H, tinggi pelat 0,6 m).
-const S13a = (f: number) => dolly([-4, 2.0, -7], [1.2 - 0.6 * smooth((f - 1167) / 163), 1.5, -12], pushK(f, 1167, 0.0025), { fov: 40 });
-const S13b = insertCU((f: number) => dolly([4, 2.5, -7], [0.3 - 0.6 * smooth((f - 1259) / 91), 1.5, -13], pushK(f, 1167, 0.0025), { fov: 42 }), 0.6, 0.4);
+const S13a = (f: number) => dolly([-4, 2.5, -4], [0.8, 1.2, -11], pushK(f, 1167, 0.001), { fov: 40 }); // R3: mundur (arkeolog 50%W + 1.000+ penuh)
+const S13b = (f: number) => dolly([3, 2.8, -2], [2, 1.2, -11.5], pushK(f, 1167, 0.0015), { fov: 40 }); // R3: creep 0.15%/f
 // P5v4 S14 (f1270-1350): slow dolly kota sunyi terkubur abu (v3 S7b) ->
 // K2 f1310 CU arkeolog menyikat abu dari cetakan, fov 38.
-const S14a = (f: number) => dolly([4, 2.5, -7], [0.3 - 0.6 * smooth((f - 1259) / 91), 1.5, -13], pushK(f, 1270, 0.0025), { fov: 42 });
-const S14b = (f: number) => dolly([3, 2.2, -8], [0.8, 1.0, -11], pushK(f, 1270, 0.0025), { fov: 38 });
+const S14a = (f: number) => dolly([5, 3.0, -4], [0.8, 1.0, -11], pushK(f, 1270, 0.001), { fov: 42 }); // R3: mundur (konteks galian, bukan dinding polos)
+const S14b = (f: number) => dolly([5, 2.5, -5], [0.8, 1.0, -11], pushK(f, 1270, 0.0015), { fov: 38 }); // R3: creep 0.15%/f
 // P5v4 S15 (f1350-1427): TIMELAPSE — kamera TETAP pada bukit abu (v3 S8a,
 // (11,4,0,13)) + pushK (kamera bergerak, bukan diam) -> K2 f1390 orbit +5°
 // + dolly-in ke garis waktu (marker bergerak 79->1748).
-const S15a = (f: number) => dolly([11, 4.0, 13], [6.5, 0.8, 6.5], pushK(f, 1350, 0.0025), { fov: 46 });
+const S15a = (f: number) => dolly([10, 5, 18], [5.5, 1.0, 5.5], pushK(f, 1350, 0.001), { fov: 46 }); // R3: jauh (penggali 22%W + papan + timeline + foreground)
 const S15b = (f: number) => dolly(orbitPos([11, 4.0, 13], [6.5, 0.8, 6.5], 5 * smooth((f - 1390) / 37)), [6.5, 0.8, 6.5], pushK(f, 1350, 0.0025), { fov: 44 });
 // P5v4 S16 (f1427-1556): R2 — DIAGNOSIS R1 (NDC /tmp/ndc.py, 2026-12-05):
 // "K3 GAGAL" R1 didasarkan frame SALAH — stills berhenti f1520 (K3 mulai
@@ -258,9 +258,9 @@ const S15b = (f: number) => dolly(orbitPos([11, 4.0, 13], [6.5, 0.8, 6.5], 5 * s
 // fov 36 — dinding jadi LATAR, bukan oklusi; NDC f1544: kepala penggali
 // duduk 50%W/42%H, kaki 77%H — pusat frame. Foreground barat pit:
 // keranjang + sekop + 2 gundukan (world.ts) — lantai abu R1 kosong 40%.
-const S16a = (f: number) => dolly([9.5, 3.5, 11], [4.5, 1.0, 6.5], pushK(f, 1427, 0.0025), { fov: 44 });
-const S16b = (f: number) => dolly([12, 3.8, 14], [6.5, 0.7, 5.0], pushK(f, 1427, 0.0025), { fov: 44 });
-const S16c = (f: number) => dolly([1, 3.0, 8], [5.5, 0.8, 8], pushK(f, 1427, 0.0025), { fov: 36 });
+const S16a = (f: number) => dolly([7.5, 3.0, 9.5], [4.5, 1.0, 6.5], pushK(f, 1427, 0.001), { fov: 44 }); // R3: dekat (kepala ~17%H render, papan 38-81%W)
+const S16b = (f: number) => dolly([11.0, 3.6, 13.5], [6.3, 0.8, 6.2], pushK(f, 1427, 0.0025), { fov: 50 }); // R3 BOT TELE: WIDE f1500 penggali 32%W + papan + TL semua IN (butuh pindah brush ke (6.2,7.3))
+const S16c = (f: number) => dolly([-0.5, 2.0, 8], [6.2, 0.8, 7.3], pushK(f, 1427, 0.0025), { fov: 36 }); // R3 BOT TELE: penggali 50%W/37%H, sekop IN, look ikut brush (6.2,7.3)
 // P5v4 S17 (f1556-1693): R2 — DIAGNOSIS R1 (NDC /tmp/ndc.py, 2026-12-05):
 // BUKAN bug dolly()/pushK() — itu bekerja normal. Tanah kosong f1640/f1660
 // = gabungan 3 hal: (a) run() memakai glide smootherstep — 60% pergeseran
@@ -286,24 +286,24 @@ const S16c = (f: number) => dolly([1, 3.0, 8], [5.5, 0.8, 8], pushK(f, 1427, 0.0
 // (9.3,4.6) -> (7.6,9.0) di samping bejana (world.ts). Tiang hitam f1620
 // (~68%W, 5-28%H) TERIDENTIFIKASI: lantern kota (10,18) tepat di sumbu
 // pandang S17 — DIPINDAH ke (14,14) (world.ts).
-const S17a = (f: number) => dolly([5.5, 3.5, 2], [8, 1.0 - 0.4 * smooth((f - 1556) / 44), 9], pushK(f, 1556, 0.0025), { fov: 40 });
-const S17b = (f: number) => dolly([5.9, 3.2, 2.8], [8, 0.9, 9.8], pushK(f, 1556, 0.0025), { fov: 36 });
-const S17c = (f: number) => dolly([5.6, 3.4, 2.4], [8, 1.4, 10.5], pushK(f, 1556, 0.0025), { fov: 40 });
+const S17a = (f: number) => dolly([6.5, 2.5, 5], [8.5, 1, 10.5], pushK(f, 1556, 0.001), { fov: 40 }); // R3: dekat (bejana+stream+pit+1863)
+const S17b = (f: number) => dolly([5.9, 3.0, 2.8], [8.9, 1.2, 11], pushK(f, 1556, 0.0025), { fov: 40 }); // R3 AUDIT 09:01: look (8.9,1.2,11) — varian B GAGAL (kepala terpotong kiri 8,8%W, pour jauh kanan); NDC ulang WAJIB sblm commit
+const S17c = (f: number) => dolly([5.6, 3.2, 2.4], [8.9, 1.2, 11], pushK(f, 1556, 0.0025), { fov: 40 }); // R3 AUDIT 09:01: look (8.9,1.2,11) — sama dgn S17b (Fiorelli di (8.9,11)); NDC ulang WAJIB sblm commit
 // P5v4 S18 (f1693-1792): CU cetakan terangkat (v3 S9b, look MENGIKUTI cetakan
 // naik y 0,8->1,3) -> K2 f1740 medium Fiorelli menatap takjub + cetakan, fov 40.
-const S18a = (f: number) => dolly([5.5, 4.0, 1], [8, 0.8 + 0.5 * smooth((f - 1693) / 46), 8.5], pushK(f, 1693, 0.0025), { fov: 44 });
-const S18b = (f: number) => dolly([6, 3.0, 3], [8, 1.2, 9], pushK(f, 1693, 0.0025), { fov: 40 });
+const S18a = (f: number) => dolly([4.5, 4.0, -0.5], [8, 0.8, 8.5], pushK(f, 1693, 0.001), { fov: 44 }); // R3 YT8/lane7: mundur 1.5m (cetakan + Fiorelli + rongga satu frame)
+const S18b = (f: number) => dolly([5, 3.0, 1.5], [8, 1.2, 9], pushK(f, 1693, 0.0015), { fov: 40 }); // R3: creep 0.15%/f
 // P5v4 S19 (f1792-1892): wide reruntuhan hari ini (v3 S10a, Vesuvius masuk
 // frame) -> K2 f1850 CU detail terawetkan via insertCU (fresko/roti/mosaik
 // di tangan pengunjung, fov 36).
-const S19a = (f: number) => dolly([0.5, 2.2, 15.5], [0, 2.5 + 0.5 * smooth((f - 1792) / 38), -10], pushK(f, 1792, 0.0025), { fov: 46 });
-const S19b = insertCU((f: number) => dolly([2, 2.2, 17], [2, 1.4 + 0.8 * smooth((f - 1850) / 42), 12], pushK(f, 1792, 0.0025), { fov: 36 }), 0.5, 0.45);
+const S19a = (f: number) => dolly([0.5, 3.0, 17.5], [0, 1.4, 10], pushK(f, 1792, 0.001), { fov: 46 }); // R3 YT8: mundur 2m + naik 0.8m, look ke pengunjung (R2: kepala 65-78%H zona subtitle)
+const S19b = (f: number) => dolly([2, 2.2, 17], [0.8, 1.4, 10], pushK(f, 1792, 0.0015), { fov: 36 }); // R3: creep 0.15%/f
 // P5v4 S20 (f1892-2025): medium pengunjung + anak berjalan (v3 S10b) ->
 // K2 f1960 pull-back perlahan (dolly-out, fov 40->46) -> K3 f2000 crane-up
 // ringan + orbit +4°.
 const S20a = (f: number) => dolly([0.5, 2.2, 15.5], [0, 1.5, 10], pushK(f, 1892, 0.0025), { fov: 40 });
-const S20b = (f: number) => dolly([1, 2.6, 17], [0, 1.8, 10], pushK(f, 1892, 0.0025), { fov: 46 });
-const S20c = (f: number) => dolly(orbitPos([1, 3.2, 17], [0, 1.8, 10], 4 * smooth((f - 2000) / 25)), [0, 1.8, 10], pushK(f, 1892, 0.0025), { fov: 46 });
+const S20b = (f: number) => dolly([1, 2.6, 19], [0.5, 1.8, 11], pushK(f, 1892, 0.001), { fov: 50 }); // R3: mundur+timur (anak 78%W + visitor 30%W)
+const S20c = (f: number) => dolly(orbitPos([1, 3.2, 20], [0.5, 1.8, 11], 2 * smooth((f - 2000) / 25)), [0.5, 1.8, 11], pushK(f, 2000, 0.0015), { fov: 46 }); // R3: creep 0.15%/f
 
 const CAMS: Record<number, Key[]> = {
   // interval key <=2,5 dtk (<=75f); whipPan = glide 6f (S3 K2, S7 K2);
@@ -350,7 +350,7 @@ const CAMS: Record<number, Key[]> = {
   ],
   10: [
     { f: 894, s: S10a },
-    { f: 930, dur: 24, s: S10b }, // reframe: kepala 20-45% H
+    { f: 927, cut: true, s: S10b }, // R3: PECAH — CUT f927 CU -> wide (durasi total tetap f894-959)
   ],
   11: [
     { f: 959, s: S11a },

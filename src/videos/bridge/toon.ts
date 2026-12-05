@@ -419,6 +419,14 @@ const hatOn = (p: Pen, o: Outfit, hp: P2[], H: Blob, cx: number, hc: number, lig
         p.ell(px, py, 32 * u, 0.06 * HH, shade(col, 0.8), ow, 0, 180, deg);
       }
     }
+  } else if (o.hat === "wide") { // R3: topi lebar (Fiorelli) — brim lebar datar + crown rendah membulat
+    const col = o.cap ?? "#6b4a2a";
+    const deg = (a * 180) / Math.PI;
+    const yb = crown + 0.18 * HH;
+    p.ell(cx, yb, 62 * u, 0.07 * HH, shade(col, 0.75), ow, 0, 180, deg);
+    const dome = R([[cx - 30 * u, yb], [cx - 26 * u, yb - 0.28 * HH], [cx, yb - 0.34 * HH], [cx + 26 * u, yb - 0.28 * HH], [cx + 30 * u, yb]]);
+    p.shadedFill(dome, col, mul(col, SH_FELT), light, H.a, 0.35);
+    p.poly(dome, null, ow);
   } else if (o.hat === "tophat") {
     const yb = crown + 0.22 * HH, ht = 0.8 * HH, wb = 0.31 * W, wt = 0.33 * W, col = "#2e2a36";
     const body = R([...sag(yb, wb).reverse(), [cx - wt, yb - ht], [cx + wt, yb - ht]]);
@@ -562,11 +570,17 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   // ---- legs + feet (not rotated) ----
   p.rot = null;
   if (mode === "sit") {
-    for (const side of [-1, 1]) {
-      const h: P2 = [300 + side * 15 * u, hipY], k: P2 = [300 + side * 36 * u, hipY + 0.2 * HH], f: P2 = [300 + side * 44 * u, sole - 8 * u];
-      p.stroke(curve(h, k, f), legW, legCol);
-      footStroke(p, [f[0] - side * 2 * u, f[1]], [f[0] + side * 12 * u, f[1] - 5 * u], footW, footCol);
-    }
+    // R3 AUDIT 09:01 (parent 09:03): "sit" = BERLUTUT (kneel), bukan jongkok simetris.
+    // R2: dua kaki menapak + dua lutut menekuk simetris = terbaca duduk/jongkok.
+    // Kneel: kaki belakang (-1) lutut MENYENTUH tanah + betis rebah ke belakang;
+    // kaki depan (+1) telapak menapak + lutut terangkat (lunge) — tubuh condong
+    // ke depan ke dinding/objek yang disikat (reach di cast.ts).
+    const hL: P2 = [300 - 15 * u, hipY], kL: P2 = [300 - 30 * u, sole - 4 * u], fL: P2 = [300 - 58 * u, sole - 2 * u];
+    p.stroke(curve(hL, kL, fL), legW, legCol);
+    footStroke(p, [fL[0] + 2 * u, fL[1]], [fL[0] - 14 * u, fL[1] - 4 * u], footW, footCol);
+    const hR: P2 = [300 + 15 * u, hipY], kR: P2 = [300 + 30 * u, hipY + 0.35 * HH], fR: P2 = [300 + 48 * u, sole - 8 * u];
+    p.stroke(curve(hR, kR, fR), legW, legCol);
+    footStroke(p, [fR[0] - 2 * u, fR[1]], [fR[0] + 12 * u, fR[1] - 5 * u], footW, footCol);
   } else if (mode === "fall") {
     const legs: [P2, P2, P2][] = [
       [[300 - 15 * u, hipY], [300 - 46 * u, hipY + 0.5 * HH], [300 - 70 * u, hipY + 0.72 * HH]],
@@ -887,9 +901,9 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       // hand (hx > tcx); the left reach hand just gets its dot. The quill is a
       // long diagonal feather rising up-right from the hand, shaft + vane.
       if (hx > tcx) {
-        p.band([[hx, hy], [hx + 26 * u, hy - 34 * u]], "#8a7a5a", 2 * u, 1 * u, "round");
-        p.poly([[hx + 2 * u, hy - 2 * u], [hx + 22 * u, hy - 30 * u], [hx + 30 * u, hy - 32 * u], [hx + 12 * u, hy - 4 * u]], "#e8e2d4", 1.5 * u);
-        p.band([[hx + 6 * u, hy - 8 * u], [hx + 24 * u, hy - 30 * u]], "#c8c0b0", 1.2 * u, 1 * u, "round");
+        p.band([[hx, hy], [hx + 39 * u, hy - 51 * u]], "#8a7a5a", 3 * u, 1.5 * u, "round"); // R3: quill 1.5x (R2 tak terbaca di insert)
+        p.poly([[hx + 3 * u, hy - 3 * u], [hx + 33 * u, hy - 45 * u], [hx + 45 * u, hy - 48 * u], [hx + 18 * u, hy - 6 * u]], "#e8e2d4", 2.25 * u);
+        p.band([[hx + 9 * u, hy - 12 * u], [hx + 36 * u, hy - 45 * u]], "#c8c0b0", 1.8 * u, 1.5 * u, "round");
       }
       p.dot(hx, hy, 5.5 * u);
     } else if (prop === "brush") {

@@ -27,7 +27,7 @@ export const LIGHTS: Record<"day" | "golden" | "storm" | "dusk" | "indoor", Ligh
     // di sRGB — kabut biru MENDOMINASI karena lerengnya sendiri gelap. Kabut
     // netral memindahkan B−R ke ~0 tanpa mengubah faktor fog (70/700 tetap).
     // top/hor tidak diubah (tidak dipakai world Krakatau; hanya fog yang dibaca).
-    lit: [1.25, 1.20, 1.12], shade: [0.26, 0.23, 0.20], lift: [0.04, 0.035, 0.025], lambert: 0.35, sideK: 0.84, term: 0.2,
+    lit: [1.25, 1.20, 1.12], shade: [0.20, 0.18, 0.16], lift: [0.03, 0.025, 0.02], lambert: 0.35, sideK: 0.84, term: 0.2, // R3 LIGHT: shade lebih dalam (shadow-area R2 median 15.5%, 25/60 key datar)
     charTint: [1.0, 0.94, 0.92], charShade: 0.82, charGrad: 0.09, bodyGrad: 0.24, sideTint: [0.94, 0.91, 0.86],
     blob: [0.62, 0.58, 0.58], actorShadow: false,
     top: "#3e7fd2", hor: "#b8d0ec", skyCurve: [0.0, 0.5, 0.6], fog: "#c9cec9", fogNear: 25, fogFar: 300, sunDisc: "#000000",
@@ -61,11 +61,11 @@ export const LIGHTS: Record<"day" | "golden" | "storm" | "dusk" | "indoor", Ligh
     // (Δalbedo rockHD ~60 x 0.30 ≈ 18/255, vs r2 14, v1 3,5). Lift TETAP
     // rendah (lantai tetap dalam). Bila koordinator mau F-01 murni, revert
     // shade ke [0.32,0.22,0.20] + lift ke [0.10,0.07,0.05].
-    lit: [1.9, 0.86, 0.30], shade: [0.30, 0.21, 0.19], lift: [0.05, 0.035, 0.025], lambert: 0.35, sideK: 0.82, term: 0.07,
+    lit: [1.9, 0.86, 0.30], shade: [0.36, 0.26, 0.23], lift: [0.08, 0.06, 0.04], lambert: 0.35, sideK: 0.82, term: 0.07, // R3: golden diterangkan (S19 lum 98 / S20 lum 89)
     charTint: [1.0, 0.78, 0.56], charShade: 0.80, charGrad: 0.12, bodyGrad: 0.28, sideTint: [0.96, 0.83, 0.68],
     blob: [0.78, 0.70, 0.60], actorShadow: true,
     top: "#6a4f8c", hor: "#ffd08a", skyCurve: [0.05, 0.6, 1.0], fog: "#efb489", fogNear: 50, fogFar: 380, sunDisc: "#ffcf9e",
-    sunCol: "#ffab5e", sunI: 6.5, sky: "#d8b0b8", ground: "#8a6a60", hemiI: 0.5,
+    sunCol: "#ffab5e", sunI: 6.5, sky: "#d8b0b8", ground: "#8a6a60", hemiI: 0.65, // R3: golden hemi naik
     bias: -0.0006, normalBias: 0.03,
   },
   // P5v4 (shot list Color Script): badai letusan — langit kelabu-biru gelap,
@@ -73,22 +73,22 @@ export const LIGHTS: Record<"day" | "golden" | "storm" | "dusk" | "indoor", Ligh
   // (B/R ~1.0) lawan foreground hangat; sunI rendah + fog dekat (abu).
   storm: {
     az: 100, el: 25,
-    lit: [0.9, 0.85, 0.8], shade: [0.22, 0.21, 0.22], lift: [0.05, 0.05, 0.06], lambert: 0.35, sideK: 0.84, term: 0.2,
+    lit: [1.1, 1.05, 1.0], shade: [0.28, 0.27, 0.28], lift: [0.07, 0.07, 0.08], lambert: 0.35, sideK: 0.84, term: 0.2, // R3: storm diterangkan (S3-S8/S12 gelap)
     charTint: [0.95, 0.92, 0.9], charShade: 0.8, charGrad: 0.09, bodyGrad: 0.24, sideTint: [0.9, 0.88, 0.86],
     blob: [0.55, 0.53, 0.53], actorShadow: false,
     top: "#5a6a80", hor: "#9aa8b8", skyCurve: [0.0, 0.5, 0.6], fog: "#8a94a0", fogNear: 20, fogFar: 250, sunDisc: "#000000",
-    sunCol: "#ffd9a8", sunI: 1.2, sky: "#a8b8c8", ground: "#7a6a58", hemiI: 0.4,
+    sunCol: "#ffd9a8", sunI: 1.6, sky: "#a8b8c8", ground: "#7a6a58", hemiI: 0.55, // R3: storm hemi/sun naik
     bias: -0.00025, normalBias: 0.015,
   },
   // P5v4: duka (muted) — abu-abu/cokelat kalem, desaturasi, solemn. Shade hangat
   // redup, langit mauve kalem, fog hangat-kelabu.
   dusk: {
     az: 40, el: 18,
-    lit: [1.1, 0.9, 0.7], shade: [0.28, 0.24, 0.22], lift: [0.06, 0.05, 0.045], lambert: 0.35, sideK: 0.84, term: 0.2,
+    lit: [1.3, 1.1, 0.9], shade: [0.34, 0.30, 0.28], lift: [0.08, 0.07, 0.06], lambert: 0.35, sideK: 0.84, term: 0.2, // R3: dusk diterangkan (S13 lum 76 / S14 lum 85, terparah)
     charTint: [1.0, 0.9, 0.82], charShade: 0.8, charGrad: 0.1, bodyGrad: 0.26, sideTint: [0.94, 0.88, 0.8],
     blob: [0.66, 0.6, 0.56], actorShadow: false,
     top: "#7a6a8c", hor: "#c9a88a", skyCurve: [0.05, 0.6, 1.0], fog: "#b89a80", fogNear: 40, fogFar: 320, sunDisc: "#ff9a5e",
-    sunCol: "#ff9a5e", sunI: 1.8, sky: "#c9a8a0", ground: "#6a5a4a", hemiI: 0.45,
+    sunCol: "#ff9a5e", sunI: 2.2, sky: "#c9a8a0", ground: "#6a5a4a", hemiI: 0.6, // R3: dusk hemi/sun naik
     bias: -0.0004, normalBias: 0.02,
   },
   // P5v4: interior hangat lampu — cahaya lampu hangat dari atas/samping,
