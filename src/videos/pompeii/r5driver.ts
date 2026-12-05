@@ -272,6 +272,9 @@ export function drive(whoI: number, shotId: number, f: number, stride = 1): Driv
     case "pourDown": // R5fix1: port library (shR puncak 2.06) — cap 0.80 sama
       fo.liftK = Math.min(kFrom(shR, 1.5), 0.8);
       break;
+    case "pourHold": // R5fix5: loop tuang S17 — kendi terangkat selama tuang penuh (sama seperti pourDown; shR 1.92+-0.10 -> liftK jenuh 0.80)
+      fo.liftK = Math.min(kFrom(shR, 1.5), 0.8);
+      break;
     case "pourBucket": // R5fix1: port library (sh puncak 2.27)
       fo.liftK = Math.min(kFrom(shR, 2.27), 0.8);
       break;

@@ -97,7 +97,7 @@ const R5SHOT = {
     35: [{ t: 0.43, action: 'walk', emotion: 'neutral', opp: 'galian', walk: { dist: 1.8, speed: 1.2, mode: 'walk' } }],
   } },
   17: { start: 1556, tone: 'tragic', opp: 'plester', chars: {
-    31: [{ t: 0, action: 'pourDown', emotion: 'sad' }, { t: 1.2, action: 'nod', emotion: 'sad' }, { t: 2.0, action: 'nod', emotion: 'sad' }, { t: 2.6, action: 'pourDown', emotion: 'sad' }, { t: 3.8, action: 'nod', emotion: 'sad' }], // R5fix1: port pourDown (dulu pour — lengan 118°, event pour) | R5fix2 (butir 1): serious->sad — stern (alis dalam turun) + viseme O terbaca MARAH saat menuang (adegan hormat); sad = solemn (mata terbuka kecil + alis sedih + frown)
+    31: [{ t: 0, action: 'pourHold', emotion: 'sad' }], // R5fix5: SATU loop tuang penuh (f1556-1693) — pourDown deliberate + 3 nod DICABUT: pourDown berakhir f1622 + nod t=1.2/2.0/3.8 memotongnya -> driver hanya isi liftK saat active===pourDown -> kendi jatuh ke pinggang f1596-1635 + ekor f1674-1693 sementara stream tetap panjang (P34 GAGAL demo-motion). Loop pourHold menahan kendi terangkat+miring di bahu selama tuang penuh; anggukan hormat jadi ayunan head loop, bukan beat nod. | R5fix1: port pourDown (dulu pour — lengan 118°, event pour) | R5fix2 (butir 1): serious->sad — stern (alis dalam turun) + viseme O terbaca MARAH saat menuang (adegan hormat); sad = solemn (mata terbuka kecil + alis sedih + frown)
     32: [{ t: 0.47, action: 'walk', emotion: 'neutral', opp: 'galian', walk: { dist: 1.6, speed: 1.2, mode: 'walk' } }],
   } },
   18: { start: 1693, tone: 'tragic', opp: 'cetakan bangkit', chars: {

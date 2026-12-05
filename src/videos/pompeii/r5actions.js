@@ -112,6 +112,20 @@ LOOPS.brushDust = (t) => ({ lean: .25, head: .30, crouch: .25,
   shR: 1.22 + .17 * Math.sin(t * 3.93), elR: 1.22 - .52 * Math.sin(t * 3.93),
   shL: .70, elL: 1.22 });
 
+// pourHold LOOP 1.6 dtk (R5fix5 — S17 P34 demo-motion GAGAL): tuang plester
+// adalah pose BERKELANJUTAN, bukan aksi 2,2 dtk. pourDown deliberate berakhir
+// di f1622 + dipotong beat nod t=1.2/2.0/3.8 -> driver hanya mengisi liftK
+// saat active===pourDown -> kendi jatuh ke pinggang (liftK undefined) sementara
+// stream tetap panjang (lepas f1596-1635 + ekor f1674-1693, pourK 0.27->1.00).
+// Loop ini menahan kendi terangkat + miring di bahu selama tuang penuh
+// (f1556-1693). liftK JENUH 0.80 untuk shR>=1.22, jadi goyangan kecil
+// (shR 1.92+-0.10) TIDAK menggerakkan kendi dari bibir stream — sambungan
+// stabil di semua framing. head .12 + ayunan lambat = anggukan hormat
+// kontinu (pengganti beat nod yang dicabut). shL/elL = rest (tangan kiri diam).
+LOOPS.pourHold = (t) => ({ lean: .21, head: .12 + .04 * Math.sin(t * 2.6), crouch: 0,
+  shR: 1.92 + .10 * Math.sin(t * 3.93), elR: .87 - .05 * Math.sin(t * 3.93),
+  shL: .08, elL: .15 });
+
 // kneel 1.6 dtk hold (library: hpL 90, hpR 20, knL 140, knR 120, to 8,
 // hn 16 -> crouch .85, lean .14, head .28) -> S16. Wind-up lean -0.06.
 defineAction({ name: 'kneel', kind: 'deliberate', dur: 1.6, hold: true, keys: [
