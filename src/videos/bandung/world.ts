@@ -113,6 +113,8 @@ export class BandungWorld {
   private fireGlow = new THREE.Group();
   private fireMat: THREE.MeshBasicMaterial;
   private smoke = new THREE.Group();
+  private smoke6 = new THREE.Group(); // rev5: asap S6 (2 kolom di atas toko)
+  private smokeMat!: THREE.MeshBasicMaterial; // rev5: material asap (untuk napas opacity)
   private blastSprite: THREE.Sprite;
   private blastMat: THREE.SpriteMaterial;
   private frustum = new THREE.Frustum();
@@ -455,24 +457,25 @@ export class BandungWorld {
     this.shockRing = new THREE.Mesh(shGeo, this.shockMat);
     this.shockRing.position.set(-18, 0.5, 34); this.shockRing.layers.set(NOINK); R.add(this.shockRing);
 
-    // ---- P8 H7: ember streaks (S6 shop wall + S8 depot door) — 12 line
+    // ---- P8 H7: ember streaks (S6 shop wall + S8 depot door) — 24 line
     // streaks each, positions recomputed per frame in update() (pure function
     // of f: burst ~0,5 dtk berulang dari titik kontak, pola referensi §3.5).
+    // rev5: 12→24 streak (desain Tier A).
     const emberGeo = (n: number) => {
       const g = new THREE.BufferGeometry();
       g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 2 * 3), 3));
       return g;
     };
     const emberMat = new THREE.LineBasicMaterial({ color: new THREE.Color("#ffcf5a"), transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending });
-    this.embers6 = new THREE.LineSegments(emberGeo(12), emberMat);
+    this.embers6 = new THREE.LineSegments(emberGeo(24), emberMat);
     this.embers6.frustumCulled = false; R.add(this.embers6);
-    this.embers7 = new THREE.LineSegments(emberGeo(12), emberMat);
+    this.embers7 = new THREE.LineSegments(emberGeo(24), emberMat);
     this.embers7.frustumCulled = false; R.add(this.embers7);
-    this.embers8 = new THREE.LineSegments(emberGeo(12), emberMat);
+    this.embers8 = new THREE.LineSegments(emberGeo(24), emberMat);
     this.embers8.frustumCulled = false; R.add(this.embers8);
-    // P8 P25: debris/serpihan ledakan S8 (10 bongkah gelap, balistik dari pintu)
+    // P8 P25: debris/serpihan ledakan S8 (14 bongkah gelap, balistik dari pintu)
     const debrisMat = new THREE.MeshBasicMaterial({ color: new THREE.Color("#2a2018") });
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 14; i++) {
       const d = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.28), debrisMat);
       d.frustumCulled = false; d.castShadow = true; R.add(d); this.debris.push(d);
     }
@@ -496,12 +499,21 @@ export class BandungWorld {
     }
 
     // ---- smoke columns (shots 7 + 9) ----
-    const smokeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color("#5a5650"), transparent: true, opacity: 0.32, depthWrite: false });
+    // rev5: smokeMat di-hoist ke field (napas opacity di update) + grup
+    // smoke6 terpisah utk S6 (2 kolom di atas toko); userData.bx = x dasar
+    // utk drift per-shot di update().
+    this.smokeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color("#5a5650"), transparent: true, opacity: 0.32, depthWrite: false });
+    const smokeMat = this.smokeMat;
     for (const [x, z, r] of [[-20, 20, 1.6], [5, 26, 2.0], [18, 16, 1.4], [-8, 32, 1.8]] as const) {
       const col = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.7, r, 20, 10), smokeMat);
-      col.position.set(x, 10, z); this.smoke.add(col);
+      col.position.set(x, 10, z); col.userData.bx = x; this.smoke.add(col);
     }
     R.add(this.smoke);
+    for (const [x, z, r] of [[-6, 15, 1.6], [8, 15, 1.8]] as const) {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.7, r, 20, 10), smokeMat);
+      col.position.set(x, 10, z); col.userData.bx = x; this.smoke6.add(col);
+    }
+    R.add(this.smoke6);
 
     // ---- depot blast flash sprite (scaled by blastAt) ----
     this.blastMat = new THREE.SpriteMaterial({ map: discTex(), color: new THREE.Color("#ffd27a"), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
@@ -527,7 +539,11 @@ export class BandungWorld {
       o.position.set(x, 0, z); R.add(o);
     }
     // ---- modern street stalls (shot 10 only — hidden with the modern group) ----
-    for (const [x, z, kind] of [[6, 8, "stall-green"], [-7, 9, "stall-red"], [10, 4, "cart"], [4, 6, "lantern"], [-4, 7, "lantern"]] as const) {
+    // rev5: stall-red PINDAH (-7,9) → (-2,5,14,0) — P12 proyeksi S10a:
+    // 22% terlihat di tepi kiri (ndc x[-2,81,-0,20]), tidak menutup kepala
+    // Darma tua (x=50%). R3 stills S10a yang menilai; bila blob / menutup
+    // Darma → KEMBALIKAN ke (-7,9) (DROP per desain).
+    for (const [x, z, kind] of [[6, 8, "stall-green"], [-2.5, 14, "stall-red"], [10, 4, "cart"], [4, 6, "lantern"], [-4, 7, "lantern"]] as const) {
       const o = kitClone(kit, kind, kind === "cart" ? 2.2 : kind === "lantern" ? 2.0 : 3.2);
       if (!o) continue;
       o.position.set(x, 0, z); o.rotation.y = (x * 11 + z * 5) % 3; this.modern.add(o);
@@ -626,10 +642,25 @@ export class BandungWorld {
       this.fireGlow.scale.y = 0.4 + fire;
     }
     this.smoke.visible = id === 7 || id === 9;
+    this.smoke6.visible = id === 6;
+    // rev5: asap hanyut +x 0,15 m/dtk + opacity bernapas (0,32±0,08).
+    // Drift dari shot-start agar kolom tidak "melompat" saat cut masuk.
+    if (this.smoke.visible || this.smoke6.visible) {
+      const dt = t - SHOT_STARTS_S[id - 1];
+      for (const col of this.smoke.children) col.position.x = (col.userData.bx as number) + 0.15 * dt;
+      for (const col of this.smoke6.children) col.position.x = (col.userData.bx as number) + 0.15 * dt;
+      this.smokeMat.opacity = 0.32 + 0.08 * Math.sin(t * 0.8);
+    }
     this.boundaryMesh.visible = id === 2;
     if (this.boundaryMesh.visible) this.boundaryMat.opacity = 0.5 + 0.2 * Math.sin(t * 3);
     this.fireLineMesh.visible = id === 7 && fire > 0.01;
-    if (this.fireLineMesh.visible) this.fireLineMat.opacity = 0.75 * fire;
+    // rev5: garis api BERNAPAS — opacity 0,75·fire·(0,9+0,1·sin(t·5)) +
+    // lebar glow ±8% via scale.z (geometri di-rotateX(−π/2): lebar 3,2 m
+    // memetakan ke sumbu Z dunia — scale.y SALAH di sini).
+    if (this.fireLineMesh.visible) {
+      this.fireLineMat.opacity = 0.75 * fire * (0.9 + 0.1 * Math.sin(t * 5));
+      this.fireLineMesh.scale.z = 1 + 0.08 * Math.sin(t * 5);
+    }
     this.blastMat.opacity = blast;
     this.blastSprite.scale.setScalar(4 + blast * 34);
     // ---- P8 labels (P21: jendela frame) / route / shockwave / embers / fire light / cart ----
@@ -653,21 +684,22 @@ export class BandungWorld {
       d.position.set(dx, Math.max(0.2, 2.5 + vy * blastAge - 4.9 * blastAge * blastAge), dz);
       d.rotation.set(blastAge * (i + 1), blastAge * (i + 2), 0);
     }
-    const emberPose = (lines: THREE.LineSegments, ox: number, oy: number, oz: number, on: boolean) => {
+    const emberPose = (lines: THREE.LineSegments, ox: number, oy: number, oz: number, on: boolean, dyMax = 2.2, spMod = 0) => {
       lines.visible = on;
       if (!on) return;
       const pos = (lines.geometry.getAttribute("position") as THREE.BufferAttribute).array as Float32Array;
-      for (let i = 0; i < 12; i++) {
-        const a = (i / 12) * Math.PI * 2 + 0.7, sp = 2.5 + (i % 4);
+      const n = pos.length / 6; // jumlah streak = geometri (24, rev5)
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + 0.7, sp = 2.5 + (i % 4) + spMod;
         const age = ((t * 2 + i * 0.13) % 0.5) / 0.5; // burst ~0,5 dtk berulang
-        const dx = Math.cos(a) * sp * age, dy = 2.2 * age - 1.1 * age * age, dz = Math.sin(a) * sp * age;
+        const dx = Math.cos(a) * sp * age, dy = dyMax * age - 1.1 * age * age, dz = Math.sin(a) * sp * age;
         pos[i * 6] = ox + dx; pos[i * 6 + 1] = oy + dy; pos[i * 6 + 2] = oz + dz;
         pos[i * 6 + 3] = ox + dx * 1.25; pos[i * 6 + 4] = oy + dy * 1.25 + 0.12; pos[i * 6 + 5] = oz + dz * 1.25;
       }
       (lines.geometry.getAttribute("position") as THREE.BufferAttribute).needsUpdate = true;
     };
     emberPose(this.embers6, 0.5, 2.2, 6.5, id === 6 && fire > 0.05);
-    emberPose(this.embers7, 0, 1.5, 20, id === 7 && fire > 0.05);
+    emberPose(this.embers7, 0, 1.5, 20, id === 7 && fire > 0.05, 3.0, 1); // rev5 S7: dy 3,0 + sp 3,5–6,5 (laut api — bara menyebar lebih jauh)
     emberPose(this.embers8, -18, 2.5, 37, id === 8 && blast > 0.02);
     // fire light: shop (S6) / city centre (S7) / depot (S8); flicker pola obor
     const flick = 0.8 + 0.2 * Math.sin(t * 9) + 0.1 * Math.sin(t * 23);
