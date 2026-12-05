@@ -675,6 +675,16 @@ export class PompeiiWorld {
       const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 10), M.castWhite);
       head.position.set(px + 0.95, -D + 0.38, pz + 0.1); head.castShadow = true;
       this.castFigure.add(head);
+      // R3c-fix1: wajah pada cetakan (S18 "wajah muncul" — R3c kepala polos terbaca pil/roti)
+      const faceMat = new THREE.MeshBasicMaterial({ color: "#2a2018" });
+      for (const s of [-1, 1]) {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), faceMat);
+        eye.position.set(px + 0.95 + 0.09, -D + 0.38 + 0.24, pz + 0.1 + s * 0.10);
+        this.castFigure.add(eye);
+      }
+      const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), faceMat);
+      mouth.scale.set(1.6, 0.5, 1); mouth.position.set(px + 0.95 - 0.12, -D + 0.38 + 0.24, pz + 0.1);
+      this.castFigure.add(mouth);
       const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.6, 4, 8), M.castWhite);
       arm.rotation.z = Math.PI / 2 - 0.9; arm.position.set(px + 0.2, -D + 0.5, pz + 0.2); // R3c: lengan melintang di dada (R3b: kapsul putih terbaca pil/roti)
       this.castFigure.add(arm);
@@ -719,7 +729,7 @@ export class PompeiiWorld {
         const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.2, 0.12), M.wood);
         post.position.set(2.95, 0.6, 4.76); this.pit.add(post); // R3c: ikut papan (R3: tiang ke BELAKANG papan)
         const board = (this.plate1748 = makeTextPlate("plate1748", ["1.700 TAHUN", "1748"], 1.6, 0.8, "#d8cba8", "#2a2018")); // R3: 1.6x0.8 (R2 2.2x1.1 terpotong kanan f1480)
-        board.position.set(3.2, 1.15, 5.2); board.rotation.y = 0.52; this.pit.add(board); // R3c: (4.0,1.0)->(3.2,1.15) keluar jalur penggali (R3b: tertutup kepala f1400/f1420)
+        board.position.set(2.5, 1.15, 5.2); board.rotation.y = 0.52; this.pit.add(board); // R3c-fix1: (3.2)->2.5 keluar dari balik kepala penggali S16 K1 f1440 (R3c: tertutup kepala)
       }
       // ---- P18 (L 2026-12-04 19:39): GARIS WAKTU 79 -> 1748 -> 1863 (S8) ----
       // Kronologi WAJIB garis waktu berlabel tahun lengkap, bukan hanya subtitle.

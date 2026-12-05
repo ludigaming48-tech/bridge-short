@@ -691,7 +691,7 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     for (const side of [-1, 1]) {
       const S = sh(side);
       const hg = hang(side, side > 0 ? sw : -sw);
-      arms.push({ pts: [S, lerp2(hg[1], [tcx + side * 1.1 * T.a, S[1] - 0.45 * HH], k), lerp2(hg[2], [tcx + side * 0.55 * H.a, crown - 0.25 * HH], k)], front: true }); // R3c (Pompeii S5): tangan lebih dekat+rendah (R3b: tangan di atas ubun-ubun terbaca antena/tiang emas)
+      arms.push({ pts: [S, lerp2(hg[1], [tcx + side * 1.1 * T.a, S[1] - 0.45 * HH], k), lerp2(hg[2], [tcx + side * 1.05 * H.a, crown + 0.15 * HH], k)], front: true }); // R3c-fix1: tangan MENEMPEL sisi atas kepala (R3c: tangan melayang di atas ubun-ubun tetap terbaca antena)
     }
   } else if (torn || tornK !== undefined) {
     // P5: torn between two choices — left hand down-left (oven/livelihood),

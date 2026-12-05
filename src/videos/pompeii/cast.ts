@@ -362,7 +362,7 @@ export const pompeiiStage = (id: number, t: number, cam: CamInfo): Stage => {
       // P5v4 S15 (f1350-1427): TIMELAPSE — R3: penggali MENGGALI (parent: S15 3/3 key tanpa orang).
       // Tumbuhan tumbuh + cahaya berubah + marker bergerak (world.ts) tetap jalan di latar.
       const k15 = 0.5 + 0.5 * Math.sin((f - 1350) * 0.25);
-      put({ i: 31, o: ARCHAEOLOGIST, okey: "arch" }, 6.0 + 1.5 * prog(f, 1350, 1427), 0, 7.0, { mode: "stand", expr: "neutral", prop: ["pick", k15], tilt: 15, mouthK: mouthKAt(f) }, 1.2,
+      put({ i: 31, o: ARCHAEOLOGIST, okey: "arch" }, 5.8 + 1.2 * prog(f, 1350, 1427), 0, 7.0, { mode: "stand", expr: "neutral", prop: ["pick", k15], tilt: 15, mouthK: mouthKAt(f) }, 1.2,
         { dx: 1, dz: 0, so: { mode: "march", phase: t * 2.0 + 1.2, stride: 1.2 } }); // R3c: fase +1.2 (f1420 mid-stride, bukan berhenti) // R3b ledger A1: timelapse BERJALAN
       break;
     }
