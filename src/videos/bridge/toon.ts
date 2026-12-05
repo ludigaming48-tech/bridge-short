@@ -1025,11 +1025,16 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
 };
 
 export type SideOpts = {
-  phase?: number; expr?: Expr; mode?: "march" | "stand" | "swing" | "push" | "row" | "run"; blink?: boolean | number; stomp?: number; pose?: number;
+  phase?: number; expr?: Expr; mode?: "march" | "stand" | "swing" | "push" | "row" | "run" | "sit"; blink?: boolean | number; stomp?: number; pose?: number;
   /** step length as a multiple of 0.8 m (370 units): matches 1.6 m/s at 2 steps/s; scale by the view's foreshortening */
   stride?: number; light?: number; seed?: number;
   /** push mode: where the hands land at pose 1, in final canvas units (e.g. the swing kid's back) */
   hand?: [number, number];
+  /** P5v4 R5fix1 (Pompeii): prop di tangan near + isyarat point/cover di
+   *  profile — dulu bodySide tidak punya ketiganya, jadi quill/brush/pick
+   *  tidak pernah ter-render di side view (S11 f1040, S14 f1290) dan
+   *  point/cover hanya hidup di front view. */
+  prop?: Prop; pointK?: number; coverK?: number;
   /** P5v4 R4 (Aturan 27) — sama seperti FrontOpts: viseme, alis, lag topi. */
   mouthShape?: "O" | "A" | "E" | "closed";
   browLift?: number;
@@ -1120,6 +1125,14 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
     }
     lean = 18 * pose; // D9: torso rocks 0-18° with each pull (D8's 4-16° read as
     // upright — the rock must be unmistakable in the rowing shot)
+  } else if (mode === "sit") {
+    // R5fix1 (Pompeii): BERLUTUT — pinggul turun ke ~0.55x tinggi kaki,
+    // lutut belakang hampir menyentuh tanah, kaki depan menjejak ke depan,
+    // torso condong ~18° ke depan. Dulu "sit" jatuh ke else (kaki berdiri)
+    // sehingga arkeolog S14/S16-K3 BERDIRI tegak di profile (f1290/f1544).
+    hipY = ankY - 0.55 * legLen;
+    legs.push({ ank: [300 - 0.28 * legLen, ankY], pitch: rad(-10), near: false }, { ank: [300 + 0.45 * legLen, ankY], pitch: rad(8), near: true });
+    lean = 18;
   } else {
     legs.push({ ank: [300 - 4 * u, ankY], pitch: 0, near: false }, { ank: [300 + 4 * u, ankY], pitch: 0, near: true });
   }
@@ -1170,6 +1183,23 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
     const g: P2 = [S[0] + 0.55 * aLen, S[1] + 0.42 * HH];
     near = [S, [(S[0] + g[0]) / 2, (S[1] + g[1]) / 2 + 0.04 * HH], g];
     far = [S, [(S[0] + g[0]) / 2 - 5 * u, (S[1] + g[1]) / 2 - 0.03 * HH], [g[0] - 7 * u, g[1] - 0.06 * HH]];
+  } else if (opts.pointK !== undefined) {
+    // R5fix1 (Pompeii): menunjuk di profile (S3 K3, S4, S12, S19) — lengan
+    // near lurus ke depan setinggi bahu; dulu point hanya di front view.
+    near = swingArm(rad(75) * clamp(opts.pointK, 0, 1));
+    far = swingArm(rad(10));
+  } else if (opts.coverK !== undefined) {
+    // R5fix1 (Pompeii): cover/cower di profile (S5/S6/S8) — kedua lengan ke
+    // atas kepala; dulu cover hanya di front view.
+    near = swingArm(rad(150) * clamp(opts.coverK, 0, 1));
+    far = swingArm(rad(130) * clamp(opts.coverK, 0, 1));
+  } else if (opts.prop && (mode === "sit" || mode === "stand")) {
+    // R5fix1 (Pompeii): prop di tangan near — lengan merentang ke depan-bawah
+    // (menulis/menyikat/mengangkat); tanpa ini prop melayang di sisi badan
+    // dan quill/brush tidak pernah terpegang di side view (S11 f1040).
+    const g: P2 = [S[0] + 0.5 * aLen, S[1] + 0.45 * HH];
+    near = [S, [(S[0] + g[0]) / 2, (S[1] + g[1]) / 2 + 0.04 * HH], g];
+    far = [S, [(S[0] + g[0]) / 2 - 5 * u, (S[1] + g[1]) / 2 - 0.03 * HH], [g[0] - 7 * u, g[1] - 0.06 * HH]];
   } else if (rifle) { near = [S, [S[0] - 4 * u, S[1] + 0.42 * HH], B0]; far = mode === "march" ? swingArm(rad(30) * nearFwd) : swingArm(0); }
   else if (mode === "run") { near = pumpArm(rad(-45) * nearFwd); far = pumpArm(rad(45) * nearFwd); } // P5v3 H1: lengan memompa ±45°
   else { near = swingArm(rad(-30) * nearFwd); far = mode === "march" ? swingArm(rad(30) * nearFwd) : null; }
@@ -1200,6 +1230,48 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
     p.ell(tip[0], tip[1], 12 * u, 20 * u, "#c8a06a", 2 * u);
   }
   p.stroke(curve(near[0], near[1], near[2]), 5.2 * u, armCol); p.dot(near[2][0], near[2][1], 5.5 * u);
+  // R5fix1 (Pompeii): prop di tangan near — bentuk sama seperti bodyFront,
+  // disederhanakan untuk profile. Tanpa ini prop (quill/brush/pick/jug/loaf)
+  // tidak pernah muncul di side view meski so.prop sudah diteruskan.
+  if (opts.prop) {
+    const [hx, hy] = near[2], prop = opts.prop;
+    if (prop === "quill") {
+      p.band([[hx, hy], [hx + 39 * u, hy - 51 * u]], "#8a7a5a", 3 * u, 1.5 * u, "round");
+      p.poly([[hx + 3 * u, hy - 3 * u], [hx + 33 * u, hy - 45 * u], [hx + 45 * u, hy - 48 * u], [hx + 18 * u, hy - 6 * u]], "#e8e2d4", 2.25 * u);
+      p.band([[hx + 9 * u, hy - 12 * u], [hx + 36 * u, hy - 45 * u]], "#c8c0b0", 1.8 * u, 1.5 * u, "round");
+      p.dot(hx, hy, 5.5 * u);
+    } else if (prop === "brush") {
+      p.band([[hx, hy], [hx + 4 * u, hy - 22 * u]], "#8a6a45", 3.5 * u, 1.2 * u, "round");
+      p.poly([[hx - 3 * u, hy - 22 * u], [hx + 11 * u, hy - 24 * u], [hx + 14 * u, hy - 12 * u], [hx, hy - 10 * u]], "#3a2f24", 1.5 * u);
+      p.dot(hx, hy, 5.5 * u);
+    } else if (prop === "jug") {
+      p.ell(hx, hy - 2 * u, 20 * u, 22 * u, "#a8643c", 2 * u);
+      p.poly([[hx - 8 * u, hy - 25 * u], [hx + 8 * u, hy - 25 * u], [hx + 5 * u, hy - 14 * u], [hx - 5 * u, hy - 14 * u]], "#a8643c", 1.8 * u);
+      p.band([[hx + 18 * u, hy - 19 * u], [hx + 23 * u, hy + 3 * u]], "#8a4f2c", 2.5 * u, 1 * u, "round");
+      p.dot(hx, hy, 5.5 * u);
+    } else if (prop === "loaf") {
+      p.ell(hx, hy - 2 * u, 15 * u, 13 * u, "#b0712f", 2 * u);
+      p.ell(hx, hy - 7 * u, 10 * u, 6 * u, "#d9a55c", 1.5 * u);
+      p.band([[hx - 8 * u, hy - 8 * u], [hx - 2 * u, hy - 4 * u]], "#8a5a22", 1.8 * u, 1 * u, "round");
+      p.band([[hx + 1 * u, hy - 9 * u], [hx + 7 * u, hy - 5 * u]], "#8a5a22", 1.8 * u, 1 * u, "round");
+      p.dot(hx, hy, 5.5 * u);
+    } else if (prop === "shard") {
+      p.poly([[hx - 12 * u, hy - 4 * u], [hx - 6 * u, hy - 26 * u], [hx + 8 * u, hy - 28 * u], [hx + 13 * u, hy - 6 * u]], "#b0563a", 2 * u);
+      p.band([[hx - 8 * u, hy - 16 * u], [hx + 9 * u, hy - 18 * u]], "#7d3a24", 2.5 * u, 1 * u, "round");
+      p.dot(hx, hy, 5.5 * u);
+    } else if (prop === "letter") {
+      p.poly([[hx - 13 * u, hy - 18 * u], [hx + 13 * u, hy - 18 * u], [hx + 13 * u, hy + 14 * u], [hx - 13 * u, hy + 14 * u]], "#f1e6c8", 2 * u);
+      p.band([[hx - 8 * u, hy - 9 * u], [hx + 8 * u, hy - 9 * u]], "#8a7a5a", 1.6 * u, 1 * u, "round");
+      p.ell(hx + 6 * u, hy + 8 * u, 4.5 * u, 4.5 * u, "#a02828", 1.5 * u);
+      p.dot(hx, hy, 5.5 * u);
+    } else if (Array.isArray(prop) && prop[0] === "pick") {
+      const ang = rad(-70 + 105 * clamp(prop[1], 0, 1));
+      const Rh = (pts: P2[]) => rotPts(pts, ang, hx, hy);
+      p.band(Rh([[hx, hy + 12 * u], [hx, hy - 40 * u]]), "#8a5a34", 5 * u, 1.5 * u, "round");
+      p.poly(Rh([[hx - 22 * u, hy - 52 * u], [hx - 2 * u, hy - 58 * u], [hx + 20 * u, hy - 50 * u], [hx + 24 * u, hy - 42 * u], [hx + 2 * u, hy - 44 * u], [hx - 18 * u, hy - 42 * u]]), "#7d848c", 2.2 * u);
+      p.dot(hx, hy, 5.5 * u);
+    }
+  }
   // ---- head ----
   const hx = 300 + 4 * u;
   hatBehind(p, o, H, hx, hc, light, thick, ow, true);

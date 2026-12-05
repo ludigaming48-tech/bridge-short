@@ -18,19 +18,19 @@ const R5SHOT = {
     42: [{ t: 1.33, action: 'run', emotion: 'happy', opp: 'jalan', walk: { dist: 2.08, speed: 2.6, mode: 'run' } }],
   } },
   2: { start: 76, tone: 'neutral', opp: 'roti', chars: {
-    11: [{ t: 0, action: 'lift', emotion: 'serious' }, { t: 1.0, action: 'carry', emotion: 'serious' }, { t: 2.2, action: 'nod', emotion: 'serious' }],
-    12: [{ t: 0.5, action: 'carry', emotion: 'neutral' }, { t: 1.8, action: 'nod', emotion: 'neutral' }, { t: 2.4, action: 'nod', emotion: 'neutral' }],
+    11: [{ t: 0, action: 'lift', emotion: 'serious' }, { t: 1.0, action: 'handOver', emotion: 'serious' }, { t: 2.2, action: 'nod', emotion: 'serious' }], // R5fix1: port handOver (dulu carry — serah-terima roti tidak terbaca)
+    12: [{ t: 0.5, action: 'receiveItem', emotion: 'neutral' }, { t: 1.8, action: 'nod', emotion: 'neutral' }, { t: 2.4, action: 'nod', emotion: 'neutral' }], // R5fix1: port receiveItem (dulu carry — pelanggan mengulurkan tangan menerima)
     14: [{ t: 0, action: 'walk', emotion: 'neutral', walk: { dist: 2.0, speed: 0.66, mode: 'walk' } }],
     15: [{ t: 0.3, action: 'walk', emotion: 'neutral', opp: 'pasar', walk: { dist: 1.5, speed: 1.0, mode: 'walk' } }],
   } },
   3: { start: 167, tone: 'tragic', opp: 'letusan Vesuvius', chars: {
-    11: [{ t: 0, action: 'lookThrough', emotion: 'awe' }, { t: 1.5, action: 'nod', emotion: 'awe' }, { t: 2.2, action: 'nod', emotion: 'awe' }, { t: 2.77, action: 'point', emotion: 'awe' }],
+    11: [{ t: 0, action: 'shock', emotion: 'shocked', event: 'explosion', dir: -1 }, { t: 1.0, action: 'lookThrough', emotion: 'awe' }, { t: 2.2, action: 'nod', emotion: 'awe' }, { t: 2.77, action: 'point', emotion: 'awe' }], // R5fix1: reaksi letusan <=0,3 dtk di f167 (dulu lookThrough netral + mata .35)
     12: [{ t: 0.2, action: 'shock', emotion: 'shocked', event: 'explosion', dir: -1 }, { t: 1.9, action: 'nod', emotion: 'fear' }, { t: 2.6, action: 'nod', emotion: 'fear' }],
     13: [{ t: 0.3, action: 'shock', emotion: 'shocked', event: 'explosion', dir: -1 }, { t: 2.0, action: 'nod', emotion: 'fear' }, { t: 2.8, action: 'nod', emotion: 'fear' }],
     14: [{ t: 0.43, action: 'run', emotion: 'panic', walk: { dist: 2.52, speed: 3.6, mode: 'run' } }],
   } },
   4: { start: 273, tone: 'tragic', opp: 'langit hitam', chars: {
-    11: [{ t: 0, action: 'lookThrough', emotion: 'awe' }, { t: 1.5, action: 'nod', emotion: 'awe' }, { t: 2.2, action: 'nod', emotion: 'awe' }, { t: 3.0, action: 'shield', emotion: 'awe' }, { t: 3.6, action: 'point', emotion: 'awe', opp: 'gunung' }],
+    11: [{ t: 0, action: 'lookThrough', emotion: 'awe' }, { t: 1.5, action: 'nod', emotion: 'awe' }, { t: 2.2, action: 'nod', emotion: 'awe' }, { t: 3.0, action: 'shield', emotion: 'awe' }, { t: 3.6, action: 'point', emotion: 'shocked', opp: 'gunung' }], // R5fix1: point akhir shocked (dulu awe — mata setengah terpejam = bosan di f390/f392)
     15: [{ t: 0, action: 'shock', emotion: 'panic' }, { t: 0.9, action: 'run', emotion: 'panic', walk: { dist: 12.0, speed: 3.6, mode: 'run' } }],
   } },
   5: { start: 415, tone: 'tragic', opp: 'abu/batu apung', chars: {
@@ -39,13 +39,13 @@ const R5SHOT = {
     13: [{ t: 0.2, action: 'lookUp', emotion: 'awe', event: 'ashfall', dir: -1 }, { t: 1.7, action: 'coverHead', emotion: 'fear' }, { t: 2.2, action: 'flinch', emotion: 'fear', event: 'impact', opp: 'batu apung' }],
   } },
   6: { start: 514, tone: 'tragic', opp: 'atap runtuh', chars: {
-    11: [{ t: 0, action: 'coverHead', emotion: 'fear' }, { t: 2.2, action: 'run', emotion: 'panic', walk: { dist: 3.08, speed: 2.25, mode: 'run' } }],
+    11: [{ t: 0, action: 'coverHead', emotion: 'fear' }, { t: 2.2, action: 'walkPanic', emotion: 'panic', walk: { dist: 3.08, speed: 2.25, mode: 'run' } }], // R5fix1: port walkPanic
     12: [{ t: 0.5, action: 'coverHead', emotion: 'fear' }, { t: 2.5, action: 'flinch', emotion: 'fear', event: 'debris', dir: -1 }],
     13: [{ t: 0.3, action: 'coverHead', emotion: 'fear' }, { t: 2.6, action: 'flinch', emotion: 'fear', event: 'debris', dir: -1 }],
-    15: [{ t: 2.87, action: 'run', emotion: 'panic', walk: { dist: 2.52, speed: 3.6, mode: 'run' } }],
+    15: [{ t: 2.87, action: 'walkPanic', emotion: 'panic', walk: { dist: 2.52, speed: 3.6, mode: 'run' } }], // R5fix1: port walkPanic
   } },
   7: { start: 621, tone: 'tragic', opp: 'awan panas', chars: {
-    11: [{ t: 0.1, action: 'shock', emotion: 'panic', event: 'surge', dir: 1 }],
+    11: [{ t: 0.1, action: 'shock', emotion: 'panic', event: 'surge', dir: -1 }], // R5fix1: dir -1 (lari ke TIMUR, tetap di frame — dulu dir 1 lari ke barat 4 m, kepala keluar tepi kiri f646)
     12: [{ t: 0.2, action: 'coverHead', emotion: 'fear' }],
     13: [{ t: 0.35, action: 'coverHead', emotion: 'fear' }],
     14: [{ t: 0.13, action: 'run', emotion: 'panic', walk: { dist: 2.52, speed: 3.6, mode: 'run' } }],
@@ -53,8 +53,8 @@ const R5SHOT = {
   8: { start: 710, tone: 'tragic', opp: 'api/gas', chars: {
     11: [{ t: 0, action: 'run', emotion: 'panic', walk: { dist: 2.1, speed: 1.8, mode: 'run' } }, { t: 1.17, action: 'lift', emotion: 'panic' }, { t: 2.5, action: 'nod', emotion: 'fear' }],
     12: [{ t: 0, action: 'slump', emotion: 'grief' }, { t: 1.2, action: 'nod', emotion: 'grief' }, { t: 1.8, action: 'nod', emotion: 'grief' }, { t: 2.4, action: 'getUp', emotion: 'determined' }],
-    13: [{ t: 0.3, action: 'coverHead', emotion: 'fear' }],
-    14: [{ t: 0.5, action: 'coverHead', emotion: 'fear' }],
+    13: [{ t: 0.3, action: 'cower', emotion: 'fear' }], // R5fix1: port cower (dulu coverHead)
+    14: [{ t: 0.5, action: 'cower', emotion: 'fear' }], // R5fix1: port cower (dulu coverHead)
     15: [{ t: 0.17, action: 'run', emotion: 'panic', walk: { dist: 2.52, speed: 3.6, mode: 'run' } }],
   } },
   9: { start: 806, tone: 'tragic', opp: 'kapal', chars: {
@@ -62,11 +62,11 @@ const R5SHOT = {
     16: [{ t: 0.13, action: 'walk', emotion: 'neutral', opp: 'teras', walk: { dist: 1.2, speed: 1.2, mode: 'walk' } }],
   } },
   10: { start: 894, tone: 'tragic', opp: 'kapal berlayar', chars: {
-    21: [{ t: 0, action: 'wave', emotion: 'sad', opp: 'kapal' }, { t: 1.0, action: 'nod', emotion: 'sad' }],
+    21: [{ t: 0, action: 'wave', emotion: 'sad', opp: 'kapal' }, { t: 1.0, action: 'wave', emotion: 'sad' }], // R5fix1: wave ganda (dulu wave+nod — nod memotong wave di f940, wave tidak terbaca)
     16: [{ t: 1.2, action: 'walk', emotion: 'neutral', opp: 'teras', walk: { dist: 1.25, speed: 1.5, mode: 'walk' } }],
   } },
   11: { start: 959, tone: 'tragic', opp: 'surat', chars: {
-    21: [{ t: 0, action: 'write', emotion: 'serious' }, { t: 1.8, action: 'nod', emotion: 'serious' }],
+    21: [{ t: 0, action: 'readScroll', emotion: 'serious' }, { t: 1.2, action: 'write', emotion: 'serious' }, { t: 2.6, action: 'write', emotion: 'serious' }], // R5fix1: port readScroll + write ganda (dulu write+nod — nod memutus write di f1040, quill tidak menulis)
     22: [{ t: 0, action: 'slump', emotion: 'grief' }, { t: 0.7, action: 'point', emotion: 'serious' }, { t: 1.4, action: 'nod', emotion: 'serious' }, { t: 2.0, action: 'lookThrough', emotion: 'serious' }, { t: 2.7, action: 'nod', emotion: 'serious' }, { t: 3.2, action: 'nod', emotion: 'serious' }],
     16: [{ t: 0.37, action: 'walk', emotion: 'neutral', opp: 'teras', walk: { dist: 1.2, speed: 1.2, mode: 'walk' } }],
   } },
@@ -80,7 +80,7 @@ const R5SHOT = {
     32: [{ t: 0.43, action: 'walk', emotion: 'neutral', opp: 'gerobak', walk: { dist: 1.5, speed: 0.9, mode: 'walk' } }],
   } },
   14: { start: 1270, tone: 'tragic', opp: 'korban', chars: {
-    31: [{ t: 0, action: 'brush', emotion: 'grief' }, { t: 1.2, action: 'nod', emotion: 'grief' }, { t: 2.0, action: 'nod', emotion: 'grief' }],
+    31: [{ t: 0, action: 'brushDust', emotion: 'grief' }, { t: 1.2, action: 'nod', emotion: 'grief' }, { t: 2.0, action: 'nod', emotion: 'grief' }], // R5fix1: port brushDust (dulu brush — loop 1,6 dtk, to 35°)
   } },
   15: { start: 1350, tone: 'tragic', opp: 'lapisan abu', chars: {
     // R5: jalan-sambil-menggali R4 (walk 0.47 + dig) TIDAK didukung kit
@@ -90,14 +90,14 @@ const R5SHOT = {
     32: [{ t: 0.17, action: 'walk', emotion: 'serious', opp: 'galian', walk: { dist: 1.25, speed: 0.83, mode: 'walk' } }],
   } },
   16: { start: 1427, tone: 'tragic', opp: 'cetakan', chars: {
-    31: [{ t: 0, action: 'dig', emotion: 'serious' }, { t: 0.8, action: 'nod', emotion: 'serious' }, { t: 1.77, action: 'brush', emotion: 'serious' }, { t: 3.0, action: 'nod', emotion: 'serious' }],
-    32: [{ t: 0.5, action: 'dig', emotion: 'serious' }, { t: 2.5, action: 'brush', emotion: 'serious' }],
-    33: [{ t: 0.8, action: 'dig', emotion: 'serious' }],
+    31: [{ t: 0, action: 'dig', emotion: 'serious' }, { t: 0.8, action: 'nod', emotion: 'serious' }, { t: 1.77, action: 'brushDust', emotion: 'serious' }, { t: 2.6, action: 'kneel', emotion: 'serious' }, { t: 3.2, action: 'digReveal', emotion: 'awe' }], // R5fix1: port brushDust + kneel + digReveal (dulu dig+nod+brush+nod — K3 kapsul tegak, "1748" tidak terlihat)
+    32: [{ t: 0.5, action: 'dig', emotion: 'serious' }, { t: 2.5, action: 'kneel', emotion: 'serious' }], // R5fix1: port kneel (dulu dig+brush)
+    33: [{ t: 0.8, action: 'dig', emotion: 'serious' }, { t: 2.8, action: 'kneelPray', emotion: 'serious' }], // R5fix1: port kneelPray (dulu dig saja)
     34: [{ t: 1.0, action: 'dig', emotion: 'serious' }],
     35: [{ t: 0.43, action: 'walk', emotion: 'neutral', opp: 'galian', walk: { dist: 1.8, speed: 1.2, mode: 'walk' } }],
   } },
   17: { start: 1556, tone: 'tragic', opp: 'plester', chars: {
-    31: [{ t: 0, action: 'pour', emotion: 'serious' }, { t: 1.2, action: 'nod', emotion: 'serious' }, { t: 2.0, action: 'nod', emotion: 'serious' }, { t: 2.6, action: 'pour', emotion: 'serious' }, { t: 3.8, action: 'nod', emotion: 'serious' }],
+    31: [{ t: 0, action: 'pourDown', emotion: 'serious' }, { t: 1.2, action: 'nod', emotion: 'serious' }, { t: 2.0, action: 'nod', emotion: 'serious' }, { t: 2.6, action: 'pourDown', emotion: 'serious' }, { t: 3.8, action: 'nod', emotion: 'serious' }], // R5fix1: port pourDown (dulu pour — lengan 118°, event pour)
     32: [{ t: 0.47, action: 'walk', emotion: 'neutral', opp: 'galian', walk: { dist: 1.6, speed: 1.2, mode: 'walk' } }],
   } },
   18: { start: 1693, tone: 'tragic', opp: 'cetakan bangkit', chars: {
@@ -107,12 +107,12 @@ const R5SHOT = {
   } },
   19: { start: 1792, tone: 'neutral', opp: 'kota mati', chars: {
     41: [{ t: 0, action: 'point', emotion: 'neutral' }, { t: 1.5, action: 'nod', emotion: 'neutral' }, { t: 1.93, action: 'lift', emotion: 'neutral' }, { t: 2.8, action: 'nod', emotion: 'neutral' }],
-    42: [{ t: 0.27, action: 'wave', emotion: 'happy' }, { t: 1.93, action: 'point', emotion: 'happy' }, { t: 2.8, action: 'nod', emotion: 'happy' }],
+    42: [{ t: 0.27, action: 'wave', emotion: 'serious' }, { t: 1.93, action: 'point', emotion: 'serious' }, { t: 2.8, action: 'nod', emotion: 'sad' }], // R5fix1: happy -> serious/sad di beat "membunuh" (f1824/f1840 — karakter kecil oranye JANGAN tersenyum)
     43: [{ t: 0.27, action: 'walk', emotion: 'neutral', opp: 'kota', walk: { dist: 1.8, speed: 1.2, mode: 'walk' } }],
   } },
   20: { start: 1892, tone: 'neutral', opp: 'kota', chars: {
-    41: [{ t: 0, action: 'walk', emotion: 'happy', walk: { dist: 3.0, speed: 0.83, mode: 'walk' } }, { t: 3.6, action: 'wave', emotion: 'happy' }],
-    42: [{ t: 0, action: 'walk', emotion: 'happy', walk: { dist: 3.0, speed: 0.83, mode: 'walk' } }, { t: 3.6, action: 'wave', emotion: 'happy' }],
+    41: [{ t: 0, action: 'walk', emotion: 'happy', walk: { dist: 3.0, speed: 0.83, mode: 'walk' } }, { t: 2.8, action: 'wave', emotion: 'happy' }], // R5fix1: wave 3.6 -> 3.2 -> 2.8 (lag pegas ~0,4 dtk: wave baru terangkat f2006 bila start 3.2 — di f2000 lengan masih turun; start 2.8 = lengan sudah naik di f2000, melambai sambil berjalan = perpisahan natural)
+    42: [{ t: 0, action: 'walk', emotion: 'happy', walk: { dist: 3.0, speed: 0.83, mode: 'walk' } }, { t: 2.8, action: 'wave', emotion: 'happy' }], // R5fix1: wave 3.6 -> 3.2 -> 2.8 (sama)
     43: [{ t: 0.27, action: 'walk', emotion: 'neutral', opp: 'kota', walk: { dist: 1.8, speed: 1.2, mode: 'walk' } }],
   } },
 };

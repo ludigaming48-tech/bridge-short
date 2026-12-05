@@ -76,6 +76,14 @@ export function drive(whoI: number, shotId: number, f: number, stride = 1): Driv
       ch.emote(b.emotion, { at: b.t });
       kx += b.walk?.dist ?? 0;
       ch.walkTo(kx, { at: b.t, speed: b.walk?.speed ?? 0.9, mode: b.walk?.mode ?? "walk" });
+    } else if (b.action === "walkPanic") {
+      // R5fix1: walkPanic = aksi deliberate + walkTo(run) — walkTo dulu (kit
+      // walk entry mematikan loop), play sesudahnya (queue stabil, urutan
+      // terjaga); deliberate berakhir -> gait mengambil alih.
+      ch.emote(b.emotion, { at: b.t });
+      kx += b.walk?.dist ?? 0;
+      ch.walkTo(kx, { at: b.t, speed: b.walk?.speed ?? 0.9, mode: b.walk?.mode ?? "run" });
+      ch.play("walkPanic", { at: b.t });
     } else {
       ch.emote(b.emotion, { at: b.t });
       ch.play(b.action, { at: b.t });
@@ -85,8 +93,11 @@ export function drive(whoI: number, shotId: number, f: number, stride = 1): Driv
   const words = (WORDS as any)[shotId]?.[whoI];
   if (words && words.length) ch.say(words, { at: 0 });
   // ---- simulasi dari t=0 s.d. lt (langkah 1/30 dtk; 4 substep di dalam update) ----
+  // R5fix1: SELALU minimal 1 update — dulu lt=0 tidak menjalankan satu pun
+  // update, jadi frame pertama tiap shot = idle netral (mata .85 = "ngantuk",
+  // S3 f167) padahal beat t=0 sudah dijadwalkan.
   const dt = 1 / FPS;
-  for (let t = 0; t < lt; t += dt) ch.update(dt);
+  for (let i = 0, steps = Math.max(1, Math.ceil(lt / dt)); i < steps; i++) ch.update(dt);
   const fr = ch.frame();
   const ang = fr.ang, face = fr.face;
   const active: string = fr.act || "idle";
@@ -97,13 +108,29 @@ export function drive(whoI: number, shotId: number, f: number, stride = 1): Driv
   const so: Partial<SideOpts> = {};
 
   // --- kepala / badan / mulut / alis / topi (front; side memakai mode/pose) ---
-  fo.headTilt = clamp(ang.head * RAD, -35, 35);
+  // R5fix1: headTilt cover/cower dijepit ±12° — head kit .3 rad (17°) + lean
+  // dibaca sebagai miring menyamping di front view (S6 f540 kepala 22°).
+  fo.headTilt = clamp(ang.head * RAD, active === "coverHead" || active === "cower" ? -12 : -35, active === "coverHead" || active === "cower" ? 12 : 35);
   // TILT_CAP per aksi (backstop anti-domino f420/f540): fall 90, getUp 55,
-  // stumble 18, flinch 20, lainnya 12. coverHead kit lean .22-.30 dijepit 12°
-  // (crouch .45-.55 dibaca lewat sy, bukan tilt).
-  const TILT_CAP = active === "fall" ? 90 : active === "getUp" ? 55 : active === "stumble" ? 18 : active === "flinch" ? 20 : 12;
+  // stumble 18, flinch 10, coverHead/cower 8 (R5fix1: 12 -> 8, meringkuk
+  // bukan jatuh), brushDust 35 + digReveal 45 (allowlist port library),
+  // pourBucket 20, lainnya 12.
+  const TILT_CAP =
+    active === "fall" ? 90 : active === "getUp" ? 55 : active === "stumble" ? 18 :
+    active === "flinch" ? 10 : active === "coverHead" || active === "cower" ? 8 :
+    active === "brushDust" ? 35 : active === "digReveal" ? 45 :
+    active === "pourBucket" ? 20 : 12;
   fo.tilt = clamp((ang.lean + ang.chest) * RAD, -TILT_CAP, TILT_CAP);
-  fo.blink = clamp01(1 - face.eye);
+  // R5fix1: blink HANYA dari kedipan nyata (eye < 0.55). Dulu blink = 1-eye
+  // mentah: mata REST kit .85 -> blink .15 KONSTAN di semua beat netral,
+  // dan toon mengubah mata "lid" -> "slit" (setengah terpejam = "ngantuk")
+  // di SEMUA frame netral. Ambang 0.55 (bukan 0.6): loop write eye .6
+  // = konsentrasi (mata "lid" fokus, bukan "slit" mengantuk); sad .55 juga
+  // tetap "lid" (droop-nya sudah dibawa jenis mata sad sendiri); hanya
+  // grief/tired (.35) yang mendapat slit tambahan. Emosi muram (grief .35)
+  // tetap setengah-terpejam sesuai desain; panik/takut/terkejut (eye 1.0)
+  // terbuka penuh.
+  fo.blink = face.eye < 0.55 ? clamp01(1 - face.eye) : 0;
   so.blink = fo.blink;
   fo.mouthK = face.mouth;
   // Bentuk mulut dari kit (say/kata atau aksi): 'A'/'O'/'E' -> peta VISEME toon R5
@@ -147,10 +174,18 @@ export function drive(whoI: number, shotId: number, f: number, stride = 1): Driv
     so.pose = kFrom(shR, 1.55);
   } else if (active === "row") {
     so.mode = "row";
-  } else if (active === "write" || active === "brush") {
-    // R5: write/brush profil TIDAK PERNAH march — kaki menapak diam (f1040).
+  } else if (active === "write") {
+    // R5: write profil TIDAK PERNAH march — kaki menapak diam (f1040).
     so.mode = "stand";
+  } else if (active === "kneel" || active === "kneelPray" || active === "digReveal") {
+    // R5fix1: berlutut = mode sit di KEDUA view (cast S16 K3 sudah sit;
+    // w32/w33 berdiri di cast tapi beat-nya kneel -> driver yang menurunkan).
+    fo.mode = "sit";
+    so.mode = "sit";
   }
+  // R5fix1: brush/brushDust TIDAK memaksa so.mode="stand" lagi — mode
+  // diwarisi staging cast (S14/S16-K3 sit -> bodySide sit; dulu driver
+  // memaksa stand sehingga arkeolog BERDIRI di S14 f1290). write tetap stand.
 
   // --- gestur K (front). Semua K di-reset ke 0 — pustaka yang menggerakkan. ---
   fo.shield = false;
@@ -175,14 +210,46 @@ export function drive(whoI: number, shotId: number, f: number, stride = 1): Driv
       fo.shieldK = kFrom(maxArm, 2.0);
       break;
     case "coverHead": // tangan di atas kepala + membungkuk — tetap berdiri
+    case "cower": // R5fix1: port library (geometri cover yang sama, crouch .55)
     case "shock":
     case "flinch":
       fo.cover = true;
       fo.coverK = kFrom(maxArm, 2.2);
+      so.coverK = fo.coverK; // R5fix1: cover juga di profile (bodySide)
       break;
     case "point":
       fo.point = true;
       fo.pointK = kFrom(shR, 1.5);
+      so.pointK = fo.pointK; // R5fix1: point juga di profile (bodySide)
+      break;
+    case "handOver": // R5fix1: port library (sh puncak 1.54)
+      fo.reach = true;
+      fo.reachK = kFrom(shR, 1.54);
+      break;
+    case "receiveItem": // R5fix1: port library (sh puncak 1.31)
+      fo.reach = true;
+      fo.reachK = kFrom(shR, 1.31);
+      break;
+    case "readScroll": // R5fix1: port library (sh puncak 1.31) — baca surat
+      fo.reach = true;
+      fo.reachK = kFrom(shR, 1.31);
+      fo.prop = "letter";
+      break;
+    case "pourDown": // R5fix1: port library (shR puncak 2.06) — cap 0.80 sama
+      fo.liftK = Math.min(kFrom(shR, 1.5), 0.8);
+      break;
+    case "pourBucket": // R5fix1: port library (sh puncak 2.27)
+      fo.liftK = Math.min(kFrom(shR, 2.27), 0.8);
+      break;
+    case "brushDust": // R5fix1: port library (loop 1.6 dtk, lean .61)
+      fo.reach = true;
+      fo.reachK = kFrom(shR, 1.22);
+      fo.sweepK = clamp((shR - 1.22) / 0.17, -1, 1);
+      fo.prop = "brush";
+      break;
+    case "digReveal": // R5fix1: port library — lengan naik membuka temuan
+      fo.reach = true;
+      fo.reachK = kFrom(shR, 1.57);
       break;
     case "wave":
       fo.waveK = kFrom(shR, 2.7);
@@ -226,6 +293,9 @@ export function drive(whoI: number, shotId: number, f: number, stride = 1): Driv
     default:
       break;
   }
+
+  // R5fix1: prop yang diset driver (letter/brush) diteruskan ke side view.
+  if (typeof fo.prop === "string" && so.prop === undefined) so.prop = fo.prop;
 
   // Jongkok tidak menurunkan (mode yang menangani); sy memendek saat crouch.
   const yOff = 0;

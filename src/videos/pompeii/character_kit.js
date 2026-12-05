@@ -71,10 +71,10 @@ defineAction({ name: 'shock', kind: 'reflex', dur: 0.9, keys: [
   K(0.00, { lean: .03 }), K(0.06, { lean: -.2, crouch: .12, head: -.15, shL: .7, elL: 1.5, shR: .7, elR: 1.5, eye: 1, brow: 1, mouth: .8 }),
   K(0.40, { lean: -.1, crouch: .05, shL: .5, elL: 1.2, shR: .5, elR: 1.2 }), K(0.9, { lean: -.05, shL: .3, elL: .8, shR: .3, elR: .8 }) ] });
 defineAction({ name: 'flinch', kind: 'reflex', dur: 0.7, keys: [
-  K(0.00, {}), K(0.05, { crouch: .35, lean: -.18, head: -.2, shL: 1.0, elL: 1.9, shR: .9, elR: 1.8, eye: .5, brow: .5, mouth: .4 }),
+  K(0.00, {}), K(0.05, { crouch: .35, lean: -.18, head: -.2, shL: 1.0, elL: 1.9, shR: .9, elR: 1.8, eye: .85, brow: .5, mouth: .4 }),
   K(0.30, { crouch: .2, lean: -.08, shL: .7, elL: 1.5, shR: .7, elR: 1.5 }), K(0.7, { crouch: .05, lean: 0, shL: .3, elL: .6, shR: .3, elR: .6 }) ] });
 defineAction({ name: 'coverHead', kind: 'reflex', dur: 1.4, keys: [
-  K(0.00, {}), K(0.07, { crouch: .45, lean: .22, head: .3, shL: 2.6, elL: 2.2, shR: 2.5, elR: 2.2, eye: .2, brow: .3, mouth: .5 }),
+  K(0.00, {}), K(0.07, { crouch: .45, lean: .22, head: .3, shL: 2.6, elL: 2.2, shR: 2.5, elR: 2.2, eye: .9, brow: .3, mouth: .5 }),
   K(0.60, { crouch: .55, lean: .3, head: .35, shL: 2.7, elL: 2.3, shR: 2.6, elR: 2.3 }), K(1.4, { crouch: .5, lean: .26, head: .3 }) ] });
 defineAction({ name: 'lookUp', kind: 'deliberate', dur: 1.5, keys: [
   K(0.00, {}), K(0.15, { lean: .1, head: .12, nod: .3 }),
@@ -113,7 +113,7 @@ defineAction({ name: 'shakeHead', kind: 'deliberate', dur: 1.1, keys: [
   K(0.00, {}), K(0.10, { turn: .25, head: -.05, lean: -.03 }), K(0.25, { turn: -.9, head: .04, lean: .03 }), K(0.45, { turn: .9, lean: -.02 }), K(0.65, { turn: -.6, lean: .05 }), K(1.1, { turn: 0, head: 0, lean: .03 }) ] });
 defineAction({ name: 'lookThrough', kind: 'deliberate', dur: 2.0, keys: [
   K(0.00, {}), K(0.25, { lean: -.05, shL: .9, elL: 1.4, shR: 1.1, elR: 1.6 }),
-  K(0.65, { lean: .16, head: .12, shL: 1.5, elL: 1.0, shR: 1.6, elR: 1.3, eye: .35, brow: -.2 }), K(2.0, { lean: .15, head: .1, shL: 1.55, shR: 1.65 }) ] });
+  K(0.65, { lean: .16, head: .12, shL: 1.5, elL: 1.0, shR: 1.6, elR: 1.3, eye: .85, brow: -.2 }), K(2.0, { lean: .15, head: .1, shL: 1.55, shR: 1.65 }) ] });
 defineAction({ name: 'pour', kind: 'deliberate', dur: 2.0, events: [{ t: 0.7, ev: 'pour' }], keys: [
   K(0.00, {}), K(0.25, { lean: -.04, shL: 1.1, elL: 1.5, shR: 1.0, elR: 1.5 }),
   K(0.7, { lean: .12, shL: 1.5, elL: 1.1, shR: 1.4, elR: 1.0, head: .15 }), K(1.5, { lean: .14, shL: 1.55, shR: 1.5 }), K(2.0, { lean: .03, shL: .5, shR: .5 }) ] });
@@ -175,6 +175,12 @@ class Character {
 
   _startAction(name, o) {
     const sc = o.speed || 1;
+    // R5fix1: aksi yang diinterupsi beat berikut TIDAK PERNAH menjalankan
+    // reset-wajah di akhir _runAction (lt >= dur) — wajah aksi itu (mis.
+    // eye .35 lookThrough) terkunci selamanya dan menular ke semua aksi
+    // berikut (S3/S4 "ngantuk" di f220/f257/f390/f392). Reset dulu saat
+    // aksi baru dimulai, sama seperti akhir alami.
+    if (this.faceFromAction) { this.faceFromAction = 0; this.setEmotion(this.emotion, 1); }
     if (LOOPS[name]) { this.loop = name; this.loopFrom = this.t; this.act = null; return; }
     this.loop = null;
     const a = ACTIONS[name];
