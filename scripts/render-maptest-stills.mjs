@@ -26,7 +26,7 @@ process.env.TEMP = process.env.TMP = process.env.REMOTION_TMP = remTmp;
 const outDir = path.resolve(process.argv[2] || "../work/majapahit-rework/p6-maptest-stills");
 fs.mkdirSync(outDir, { recursive: true });
 // 25 probe (f60..f2100, termasuk f1518 gap S7) + 25 f-mid jreng (step 86) — dedup 50 frame.
-const DEFAULT_FRAMES = [0, 60, 86, 120, 172, 200, 258, 300, 334, 344, 430, 516, 550, 602, 625, 688, 760, 774, 800, 860, 940, 946, 1032, 1080, 1118, 1130, 1170, 1204, 1240, 1290, 1340, 1376, 1385, 1440, 1462, 1518, 1548, 1585, 1634, 1680, 1720, 1806, 1850, 1892, 1902, 1966, 1978, 2064, 2083, 2100];
+const DEFAULT_FRAMES = [0, 60, 86, 120, 172, 233, 258, 300, 344, 352, 410, 430, 516, 550, 602, 625, 688, 774, 780, 800, 860, 940, 946, 1032, 1040, 1080, 1118, 1130, 1170, 1204, 1240, 1290, 1340, 1376, 1385, 1440, 1462, 1518, 1548, 1585, 1634, 1680, 1720, 1806, 1850, 1892, 1902, 1966, 1978, 2000, 2064, 2083, 2100];
 const FRAMES = process.argv[3] ? process.argv[3].split(",").map(Number) : DEFAULT_FRAMES;
 
 const browserExecutable =

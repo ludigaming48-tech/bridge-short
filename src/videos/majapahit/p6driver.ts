@@ -175,6 +175,10 @@ export function drive(whoI: number, shotId: number, f: number, stride = 1): Driv
     so.mode = mode;
     fo.phase = ph;
     so.phase = ph;
+    // FIX6 (maptest f1518/f60): ayun lengan gait kit (shL/shR ±0.5 jalan /
+    // ±1.0 lari) TIDAK PERNAH sampai ke toon — toon march hanya goyang ±6u.
+    // swingK = amplitudo gait agar toon mengayunkan lengan secara terlihat.
+    fo.swingK = mode === "run" ? 1 : 0.5;
     if (mode === "run") so.stomp = 1.2;
     // R5fix2d: front-view run lift 120 (bukan 60) — lari terbaca di front view.
     if (mode === "run") fo.lift = 120;
@@ -286,8 +290,9 @@ export function drive(whoI: number, shotId: number, f: number, stride = 1): Driv
     case "carry":
       fo.liftK = kFrom(shR, 1.5);
       break;
-    case "carryLetter": // p6: surat di dada saat lari (S1) — liftK + prop letter
-      fo.liftK = kFrom(shR, 1.5);
+    case "carryLetter": // p6: surat di dada saat lari (S1) — FIX6: JANGAN set liftK
+      // (toon kini menghormati liftK; liftK saat lari akan mengangkat surat ke
+      // atas kepala — salah. Surat tetap di dada via cabang letter tanpa liftK.)
       fo.prop = "letter";
       break;
     case "handToHilt": // p6: tangan di pinggang/gagang (S7b) — liftK TETAP 0.2 (toon tanpa cabang pinggang; HARUS dibuktikan still Tahap 0.5)

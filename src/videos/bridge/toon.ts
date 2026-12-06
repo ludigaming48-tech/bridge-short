@@ -558,6 +558,11 @@ export type FrontOpts = {
    *  melambai (wave = fase ayun). */
   pointK?: number; shieldK?: number; coverK?: number; tornK?: number; reachK?: number;
   liftK?: number; waveK?: number; sweepK?: number;
+  /** FIX6 (maptest f1518/f60): swingK = amplitudo ayun lengan saat jalan/lari
+   *  (0.5 jalan, 1.0 lari — amplitudo gait kit). Tanpa swingK = ayun lama
+   *  (±6u/±9u, hampir tak terlihat, perilaku R5). Mengali `sw` march agar
+   *  lengan TERLIHAT berayun, bukan menggantung. */
+  swingK?: number;
   /** P5v4 R2 — mouthK: keterbukaan mulut 0..1 dari timing kata VO (words.ts
    *  mouthKAt). undefined = mulut statis (perilaku lama). Bila terisi + MOUTH_CYCLE:
    *  saat puncak kata (mouthK > 0,35) mulut TERTUTUP (dash/frown/smile/dll)
@@ -591,7 +596,7 @@ const footStroke = (p: Pen, a: P2, b: P2, w: number, col: string) => {
 export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   const { phase = 0, expr = "neutral", mode = "march", look = 0, blink = false, lift = 60, prop = null, propSide, tilt = 0, headTilt = 0, wave,
     reach = false, cup = false, point = false, drink = false, touch = false, shield = false, cover = false, torn = false,
-    pointK, shieldK, coverK, tornK, reachK, liftK, waveK, sweepK = 0, mouthK, mouthShape, browLift, hatLag,
+    pointK, shieldK, coverK, tornK, reachK, liftK, waveK, sweepK = 0, swingK, mouthK, mouthShape, browLift, hatLag,
     light = DEF_LIGHT, facing = 0, seed = 1 } = opts;
   const Bd = BUILD[o.build ?? "adult"], skin = o.skin ?? SKIN, two = Math.PI * 2, lid = lidOf(blink);
   const H = headBlob(seed, Bd.a, facing), W = 2 * H.a, HH = 2 * H.b, u = W / 100;
@@ -656,7 +661,10 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     const hx = ex + side * 3 * u - side * 6 * u * Math.max(0, fwd) + side * 4 * u * Math.max(0, -fwd);
     return [S, [ex, S[1] + 0.48 * HH], [hx, chin + 1.04 * HH - Math.abs(fwd) * 9 * u]];
   };
-  const sw = mode === "march" || mode === "stroll" ? Math.sin(two * phase) : 0;
+  // FIX6 (revisi skala, f1518 2.5x LEMAH): ayun 2.5x tidak terbaca di front
+  // view (gerak depan-belakang terproyeksi kecil). 6x: jalan 4x (tangan
+  // melintas 40u lateral + naik 36u), lari 7x (70u + 63u, pompa lari).
+  const sw = (mode === "march" || mode === "stroll" ? Math.sin(two * phase) : 0) * (1 + 6 * (swingK ?? 0));
   // rifle at the order: butt by the right hip, held by the hanging right hand, muzzle past the crown
   const R0: P2 = [300 + 47 * u, torsoBot + 0.12 * HH], R1: P2 = [300 + 64 * u, crown - 0.32 * HH];
   const rifle = !!o.rifle && (mode === "march" || mode === "stand" || mode === "stroll");
@@ -803,7 +811,25 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
         ? [tcx + 1.3 * T.a + 4 * u, S[1] + 0.1 * HH]
         : lerp2(hg[1], [tcx + 1.3 * T.a + 4 * u, S[1] - 0.45 * HH], liftK);
       arms.push({ pts: [S, El, Hd], front: true });
-    } else if (prop === "icecream" || prop === "letter") {
+    } else if (prop === "letter") {
+      // FIX6 (maptest f226, bukti frame): surat DIANGKAT saat lift — cabang lama
+      // mengabaikan liftK sehingga surat tetap di dada/pinggang di puncak lift.
+      // Pola sama dengan jug/loaf: tanpa liftK = posisi dada lama persis (R5).
+      const S = sh(1);
+      const hg = hang(1, sw);
+      const lo: P2 = [tcx + 0.5 * T.a, S[1] + 0.4 * HH];
+      // FIX6b (f226/f240): tangan HARUS mengayun KE SAMPING saat naik — hi di
+      // x tcx+0.5*T.a menembus KEPALA (kepala digambar sesudah prop sehingga
+      // surat hilang di balik kepala pada liftK 0.6). hi di tcx+1.3*T.a:
+      // surat keluar dari tepi kepala sejak liftK ~0.6, terangkat di samping
+      // kepala pada liftK ~0.9 (akhir S1).
+      const hi: P2 = [tcx + 1.3 * T.a, S[1] - 0.9 * HH];
+      const Hd: P2 = liftK === undefined ? lo : lerp2(lo, hi, liftK);
+      const El: P2 = liftK === undefined
+        ? [tcx + 1.05 * T.a + 4 * u, S[1] + 0.45 * HH]
+        : lerp2(hg[1], [tcx + 1.05 * T.a + 4 * u, S[1] - 0.45 * HH], liftK);
+      arms.push({ pts: [S, El, Hd], front: true });
+    } else if (prop === "icecream") {
       const S = sh(1);
       arms.push({ pts: [S, [tcx + 1.05 * T.a + 4 * u, S[1] + 0.45 * HH], [tcx + 0.5 * T.a, S[1] + 0.4 * HH]], front: true });
     } else if (Array.isArray(prop)) {

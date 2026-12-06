@@ -104,13 +104,13 @@ const BAR_FOOTSLIDE = 0.05;
 const PROBES = [
   { f: 60, shot: 1, who: 11, action: 'carryLetter+run', wajib: true, expect: 'Gait lari: kedua telapak TIDAK di tanah bersamaan; lutut tertekuk; debu di kaki; surat di dada' },
   { f: 120, shot: 1, who: 11, action: 'walkSlow', wajib: false, expect: 'Langkah lambat: telapak menapak di sole, tidak mengambang' },
-  { f: 200, shot: 1, who: 11, action: 'lift', wajib: true, expect: 'Surat DI ATAS KEPALA, bukan di pinggang (cacat lama: surat di 80%H, wajah 16%H)' },
+  { f: 233, shot: 1, who: 11, action: 'lift', wajib: true, expect: 'Surat DI ATAS KEPALA, bukan di pinggang (cacat lama: surat di 80%H, wajah 16%H). [FIX6: f200 lama = antisipasi liftK 0 — BUKAN puncak; puncak lift f233 (liftK ~0.9, surat di samping atas kepala, terbukti still p6-fix1c)]' },
   { f: 300, shot: 2, who: '24/25', action: 'walk', wajib: false, expect: 'Mongol melangkah menjauh ke kapal; kaki menapak' },
-  { f: 334, shot: 2, who: 21, action: 'pointFar', wajib: true, expect: 'Lengan Wijaya LURUS menunjuk kapal; jari terlihat; tidak menutupi wajah' },
+  { f: 352, shot: 2, who: 21, action: 'pointFar', wajib: true, expect: 'Lengan Wijaya LURUS menunjuk kapal; jari terlihat; tidak menutupi wajah. [FIX6: f334 lama = 0,01 dtk sesudah beat (pointFar BELUM mulai) — BUKAN puncak; puncak f352 (pointK 1, terbukti still p6-fix-baseline)]' },
   { f: 410, shot: 2, who: 31, action: 'walk (GM masuk)', wajib: false, expect: 'GM walkProud masuk di S2b wide (jembatan ke S3) — figur kecil di tepi bawah frame aerial, melangkah (bukan meluncur). [Commit 4: put GM baru di S2]' },
   { f: 550, shot: 3, who: 31, action: 'sumpah', wajib: true, expect: 'Lengan GM LURUS KE ATAS, kepalan di atas kepala; BUKAN wave (telapak terbuka), BUKAN liftK (prop). Still ini MEMUTUSKAN cabang toon (§4.2 butir 1)' },
   { f: 625, shot: 3, who: '31+34', action: 'handOver+receiveItem', wajib: true, expect: 'Tangan GM + tangan utusan BERTEMU DI SURAT (jarak <0,5 m dunia); surat di tangan yang benar. [M-SPREAD-A: reachK driver AKTIF -> lengan ke depan-bawah diagonal]' },
-  { f: 760, shot: 4, who: 41, action: 'pullRope', wajib: true, expect: 'KEDUA tangan di tali, tali vertikal; tarikan berirama' },
+  { f: 780, shot: 4, who: 41, action: 'pullRope', wajib: true, expect: 'KEDUA tangan di tali, tali vertikal; tarikan berirama. [FIX6: f760 lama = 0,09 dtk SEBELUM beat pullRope (reachK belum mulai) — BUKAN puncak; puncak f780 (reachK 1)]' },
   { f: 800, shot: 4, who: 42, action: 'pullRope', wajib: false, expect: 'Sama, fase +0,5 dtk (bergantian dengan w41)' },
   { f: 940, shot: 4, who: '44/45/46', action: 'presentExplain+waveBig+pour', wajib: true, expect: 'Roti DI SATU TANGAN (bukan dua — pelajaran fix3d); kendi MIRING, bukan tegak' },
   { f: 1080, shot: 5, who: 51, action: 'write', wajib: true, expect: 'Quill DI ATAS LONTAR (bukan melayang); tangan bergerak antar frame' },
@@ -397,7 +397,12 @@ function sectionA5() {
   try { proof = fs.readFileSync(PROOF_MD, 'utf8'); } catch (e) { proof = ''; }
   for (const sp of SPREAD_PROBES) {
     const inProof = proof.includes(sp.id);
-    const verdict = /M-SPREAD-A[^|]*\|\s*(LOLOS|GAGAL|LEMAH)/.test(proof) ? 'ADA VONIS' : 'BELUM ADA VONIS';
+    // FIX6: regex lama hardcoded M-SPREAD-A (juga untuk B) + vonis di kolom
+    // ke-2, padahal tabel spread menaruh Vonis di kolom ke-5. Regex baru: dari
+    // sp.id, lewati 3 kolom (f, shot, deskripsi), baca vonis di kolom ke-5.
+    // Format tabel proof TIDAK diubah.
+    const verdictRe = new RegExp(`\\|\\s*${sp.id}\\s*\\|[^|]*\\|[^|]*\\|[^|]*\\|\\s*(LOLOS|GAGAL|LEMAH)`);
+    const verdict = verdictRe.test(proof) ? 'ADA VONIS' : 'BELUM ADA VONIS';
     console.log(`  (iii) ${sp.id} f${sp.f} S${sp.shot}: ${sp.status} — di proof md: ${inProof ? 'terdefinisi' : 'BELUM TERDEFINISI'} (${verdict})`);
   }
   const pass = hits.length === 0;
@@ -864,7 +869,11 @@ function main() {
   const val = f => { const i = args.indexOf(f); return i >= 0 && args[i + 1] ? args[i + 1] : null; };
   if (has('--probe-list')) { printProbeList(); process.exit(0); }
   const video = val('--video');
-  const stills = val('--stills');
+  // FIX6: --stills HARUS absolut — path relatif gagal karena B1/B2/listStills
+  // jalan dengan cwd=ROOT (bug harness maptest: B1+B2 BELUM TERUKUR).
+  // Resolve di sini supaya semua pemakai menerima path absolut.
+  const stillsRaw = val('--stills');
+  const stills = stillsRaw ? path.resolve(stillsRaw) : null;
   console.log('p6_qa.js — QA #6 Majapahit v2 + SELF-GATE (Hukum 5, bar referensi L 14:15)');
   console.log(`TOTAL=${TOTAL} frame (${(TOTAL / FPS).toFixed(1)}s), FPS=${FPS}, komposisi MajapahitShort, 1080x1920`);
   console.log('Bar verifier (jangan diubah): Aturan 26 12/35%/2% | jreng 5-bar | LEMAH=GAGAL untuk dispatch');
