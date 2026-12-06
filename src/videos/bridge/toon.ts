@@ -477,10 +477,11 @@ const BUILD: Record<Build, { a: number; torso: number; legs: number; tw: number 
 
 export type FrontOpts = {
   phase?: number; expr?: Expr; mode?: "march" | "stroll" | "stand" | "sit" | "fall" | "run"; look?: number; blink?: boolean | number; lift?: number;
-  /** Checklist #10 (v3): carry = a small child rides on the carrier's right
-   *  shoulder (drawn at 0.6 scale after the torso, before the head — the head
-   *  covers the child's lower legs where they overlap). The right arm holds
-   *  the child's leg (see the carry arm branch below). */
+  /** Checklist #10 (v3): carry = a small child rides on the carrier's LEFT
+   *  hip (P7 FIX1 — was the right shoulder: the child read as a second person
+   *  standing behind the carrier, f2270). Drawn at 0.5 scale after the torso,
+   *  feet on the cradling forearm, head beside the carrier's shoulder; the
+   *  left arm cradles under the child's bottom (see the carry arm branch). */
   carry?: boolean;
   prop?: Prop; tilt?: number; headTilt?: number; wave?: number;
   /** D8: reach = both arms forward-down (bend over a survivor / push a boat / touch new ground) */
@@ -624,6 +625,11 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
    *  tube can be drawn at it after the head (tube + bell, eyepiece at the hand). */
   let telescopeHand: P2 | null = null;
   let telescopeK = 0;
+  /** P7 FIX1 (#7 Titanic v3): the waving hand, captured so a prop (the S2b
+   *  kid's white handkerchief = "letter") can be drawn at it after the head.
+   *  The wave arm is front:false, so the prop pass never sees it — without
+   *  this capture the handkerchief never rendered (R1 f410: no handkerchief). */
+  let waveHand: P2 | null = null;
   // D9: `reach` is checked FIRST so a kneel (mode "sit" + reach, S9b) uses the
   // reaching arms instead of the seated arms — the kneel is what puts the hand
   // on the ground. No existing caller sets sit+reach or fall+reach, so the
@@ -695,13 +701,17 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     arms.push({ pts: [SL, lerp2(hgL[1], [tcx - 1.35 * T.a, SL[1] + 0.25 * HH], k), lerp2(hgL[2], [tcx - 1.7 * T.a, SL[1] + 0.55 * HH], k)], front: true });
     arms.push({ pts: [SR, lerp2(hgR[1], [tcx + 1.35 * T.a, SR[1] - 0.25 * HH], k), lerp2(hgR[2], [tcx + 1.7 * T.a, SR[1] - 0.6 * HH], k)], front: true });
   } else {
-    arms.push({ pts: prop === "shako" ? hang(-1, 0) : hang(-1, -sw), front: false });
+    if (!carry) arms.push({ pts: prop === "shako" ? hang(-1, 0) : hang(-1, -sw), front: false });
     if (carry) {
-      // Checklist #10: the right arm reaches UP to hold the child's leg on
-      // the shoulder (hand at the kid's ankle, [tcx+0.9*T.a, chin+0.05*HH]);
-      // the left arm hangs. The child itself is drawn after the torso.
-      const S = sh(1);
-      arms.push({ pts: [S, [tcx + 1.2 * T.a, S[1] - 0.3 * HH], [tcx + 0.9 * T.a, chin + 0.05 * HH]], front: true });
+      // P7 FIX1 (R1 verdict §8.10): HIP CARRY — the child rides the
+      // carrier's LEFT hip (screen-left, away from the waving kid). The left
+      // arm cradles: upper arm down the side, forearm HORIZONTAL under the
+      // child's bottom (hand just below the feet anchor, visible); the right
+      // arm hangs at the side. (The unconditional hanging left arm above is
+      // skipped for carry — one left arm only.)
+      const SL2 = sh(-1);
+      arms.push({ pts: [SL2, [tcx - 1.5 * T.a, hipY + 0.28 * HH], [tcx - 1.0 * T.a, hipY + 0.28 * HH]], front: true });
+      arms.push({ pts: hang(1, sw), front: false });
     } else if (rifle) {
       const G = lerp2(R0, R1, 0.1);
       arms.push({ pts: [sh(1), [tcx + 1.12 * T.a + 5 * u, sh(1)[1] + 0.45 * HH], G], front: false });
@@ -730,6 +740,7 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       const k = waveK ?? 1;
       const hg = hang(1, sw);
       const Hd: P2 = lerp2(hg[2], [tcx + 1.18 * T.a + 16 * u + 12 * u * wv, S[1] - 0.6 * HH], k);
+      waveHand = Hd; // P7 FIX1: capture for the after-head letter/handkerchief pass
       arms.push({ pts: [S, lerp2(hg[1], [tcx + 1.1 * T.a + 10 * u + 3 * u * wv, S[1] - 0.22 * HH], k), Hd], front: false });
     } else if (prop === "palm") {
       // D8b: catching ash needs the hand UP (palm up, under the falling ash), not at
@@ -867,17 +878,34 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       p.dot(hx, hy, 5.5 * u);
     } else if (prop === "letter") {
       // folded parchment letter: cream sheet, 2 text strokes, red wax seal — no readable text
-      p.poly([[hx - 13 * u, hy - 18 * u], [hx + 13 * u, hy - 18 * u], [hx + 13 * u, hy + 14 * u], [hx - 13 * u, hy + 14 * u]], "#f1e6c8", 2 * u);
-      p.band([[hx - 8 * u, hy - 9 * u], [hx + 8 * u, hy - 9 * u]], "#8a7a5a", 1.6 * u, 1 * u, "round");
-      p.band([[hx - 8 * u, hy - 2 * u], [hx + 4 * u, hy - 2 * u]], "#8a7a5a", 1.6 * u, 1 * u, "round");
-      p.ell(hx + 6 * u, hy + 8 * u, 4.5 * u, 4.5 * u, "#a02828", 1.5 * u);
+      // P7 FIX1 (R1 verdict §8.10): drawn ONLY at the right hand (hx > tcx,
+      // quill/brush pattern) — reach+letter callers (S2a2 ticket) have TWO
+      // front reach arms, so the letter used to render TWICE (one per hand)
+      // and read as floating tickets. One ticket, in the extended right hand.
+      if (hx > tcx) {
+        p.poly([[hx - 13 * u, hy - 18 * u], [hx + 13 * u, hy - 18 * u], [hx + 13 * u, hy + 14 * u], [hx - 13 * u, hy + 14 * u]], "#f1e6c8", 2 * u);
+        p.band([[hx - 8 * u, hy - 9 * u], [hx + 8 * u, hy - 9 * u]], "#8a7a5a", 1.6 * u, 1 * u, "round");
+        p.band([[hx - 8 * u, hy - 2 * u], [hx + 4 * u, hy - 2 * u]], "#8a7a5a", 1.6 * u, 1 * u, "round");
+        p.ell(hx + 6 * u, hy + 8 * u, 4.5 * u, 4.5 * u, "#a02828", 1.5 * u);
+      }
       p.dot(hx, hy, 5.5 * u);
     } else if (prop === "jug") {
       // D8: clay water jug offered forward — rounded body, neck, handle.
       // D8b: enlarged 11u->14u (D8's jug was a ~10px pot at the waist).
-      p.ell(hx, hy - 2 * u, 14 * u, 16 * u, "#a8643c", 2 * u);
-      p.poly([[hx - 6 * u, hy - 18 * u], [hx + 6 * u, hy - 18 * u], [hx + 4 * u, hy - 10 * u], [hx - 4 * u, hy - 10 * u]], "#a8643c", 1.8 * u);
-      p.band([[hx + 13 * u, hy - 14 * u], [hx + 17 * u, hy + 2 * u]], "#8a4f2c", 2.5 * u, 1 * u, "round");
+      // P7 FIX1 (R1 verdict §8.7): the jug was drawn UPRIGHT always, so the
+      // S8a pour read as a jug held up beside a free-floating stream (the
+      // Pompeii fix5 defect, repeated). Now the jug TILTS with liftK: the
+      // whole jug rotates +70° * liftK about the gripping hand (neck tips
+      // down toward the pour stream). liftK 0 = upright (offer/drink poses
+      // unchanged). Rotation is done on the points (not p.rot — the body tilt
+      // owns p.rot here); p.ell takes the rotated centre + rot in degrees.
+      const tilt = (liftK ?? 0) * 70, ta = rad(tilt);
+      const tc = Math.cos(ta), ts = Math.sin(ta);
+      const R2 = (x: number, y: number): P2 => [hx + (x - hx) * tc - (y - hy) * ts, hy + (x - hx) * ts + (y - hy) * tc];
+      const [ex, ey] = R2(hx, hy - 2 * u);
+      p.ell(ex, ey, 14 * u, 16 * u, "#a8643c", 2 * u, 0, 360, tilt);
+      p.poly([R2(hx - 6 * u, hy - 18 * u), R2(hx + 6 * u, hy - 18 * u), R2(hx + 4 * u, hy - 10 * u), R2(hx - 4 * u, hy - 10 * u)], "#a8643c", 1.8 * u);
+      p.band([R2(hx + 13 * u, hy - 14 * u), R2(hx + 17 * u, hy + 2 * u)], "#8a4f2c", 2.5 * u, 1 * u, "round");
       p.dot(hx, hy, 5.5 * u);
     } else if (prop === "loaf") {
       // P5: a fresh loaf held out to a customer (S1b) — round golden crust with
@@ -965,18 +993,21 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     p.dot(hx, hy, 5.5 * u);
   }
   if (carry) {
-    // Checklist #10: the child rides on the right shoulder — drawn at 0.6
-    // scale AFTER the torso/arms but BEFORE the head (swingKid pattern:
-    // canvas translate + scale, fresh Pen). The shoulder point is rotated
-    // by the body tilt A about the hip so the child stays ON the shoulder
-    // when the carrier leans. The carrier's head (drawn next) covers the
-    // child's lower legs where they overlap = the child reads as BEHIND the
-    // head on the far shoulder. The child uses the carrier's expression.
+    // P7 FIX1 (R1 verdict §8.10): HIP CARRY — the child rides the carrier's
+    // LEFT hip (screen-left), feet on the cradling forearm (anchor
+    // [tcx-1.0*T.a, hipY+0.1*HH], 0.5 scale), head beside the carrier's
+    // shoulder — clearly HELD, not a second person standing behind. The old
+    // shoulder anchor (0.6 scale, feet at chin height) put the child's head
+    // ABOVE the carrier's head (f2270) on the same side as the waving kid.
+    // Drawn after the torso (covers the hip) but before the head (the
+    // carrier's face stays clear — the child's head sits beside the
+    // shoulder, only its edge touching the jaw). The child uses the
+    // carrier's expression.
     const g = p.g;
-    const [shX, shY] = rotAbout([tcx + 0.85 * T.a, chin + 0.12 * HH], rad(A), [300, hipY]);
+    const [shX, shY] = rotAbout([tcx - 1.0 * T.a, hipY + 0.1 * HH], rad(A), [300, hipY]);
     g.save();
-    g.translate(shX - 300 * 0.6, shY - 975 * 0.6);
-    g.scale(0.6, 0.6);
+    g.translate(shX - 300 * 0.5, shY - 975 * 0.5);
+    g.scale(0.5, 0.5);
     bodyFront(new Pen(g), KID, { mode: "stand", expr, seed: seed + 3 });
     g.restore();
   }
@@ -1001,6 +1032,17 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     p.ell(cupHand[0], cupHand[1], 12 * u, 14 * u, skin, 2 * u);
     p.band([[cupHand[0] - 9 * u, cupHand[1] + 3 * u], [cupHand[0] + 9 * u, cupHand[1] - 6 * u]], skin, 2.5 * u, 1 * u, "round");
   }
+  if (prop === "letter" && waveHand) {
+    // P7 FIX1 (R1 verdict §8.10): the S2b kid's white handkerchief — the wave
+    // arm is front:false so the prop pass never drew it (R1 f410: no
+    // handkerchief). Drawn here, after the head, at the waving hand: a white
+    // square (handkerchief, not a sealed letter — no wax seal, no text lines).
+    const [hx, hy] = waveHand;
+    p.poly([[hx - 12 * u, hy - 14 * u], [hx + 12 * u, hy - 14 * u], [hx + 12 * u, hy + 12 * u], [hx - 12 * u, hy + 12 * u]], "#f7f3e8", 2 * u);
+    p.band([[hx - 7 * u, hy - 5 * u], [hx + 7 * u, hy - 5 * u]], "#d8d2c0", 1.4 * u, 1 * u, "round");
+    p.band([[hx - 7 * u, hy + 3 * u], [hx + 2 * u, hy + 3 * u]], "#d8d2c0", 1.4 * u, 1 * u, "round");
+    p.dot(hx, hy, 5.5 * u);
+  }
   if (shieldHand) {
     // P5: flat palm shading the eyes — horizontal 20x7u palm + 3 finger bands,
     // drawn AFTER the head (D9 cup pattern) so it reads against the sky.
@@ -1014,13 +1056,28 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     // hand, just clear of the right eye) to the bell. The tube's far end swings
     // with k: hanging down at the side when lowered (k=0), up-right at the eye
     // when raised (k=1). Drawn AFTER the head so it reads in front of the face.
+    // P7 FIX1 (R1 verdict §8.10): the old straight lerp swept the tube
+    // DIAGONALLY ACROSS the torso at mid-k — bell at the end = axe/hammer on
+    // the chest (f250/f580). Now the far end swings on an arc OUTSIDE the
+    // body (outward bow mid-swing) + 2 segment rings read as a collapsible
+    // spyglass, not a hammer; bell slightly smaller (7,5x10u, dulu 9x12u).
     const [hx, hy] = telescopeHand, k = telescopeK;
     const tx = hx + 6 * u, ty = hy - 2 * u;
-    const fx2 = lerp2([tx + 8 * u, ty + 48 * u], [tx + 52 * u, ty - 42 * u], k);
+    const down: P2 = [tx + 2 * u, ty + 52 * u];
+    const up: P2 = [tx + 52 * u, ty - 42 * u];
+    const f0 = lerp2(down, up, k);
+    const fx2: P2 = [f0[0] + Math.sin(k * Math.PI) * 26 * u, f0[1]]; // bow outward mid-swing
     p.band([[tx, ty], fx2], "#b08d3e", 7 * u, 1.5 * u, "round");
-    const mid = lerp2([tx, ty], fx2, 0.35);
-    p.band([[mid[0] - 4 * u, mid[1] + 3 * u], [mid[0] + 4 * u, mid[1] - 3 * u]], "#8a6a2a", 8.5 * u, 1 * u, "round");
-    p.ell(fx2[0], fx2[1], 9 * u, 12 * u, "#8a6a2a", 2 * u);
+    const dl = Math.hypot(fx2[0] - tx, fx2[1] - ty) || 1;
+    const px = -(fx2[1] - ty) / dl, py = (fx2[0] - tx) / dl; // unit perpendicular to the tube
+    const ring = (s: number, w: number, col: string) => {
+      const rp = lerp2([tx, ty], fx2, s);
+      p.band([[rp[0] - px * w, rp[1] - py * w], [rp[0] + px * w, rp[1] + py * w]], col, 8 * u, 1 * u, "round");
+    };
+    ring(0.35, 4 * u, "#8a6a2a");
+    ring(0.55, 4.5 * u, "#6a5222");
+    ring(0.8, 4.5 * u, "#6a5222");
+    p.ell(fx2[0], fx2[1], 7.5 * u, 10 * u, "#8a6a2a", 2 * u);
     p.ell(fx2[0], fx2[1], 5 * u, 7 * u, "#2a3438", 1 * u);
     p.dot(tx, ty, 5 * u, "#3a2f24");
   }

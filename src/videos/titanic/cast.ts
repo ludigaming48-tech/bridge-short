@@ -14,7 +14,7 @@
 // (narator di layar, S1/S3b/S4) — karakter lain pakai mulut ekspresi.
 import * as THREE from "three";
 import { Pen, bodyFront, bodySide, townsfolk, KID, PARENT, fxContact, fxSplash, fxBurst, fx, fxSmear, kCurve, Outfit, Expr, FrontOpts, SideOpts, type MouthK } from "../bridge/toon";
-import { Pool, Actor, Fx, type Place, type FxPlace, type Stage, type CamInfo } from "../bridge/cast";
+import { Pool, Actor, Fx, lidAt, type Place, type FxPlace, type Stage, type CamInfo } from "../bridge/cast";
 import { FPS, SHOTS, listAt, sinkAt, floodAt, spillAt, rocketAt, boatDriftAt, smooth, BREAK_T } from "./story";
 import { WORDS_TITANIC_TIGOR } from "./words-titanic-v2"; // RETIME Tigor 5 Des 2026: timing kata VO final Tigor (words_est, 185 token)
 
@@ -138,22 +138,43 @@ const boatAxis = (bx: number, bz: number, along: number): [number, number] => [b
 export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
   const out: Stage = { places: [], fx: [] };
   const f = Math.round(t * FPS);
+  // P7 FIX1 (R1 verdict §8.4 — Z3): BLINK + IDLE. R1 membuktikan blink TIDAK
+  // PERNAH sampai ke karakter Titanic (lidAt hanya dipakai column/sitters di
+  // bridge/cast.ts; gate "BLINK ✓ ADA" salah untuk v3). Setiap put* kini
+  // menyuntikkan blink per-karakter + osilasi headTilt mikro (±0,03 rad,
+  // ~0,3 Hz — napas/oleng, bukan goyang) di ATAS headTilt yang caller passing.
+  // Tanpa y-bob: kaki harus menapak (P28). Blink = lidAt(t, i) — 4-frame
+  // (half/shut/shut/half), interval 0,5–2,3 dtk per karakter.
+  const idleF = (who: Who, fo: FrontOpts): FrontOpts => ({
+    ...fo,
+    blink: fo.blink ?? lidAt(t, who.i),
+    headTilt: (fo.headTilt ?? 0) + 0.03 * Math.sin(t * 1.8 + who.i * 1.7),
+  });
+  const idleS = (who: Who, so: SideOpts): SideOpts => ({ ...so, blink: so.blink ?? lidAt(t, who.i) });
   const put = (who: Who, x: number, y: number, z: number, fo: FrontOpts, scale = 1, mirror = false) => {
-    out.places.push(person(cam, who, x, y, z, fo, scale, mirror));
+    out.places.push(person(cam, who, x, y, z, idleF(who, fo), scale, mirror));
     blob(out, x, y, z, scale);
   };
   // no contact blob: for people standing in a lifeboat or in the crow's nest,
   // a flat ground blob would float in mid-air
   const putAir = (who: Who, x: number, y: number, z: number, fo: FrontOpts, scale = 1, mirror = false) => {
-    out.places.push(person(cam, who, x, y, z, fo, scale, mirror));
+    out.places.push(person(cam, who, x, y, z, idleF(who, fo), scale, mirror));
   };
   const putSide = (who: Who, x: number, y: number, z: number, so: SideOpts, scale = 1, mirror = false) => {
-    out.places.push(personSide(cam, who, x, y, z, so, scale, mirror));
+    out.places.push(personSide(cam, who, x, y, z, idleS(who, so), scale, mirror));
   };
   // the mast-top rides the ship's roll: rotate the nest position by listAt
+  // P7 FIX1 (R1 verdict §8.1): the lookout NO LONGER stands on the mast axis.
+  // R1 f26/f70-80/f160/f580/f720/f740-755: the mast split the face down the
+  // middle from EVERY nest camera (face centre = mast axis). The lookout now
+  // stands at the nest edge, offset (dx −0,5, dz −0,4) in the ship's frame,
+  // rotated with the roll — feet stay on the 0,9-radius platform (r = 0,64)
+  // and the bell rope (z −0,75) is within hand reach. Cameras S1a2/S1b/S3b/
+  // S4a/S4a2 are re-aimed at the lookout–bell midpoint (story.ts).
   const nestPos = (t: number): [number, number, number] => {
     const a = (listAt(t) * Math.PI) / 180;
-    return [27, 21.5 * Math.cos(a), 21.5 * Math.sin(a)];
+    const ca = Math.cos(a), sa = Math.sin(a);
+    return [27 - 0.5, 21.5 * ca + 0.4 * sa, 21.5 * sa - 0.4 * ca];
   };
   switch (id) {
     case 1: { // HOOK: teleskop diangkat (S1a) -> memindai (S1a2) -> shield + shock (S1b)
@@ -173,11 +194,14 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
     }
     case 2: { // Southampton: naik gangplank (S2a) -> cek tiket (S2a2) -> melambai dari dermaga (S2b)
       if (f < 290) {
-        // S2a: keluarga naik gangplank — masing-masing mulai 20f berselang, naik 50f
+        // S2a: keluarga naik gangplank — masing-masing mulai 12f berselang, naik 50f
+        // P7 FIX1 (R1 verdict §8.10): selang LAMA 0/20/40 — anak (off 40) di f250
+        // masih di kaki gangplank (u<0), tak terlihat: hanya 2 orang di frame.
+        // Selang 0/12/24: ketiganya di ramp bersama di f250 (u 0,72/0,48/0,24).
         const fam: [Who, number][] = [
           [{ i: 21, o: PASSENGER[0], okey: "p0" }, 0],
-          [{ i: 22, o: PASSENGER[1], okey: "p1" }, 20],
-          [{ i: 23, o: KID, okey: "kid" }, 40],
+          [{ i: 22, o: PASSENGER[1], okey: "p1" }, 12],
+          [{ i: 23, o: KID, okey: "kid" }, 24],
         ];
         for (const [who, off] of fam) {
           const u = clamp01((f - 214 - off) / 50);
@@ -191,11 +215,11 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
         put({ i: 31, o: OFFICER, okey: "off" }, 2, 7.45, 4.5, { mode: "stand", reach: true, reachK: kCurve(f - 295, 4, 5, 3), headTilt: -0.1 + nod, expr: "smile_closed" });
         put({ i: 21, o: PASSENGER[0], okey: "p0" }, 2, 6.8, 5.5, { mode: "stand", prop: "letter", reach: true, reachK: kCurve(f - 300, 4, 5, 3), headTilt: 0.1, expr: "smile" });
       } else {
-        // S2b: melambai dari dermaga (orbit mengelilingi [6,2.5,15.8] — kapal + asap di belakang); anak di atas peti dermaga (11,2.7,15)
+        // S2b: melambai dari dermaga (orbit mengelilingi [6,2.5,15.8] — kapal + asap di belakang); anak di atas peti dermaga (11,3.0,15) — peti di (11,15), puncak y=3,0 (world.ts; R1 anak di y=2,7 tanpa peti = melayang)
         const wavers: [Who, number, number, number, number, number][] = [
           [{ i: 21, o: PASSENGER[0], okey: "p0" }, 6, 1.2, 16, 0, 1],
           [{ i: 22, o: PASSENGER[1], okey: "p1" }, 10, 1.2, 16, 6, 1],
-          [{ i: 23, o: KID, okey: "kid" }, 11, 2.7, 15, 12, 0.72],
+          [{ i: 23, o: KID, okey: "kid" }, 11, 3.0, 15, 12, 0.72],
           [{ i: 24, o: PASSENGER[3], okey: "p3" }, 12, 1.2, 16, 18, 1],
         ];
         for (const [who, x, y, z, dl, sc] of wavers) {
@@ -220,8 +244,12 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
           const u = smooth((f - 475) / 40);
           const mx = 3 + (-0.2 - 3) * u, mz = 3.5 + (-1.2 - 3.5) * u;
           const hand = kCurve(f - 515, 4, 5, 3) * (1 - smooth((f - 530) / 15)); // serahkan f515-527, tangan turun f530-545
+          // P7 FIX1 (R1 verdict §8.6): surat LAMA lenyap tepat f530 (prop: f<530)
+          // sementara tangan masih terulur — tangan kosong. Kini surat tetap di
+          // tangan selama handover (hand>0,5, s.d. ~f537) lalu MENDARAT di meja
+          // (radioDeskLetter di world.ts, muncul f>=538) — bukan lenyap.
           put({ i: 42, o: FOLK[5], okey: "msg" }, mx, 0, mz, {
-            mode: "run", phase: (f / 30) * 0.75, prop: f < 530 ? "letter" : undefined,
+            mode: "run", phase: (f / 30) * 0.75, prop: (f < 515 || hand > 0.5) ? "letter" : undefined,
             reach: hand > 0, reachK: hand, headTilt: -0.1, expr: "nervous",
           });
         }
@@ -274,22 +302,38 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
         }
       }
       // splash di haluan saat impact (dipertahankan dari v2, f845-865)
+      // P7 FIX1 (R1 verdict §8.9): splash 7x7->10x10 (dari kamera S4b 65 m,
+      // 7 unit = ~12% H — terlalu kecil untuk "cipratan besar"). + burst
+      // putih di pendaratan es (clink 28,814/29,514, x 28/30) — es jatuh
+      // 1,0 kini terbaca mendarat, bukan lenyap.
       const u4 = clamp01((t - 28.014) / 1.4);
       if (u4 > 0 && u4 < 1) {
-        out.fx.push({ key: `splash4|${q(u4, 30)}`, cw: 800, ch: 800, draw: (p: Pen) => fxSplash(p, q(u4, 30)), x: 29, y: 2.6, z: 6.5, w: 7, h: 7 });
+        out.fx.push({ key: `splash4|${q(u4, 30)}`, cw: 800, ch: 800, draw: (p: Pen) => fxSplash(p, q(u4, 30)), x: 29, y: 2.6, z: 6.5, w: 10, h: 10 });
+      }
+      for (const [tc, cx] of [[28.814, 28], [29.514, 30]] as const) {
+        const ub = clamp01((t - tc) / 0.8);
+        if (ub > 0 && ub < 1) {
+          out.fx.push({ key: `iceburst4|${cx}|${q(ub, 30)}`, cw: 500, ch: 500, draw: (p: Pen) => fxBurst(p, q(ub, 30), "#eaf6ff", 8, 20, 90), x: cx, y: 8.3, z: 1.5, w: 4, h: 4 });
+        }
       }
       break;
     }
     case 5: { // ruang mesin (S5a) -> model (S5b) -> air sel (S5b2water) -> wajah perwira-2 (S5b2face)
       if (f < 999) {
         // S5a: kru LARI ke tangga + kru menunjuk air naik; uap tungku + keringat
-        const u = smooth((f - 890) / 60);
-        put({ i: 61, o: FOLK[5], okey: "crew1" }, -2 + 4.5 * u, 0, 1.5 - 4 * u, {
+        // P7 FIX1 (R1 verdict §8.9): kru-1 LAMA lari ke (2,5, -2,5) — TEPAT di
+        // tungku (3, -2,5), tertutup tungku di akhir lari; tangga di (2,5, -2,5)
+        // juga terkubur di tungku. Tangga PINDAH ke x=0 (world.ts, di antara
+        // tungku); kru-1 lari ke (0,5, -2,0) selama 80f (dulu 60f — di f940
+        // sudah tiba & diam, terbaca berdiri). Kru-2 reach->POINT (pointK
+        // terbaca ke arah tangga/air, bukan lengan menggantung ke bawah).
+        const u = smooth((f - 890) / 80);
+        put({ i: 61, o: FOLK[5], okey: "crew1" }, -2 + 2.5 * u, 0, 1.5 - 3.5 * u, {
           mode: "run", phase: (f / 30) * 0.75, headTilt: -0.1, expr: "shock",
         });
         const rk = kCurve(f - 910, 4, 5, 3);
         put({ i: 62, o: FOLK[2], okey: "crew2" }, -1, 0, 0.5, {
-          mode: "stand", reach: rk > 0, reachK: rk, headTilt: 0.25, expr: rk > 0.5 ? "shock" : "nervous",
+          mode: "stand", point: rk > 0, pointK: rk, headTilt: 0.25, expr: rk > 0.5 ? "shock" : "nervous",
         });
         // uap tungku (fxLines steam, intensitas 2) + keringat kru-2
         const st = (f - 890) / 109;
@@ -324,17 +368,20 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
       const [px, pz] = boat2(t);
       if (f < 1220) {
         // S6a: pendayung (profile row) + penimba (timba, siklus 45f) + anak duduk
+        // P7 FIX1 (R1 verdict §8.9): penyintas DULU di y=0,15 — bersembunyi di
+        // balik bibir sekoci (gunwale) dari kamera S6a. Naik ke y=0,5 (duduk di
+        // bangku/thwart, badan atas + dayung/ember terbaca di atas bibir).
         const [rx, rz] = boatAxis(px, pz, 0);
         const [bx2, bz2] = boatAxis(px, pz, -1.2); // penimba di buritan
         const [kx, kz] = boatAxis(px, pz, 1.2); // anak di haluan
-        putSide({ i: 71, o: FOLK[5], okey: "f5" }, rx, 0.15, rz, {
+        putSide({ i: 71, o: FOLK[5], okey: "f5" }, rx, 0.5, rz, {
           mode: "row", pose: ((f - 1133) / 45) % 1, expr: "nervous",
         }, 1, false);
         const scoop = 0.5 + 0.5 * Math.sin((2 * Math.PI * (f - 1133)) / 45); // timba: turun-angkat 45f/siklus
-        putAir({ i: 72, o: FOLK[2], okey: "f2" }, bx2, 0.15, bz2, {
+        putAir({ i: 72, o: FOLK[2], okey: "f2" }, bx2, 0.5, bz2, {
           mode: "stand", reach: true, reachK: scoop, headTilt: 0.2, expr: "nervous",
         });
-        putAir({ i: 73, o: KID, okey: "kid" }, kx, 0.15, kz, {
+        putAir({ i: 73, o: KID, okey: "kid" }, kx, 0.5, kz, {
           mode: "sit", expr: "sad", headTilt: 0.15,
         }, 0.72);
       } else {
@@ -359,38 +406,41 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
       const [px, pz] = boat2(t);
       if (f < 1363) {
         // S7a: pendayung + penyintas menoleh ke kapal (kapal menjulang di latar)
+        // P7 FIX1: y 0,15->0,5 (sama seperti S6a — di atas bibir sekoci).
         const [rx, rz] = boatAxis(px, pz, 0);
         const [sx, sz] = boatAxis(px, pz, -1.2);
-        putSide({ i: 71, o: FOLK[5], okey: "f5" }, rx, 0.15, rz, { mode: "row", pose: ((f - 1308) / 40) % 1, expr: "nervous" }, 1, false);
-        putAir({ i: 72, o: FOLK[2], okey: "f2" }, sx, 0.15, sz, { mode: "stand", expr: "nervous", look: -0.5, headTilt: -0.1 });
+        putSide({ i: 71, o: FOLK[5], okey: "f5" }, rx, 0.5, rz, { mode: "row", pose: ((f - 1308) / 40) % 1, expr: "nervous" }, 1, false);
+        putAir({ i: 72, o: FOLK[2], okey: "f2" }, sx, 0.5, sz, { mode: "stand", expr: "nervous", look: -0.5, headTilt: -0.1 });
       } else if (f < 1418) {
         // S7a2: penyintas menunjuk KAPAL (mirror: menunjuk ke kiri layar)
         const [sx, sz] = boatAxis(px, pz, -1.2);
         const pk = kCurve(f - 1370, 4, 5, 3);
-        putAir({ i: 72, o: FOLK[2], okey: "f2" }, sx, 0.15, sz, {
+        putAir({ i: 72, o: FOLK[2], okey: "f2" }, sx, 0.5, sz, {
           mode: "stand", point: pk > 0, pointK: pk, headTilt: -0.1,
           expr: pk > 0.5 ? "sad" : "shock",
         }, 1, true);
         const [rx, rz] = boatAxis(px, pz, 0);
-        putSide({ i: 71, o: FOLK[5], okey: "f5" }, rx, 0.15, rz, { mode: "row", pose: ((f - 1363) / 40) % 1, expr: "nervous" }, 1, false);
+        putSide({ i: 71, o: FOLK[5], okey: "f5" }, rx, 0.5, rz, { mode: "row", pose: ((f - 1363) / 40) % 1, expr: "nervous" }, 1, false);
       } else if (f < 1530) {
         // S7b: PATAH — penunjuk foreground + pendayung + tangan ke wajah; debris + flash + shock + smear + splash
         const [rx, rz] = boatAxis(px, pz, 0);
         const [sx, sz] = boatAxis(px, pz, -1.2);
         const [hx, hz] = boatAxis(px, pz, 1.2);
-        putSide({ i: 71, o: FOLK[5], okey: "f5" }, rx, 0.15, rz, { mode: "row", pose: ((f - 1418) / 30) % 1, expr: "shock" }, 1, false);
-        putAir({ i: 72, o: FOLK[2], okey: "f2" }, sx, 0.15, sz, { mode: "stand", point: true, pointK: 1, headTilt: -0.1, expr: "shock" }, 1, true);
+        putSide({ i: 71, o: FOLK[5], okey: "f5" }, rx, 0.5, rz, { mode: "row", pose: ((f - 1418) / 30) % 1, expr: "shock" }, 1, false);
+        putAir({ i: 72, o: FOLK[2], okey: "f2" }, sx, 0.5, sz, { mode: "stand", point: true, pointK: 1, headTilt: -0.1, expr: "shock" }, 1, true);
         const sk = smooth((f - 1450) / 40);
-        putAir({ i: 73, o: KID, okey: "kid" }, hx, 0.15, hz, { mode: "stand", shield: true, shieldK: 1, headTilt: -0.2, expr: sk > 0.5 ? "sad" : "shock" }, 0.72);
-        // efek #5: debris 3 (patahan kapal) + flash 3 (cahaya roket di titik patah) + shock 2 (gelombang kejut) + smear (patahan)
+        putAir({ i: 73, o: KID, okey: "kid" }, hx, 0.5, hz, { mode: "stand", shield: true, shieldK: 1, headTilt: -0.2, expr: sk > 0.5 ? "sad" : "shock" }, 0.72);
+        // efek #5: debris 3 (patahan kapal) + flash 3 (cahaya di titik patah) + smear (patahan)
+        // P7 FIX1 (R1 verdict §8.9): shock7 (cincin kuning mengembang) DIHAPUS
+        // — terbaca sebagai bulan/cincin ambigu, bukan gelombang kejut. Yang
+        // tinggal: debris + flash starburst DI TITIK PATAH (0,10,0)/(0,12,0)
+        // + splash DI TITIK PATAH (0,3,0, baru) + burst roket MERAH di posisi
+        // roket (6, rk7.y, 4). Patah harus terbaca: garis patah + splash +
+        // roket meledak — bukan cincin kuning.
         const ud = (f - 1418) / 60;
         if (ud >= 0 && ud < 1) {
           out.fx.push({ key: `debris7|${q(ud, 30)}`, cw: 500, ch: 500, draw: (p: Pen) => fx(p, "debris", ud, 3), x: 0, y: 10, z: 0, w: 6, h: 6 });
           out.fx.push({ key: `flash7|${q(ud, 30)}`, cw: 500, ch: 500, draw: (p: Pen) => fx(p, "flash", ud, 3), x: 0, y: 12, z: 0, w: 6, h: 6 });
-        }
-        const us = (f - 1418) / 45;
-        if (us >= 0 && us < 1) {
-          out.fx.push({ key: `shock7|${q(us, 30)}`, cw: 600, ch: 600, draw: (p: Pen) => fx(p, "shock", us, 2), x: 0, y: 8, z: 0, w: 8, h: 8 });
         }
         if (f < 1423) {
           const sm = (f - 1418) / 5;
@@ -399,7 +449,7 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
         // splash haluan menukik + burst roket (dipertahankan dari v2)
         const u7 = clamp01((t - 47.253) / 1.5);
         if (u7 > 0 && u7 < 1) {
-          for (const [x, z] of [[8, 2], [24, -2]] as const)
+          for (const [x, z] of [[8, 2], [24, -2], [0, 0]] as const)
             out.fx.push({ key: `splash7|${x}|${q(u7, 30)}`, cw: 800, ch: 800, draw: (p: Pen) => fxSplash(p, q(u7, 30)), x, y: 3, z, w: 8, h: 8 });
         }
         const rk7 = rocketAt(t);
@@ -409,17 +459,18 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
         }
       } else if (f < 1586) {
         // S7c: aftermath — penimba + penyintas muram duduk + pendayung beristirahat
+        // P7 FIX1: y 0,15->0,5 (di atas bibir sekoci, sama seperti S6a/S7a).
         const [rx, rz] = boatAxis(px, pz, 0);
         const [sx, sz] = boatAxis(px, pz, -1.2);
         const [hx, hz] = boatAxis(px, pz, 1.2);
         const scoop = 0.5 + 0.5 * Math.sin((2 * Math.PI * (f - 1530)) / 45);
-        putAir({ i: 72, o: FOLK[2], okey: "f2" }, sx, 0.15, sz, { mode: "stand", reach: true, reachK: scoop, headTilt: 0.2, expr: "sad" });
-        putAir({ i: 71, o: FOLK[5], okey: "f5" }, rx, 0.15, rz, { mode: "sit", expr: "sad", headTilt: 0.25 });
-        putAir({ i: 73, o: KID, okey: "kid" }, hx, 0.15, hz, { mode: "sit", expr: "sad", headTilt: 0.2 }, 0.72);
+        putAir({ i: 72, o: FOLK[2], okey: "f2" }, sx, 0.5, sz, { mode: "stand", reach: true, reachK: scoop, headTilt: 0.2, expr: "sad" });
+        putAir({ i: 71, o: FOLK[5], okey: "f5" }, rx, 0.5, rz, { mode: "sit", expr: "sad", headTilt: 0.25 });
+        putAir({ i: 73, o: KID, okey: "kid" }, hx, 0.5, hz, { mode: "sit", expr: "sad", headTilt: 0.2 }, 0.72);
       } else {
         // S7c2: REACTION SHOT — wajah muram CU (sad, ~40% H)
         const [sx, sz] = boatAxis(px, pz, -1.2);
-        putAir({ i: 72, o: FOLK[2], okey: "f2" }, sx, 0.15, sz, { mode: "stand", reach: true, reachK: 0.3, headTilt: 0.15, expr: "sad" });
+        putAir({ i: 72, o: FOLK[2], okey: "f2" }, sx, 0.5, sz, { mode: "stand", reach: true, reachK: 0.3, headTilt: 0.15, expr: "sad" });
       }
       break;
     }
@@ -482,7 +533,15 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
       const [x2, z2] = onCarpathia(t, 18, -2);
       const [x3, z3] = onCarpathia(t, 19, 2.5);
       put({ i: 101, o: KID, okey: "kid" }, x1, 7.45, z1, { mode: "stand", expr: "relief", wave: 0.5 + 0.5 * Math.sin(t * 8) }, 0.72);
-      put({ i: 102, o: OFFICER, okey: "off" }, x2, 7.45, z2, { mode: "stand", expr: "relief" });
+      // P7 FIX1 (R1 verdict §8.10): perwira MENUNJUK matahari terbit — di R1
+      // kode case 10 tidak punya point sama sekali (hanya expr "relief").
+      // Point kCurve mulai f2245 (10f setelah cut, biar pose settle dulu);
+      // arah default (tanpa mirror) = lengan diagonal ke kanan-atas layar,
+      // ke arah cakram matahari (golden sunDisc ada di arah look kamera).
+      const pk10 = kCurve(f - 2245, 4, 5, 3);
+      put({ i: 102, o: OFFICER, okey: "off" }, x2, 7.45, z2, {
+        mode: "stand", point: pk10 > 0, pointK: pk10, expr: "relief",
+      });
       put({ i: 103, o: PARENT, okey: "mom" }, x3, 7.45, z3, { mode: "stand", carry: true, expr: "relief", headTilt: -0.1 });
       break;
     }

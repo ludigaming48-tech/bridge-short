@@ -70,17 +70,19 @@ export const LIGHTS: Record<"day" | "golden" | "night" | "storm" | "dusk" | "ind
   },
   // ---- checklist #7 (v3): night / storm / dusk / indoor ----
   // hemiI/sunI are authored for the world.ts night dimming (x0.45 hemi, x0.22
-  // sun on night shots): night matches the old day-preset night look
-  // (hemi 0.55*0.45 = 0.25, sun 3.2*0.22 = 0.70); storm is darker still,
-  // dusk a touch brighter (pre-dawn glow), indoor is warm low-key with the
-  // room PointLights (world.ts) carrying the illumination.
+  // sun on night shots). P7 FIX1 (R1 verdict §8.3): the old night values
+  // (hemi 0.55*0.45 = 0.25, sun 3.2*0.22 = 0.70) reproduced the v2 look L
+  // rejected as too dark — jreng R1: 1/62 PASS, lum_mean 15-70 vs bar >=120.
+  // Re-fit (starting values, to be PROVEN by Tahap 0.5 stills, not final):
+  // hemi 0.9*0.45 = 0.41, sun 4.5*0.22 = 0.99; toon lit/shade/lift lifted
+  // so faces/berg read as moonlit blue, not black. Storm/dusk untouched.
   night: {
     az: 210, el: 35,
-    lit: [0.55, 0.62, 0.85], shade: [0.10, 0.13, 0.22], lift: [0.02, 0.025, 0.04], lambert: 0.35, sideK: 0.84, term: 0.2,
-    charTint: [0.85, 0.9, 1.05], charShade: 0.75, charGrad: 0.09, bodyGrad: 0.24, sideTint: [0.85, 0.88, 0.98],
+    lit: [0.75, 0.82, 1.0], shade: [0.22, 0.26, 0.38], lift: [0.05, 0.06, 0.09], lambert: 0.35, sideK: 0.84, term: 0.2,
+    charTint: [0.85, 0.9, 1.05], charShade: 0.85, charGrad: 0.09, bodyGrad: 0.24, sideTint: [0.85, 0.88, 0.98],
     blob: [0.2, 0.22, 0.3], actorShadow: false,
-    top: "#04060d", hor: "#14294e", skyCurve: [0.0, 0.5, 0.6], fog: "#0a1226", fogNear: 40, fogFar: 380, sunDisc: "#000000",
-    sunCol: "#a8c0e8", sunI: 3.2, sky: "#8fa8d8", ground: "#0a1424", hemiI: 0.55,
+    top: "#0a1226", hor: "#1e3a66", skyCurve: [0.0, 0.5, 0.6], fog: "#101c33", fogNear: 40, fogFar: 380, sunDisc: "#000000",
+    sunCol: "#a8c0e8", sunI: 4.5, sky: "#8fa8d8", ground: "#0a1424", hemiI: 0.9,
     bias: -0.00025, normalBias: 0.015,
   },
   storm: {
@@ -146,8 +148,11 @@ export const LOOK: Record<"day" | "golden" | "night" | "storm" | "dusk" | "indoo
   // ---- checklist #7 (v3) ----
   night: {
     // the old world.ts NIGHT_SKY stops, now a shared preset (shots 1/3b/4/6/7a)
-    sky: { c: ["#04060d", "#070d1d", "#14294e", "#0e1e3a", "#030510"], e: [0, 3, 8, 16, 40] },
-    water: { near: "#0a2036", mid: "#0d2a4a", far: "#081426", crest: "#3a6a8a", trough: "#040a14", glint: "#cfe0ff", shade: [0.3, 0.36, 0.5] },
+    // P7 FIX1 (R1 verdict §8.3): re-fit — horizon #14294e->#1e3a66, water
+    // near #0a2036->#123350, mid #0d2a4a->#17456e, crest #3a6a8a->#5a8ab0.
+    // Still reads as night (moonlit blue); the old stops crushed to black.
+    sky: { c: ["#0a1226", "#0e1a33", "#1e3a66", "#16294d", "#060a18"], e: [0, 3, 8, 16, 40] },
+    water: { near: "#123350", mid: "#17456e", far: "#081426", crest: "#5a8ab0", trough: "#040a14", glint: "#cfe0ff", shade: [0.3, 0.36, 0.5] },
     cloud: { lit: "#2a3a55", mid: "#1a2638", shade: "#0d1526" },
     bounce: [0, 0, 0],
     sat: 1.0,

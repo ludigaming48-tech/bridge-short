@@ -172,7 +172,10 @@ const LEAD = 2 / FPS;
  *  every expression swap (the shut frames hide the swap) */
 const LID = [0.5, 1, 1, 0.5];
 const SWAPS: Record<number, number[]> = { 4: [16.17, 17.3], 5: [19.48, 20.6], 6: [21.9, 23.7], 7: [29.4, 30.6], 8: [SNAP] };
-const lidAt = (t: number, i: number, swaps: number[] = []) => {
+/** P7 FIX1 (R1 verdict §8.4): blink was never wired into Titanic — `lidAt` lived
+ *  unexported in bridge/cast.ts and only `column`/`sitters` used it. Exported so
+ *  `titanic/cast.ts` can pass `blink: lidAt(t, who.i)` for every character. */
+export const lidAt = (t: number, i: number, swaps: number[] = []) => {
   const f = Math.round(t * FPS);
   for (const ts of swaps) { const k = f - Math.round((ts - LEAD) * FPS) + 1; if (k >= 0 && k < 4) return LID[k]; }
   let s = Math.round(-60 * hh(i, 9));

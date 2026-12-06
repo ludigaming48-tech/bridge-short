@@ -107,10 +107,12 @@ export const TitanicShort: React.FC = () => {
   const kit = useKit();
   // v3 overlay labels (P7/P21, kotak krem gaya Katanya): satu label per beat,
   // maks ~4 dtk, hilang saat beat berganti. Jendela frame (Tigor):
-  // "02.20" f1310-1428 (S7a, penanda waktu P24) · "1.500 TEWAS" f1481-1560 ·
+  // "02.20" f1310-1417 (S7a, penanda waktu P24) · "1.500 TEWAS" f1481-1560 ·
   // "700 SELAMAT" f1560-1642 (S7c) · "1 DEK TERLALU PENDEK" f2194-2235 (S8b).
+  // P7 FIX1 (R1 verdict §8.3): "02.20" LAMA berakhir f1428 — 10f KE DALAM
+  // break (BREAK_T f1418). Akhiri f1417 (S3D-3: nothing new sebelum cut).
   const lbl = (() => {
-    for (const [a, b, s] of [[1310, 1428, "02.20"], [1481, 1560, "1.500 TEWAS"], [1560, 1642, "700 SELAMAT"], [2194, 2235, "1 DEK TERLALU PENDEK"]] as const)
+    for (const [a, b, s] of [[1310, 1417, "02.20"], [1481, 1560, "1.500 TEWAS"], [1560, 1642, "700 SELAMAT"], [2194, 2235, "1 DEK TERLALU PENDEK"]] as const)
       if (f >= a && f < b) return s;
     return null;
   })();
