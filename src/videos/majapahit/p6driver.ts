@@ -236,7 +236,11 @@ export function drive(whoI: number, shotId: number, f: number, stride = 1): Driv
       // pointFar/pointDown/fistRaise tetap diagonal.
       if (active === "pointUp" || active === "sumpah") fo.pointUp = true;
       // FIX8 #6 (f1585 w72 shakeFist): KEPALAN padat (toon fist), bukan jari.
-      if (active === "fistRaise" || active === "shakeFist") fo.fist = true;
+      // FIX8 #6 (f550 sumpah): sumpah JUGA kepalan — kriteria gate p6_qa.js
+      // f550: "Lengan GM LURUS KE ATAS, kepalan di atas kepala; BUKAN wave
+      // (telapak terbuka)". Komentar desain lama "telapak terbuka" DICABUT
+      // (bertentangan dengan gate); sumpah = kepalan tegak.
+      if (active === "fistRaise" || active === "shakeFist" || active === "sumpah") fo.fist = true;
       so.pointK = fo.pointK;
       break;
     case "handOver": // sh puncak 1.54
