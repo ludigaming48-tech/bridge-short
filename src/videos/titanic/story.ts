@@ -272,9 +272,9 @@ const zoom = (pos: V3, look: V3, fov: number, k: number, rest: Partial<Cam> = {}
 // S1a: P21-fix DIPERTAHANKAN (pushK 0.0075 + pan easeOut 0,8 — hook 0-3 dtk
 // hampir diam di v2, pan adalah kontributor utama diff). S1a2: glide 51f ke
 // CU (dist 7,6 -> 2,2 m, wajah ~30% H). S1b: v2 S1b, pushK 0.0012 -> 0.0025.
-const S1a = (f: number) => { const u = clamp01(f / 103); const ue = easeOut(u); return dolly([28.4, 19.0, 5.2], [27 + 0.8 * ue, 22.6, 0], pushK(f, 0, 0.0075), { fov: 44 }); }; // P7 FIX1 (R1 verdict §8.1): start LEBIH DEKAT — posisi lama [29,15, 16,75, 9,45] 11 m dari sarang, f26 wide pengintai ~5% H. Kini 5,9 m: hook terbaca sejak f26, kapal tetap terbangun lewat tiang + sarang.
-const S1a2 = (f: number) => dolly([28.0, 21.5, 1.8], [26.7, 22.5, -0.6], 1, { fov: 42 }); // P7 FIX1: re-aim ke titik tengah pengintai–lonceng (26,75, 22,5, -0,6) — pengintai kini off-axis (26,5, 21,5, -0,4); tiang (27, z 0) ~5° di luar sumbu wajah, BUKAN membelahnya. fov 42.
-const S1b = (f: number) => dolly([28.0, 21.5, 1.8], [26.7, 22.5, -0.6], pushK(f, 103, 0.0025), { fov: 42 }); // P7 FIX1: sama dengan S1a2 + pushK (ujung f214 dist ~2,9 m, unit kepala+bahu ~40% H)
+const S1a = (f: number) => dolly([24.2, 21.8, 3.4], [26.7, 22.6, -0.4], pushK(f, 0, 0.008), { fov: 44 }); // P7 FIX2 (F2-1): ORBIT samping sumbu tiang — kamera lama [28,4,19,5,2] memandang SEPANJANG garis muka→tiang (dot 0,94, tiang belah muka f26/f800). Kini di sisi −x/+z, tegak lurus garis muka→tiang: f26 kepala ~16%H, tiang di tepi kanan (gap 0,43 ndc dari muka). pushK 0,008 (0,009 memotong puncak kepala f103).
+const S1a2 = (f: number) => dolly([23.0, 22.1, 4.3], [26.55, 22.15, 0.0], 1, { fov: 52 }); // P7 FIX2 (F2-1/F2-11): ORBIT + wide — kandidat C4 (probe cam-probe.js): muka 8,3%H, tiang gap 0,14 ndc dari muka, plat "30 METER" UTUH (semua sudut IN), lonceng 7,7%H. Re-aim midpoint fix1 GAGAL TOTAL (tiang di tengah muka).
+const S1b = (f: number) => dolly([25.3, 22.5, 1.5], [26.7, 22.7, -0.5], pushK(f, 103, 0.0025), { fov: 42 }); // P7 FIX2 (F2-1): ORBIT — f150 kepala 29,6%H, tiang OUT 18,5°, lonceng 22,8%H (probe). Blink f742–750 LOLOS, jangan utak-atik.
 // shot 2 (v3): departure — gangplank tracking -> ticket CU -> orbit on deck
 const S2a = (f: number) => { // TRACKING keluarga naik gangplank (bukan wide dermaga v2): kamera mengikuti dari [-8,4,20] ke [-3,9,10] sambil look naik ke dek (17% -> 37% H)
   const u = smooth((f - 214) / 76);
@@ -282,33 +282,41 @@ const S2a = (f: number) => { // TRACKING keluarga naik gangplank (bukan wide der
 };
 const S2a2 = (f: number) => dolly([3.5, 8.4, 8.5], [2, 7.8, 4.5], pushK(f, 290, 0.0025), { fov: 40 }); // insertCU tiket: perwira cek tiket di puncak gangplank (~32% H) + penumpang menyerahkan tiket
 const S2b = (f: number) => {
-  // P7 FIX1 (R1 verdict §8.10): orbit LAMA (a -0,5..0,5, look = wavers)
-  // menaruh kamera di SISI wavers (melihat -x) — cerobong (elevasi 28°,
-  // 37° di luar sumbu) + asap tak pernah masuk frame. Kini kamera di sisi
-  // dermaga (+z, a 1,05..1,95) melihat ke kapal (-z): wavers di depan,
-  // cerobong (alas y~10, elevasi ~14°) + asap di belakang mereka di frame
-  // atas; look diangkat ke y 3,8 (wavers tetap utuh: kepala -6°, kaki -22°).
+  // P7 FIX2 (F2-7): orbit LAMA pusat [6,2,5,15,8] r=6,5 — anak di (11,3,15)
+  // 35,3° di luar sumbu + waver-2 33,8° di luar + cerobong 37–44° di luar (probe
+  // cam-probe.js, firsthand f410: hanya 1 waver). Kini orbit di sekitar PUSAT
+  // grup waver [9,5,2,5,15,5], r=9,5, kamera y 3,5, look y 4,5, fov 56: anak
+  // 11,4° dari sumbu sepanjang orbit, cerobong haluan ~26° di atas sumbu
+  // (dalam half-V 28°), asap atas masuk. Saputangan SUDAH ADA di toon.ts:1035
+  // (pass letter di waveHand, fix1) — hanya perlu anaknya masuk frame.
+  // P7 FIX2 (F2-7, revisi probe f410): anak+ saputangan TERBUKTI, TAPI asap
+  // TIDAK terlihat — cerobong di 2%H (tepi atas), asap (y 19–31) DI LUAR frame
+  // atas. Dongakkan kamera: look y 4,5→6,0 + fov 56→60 — cerobong turun ke
+  // ~15%H, asap bawah (y 19–22) masuk 5–15%H; pelambai turun ~10%H (masih frame).
   const a = 1.05 + 0.9 * glide((f - 362) / 97);
-  const pos: [number, number, number] = [6 + 6.5 * Math.cos(a), 4.5, 15.8 + 6.5 * Math.sin(a)];
-  const look: [number, number, number] = [6, 3.8, 14.0];
-  return { pos, look, fov: 50 };
-}; // ORBIT penumpang melambai di dermaga (≥1 orbit/video, #3); radius 6,5 m -> penumpang ~31% H; kapal + asap di belakang
+  const pos: [number, number, number] = [9.5 + 9.5 * Math.cos(a), 3.5, 15.5 + 9.5 * Math.sin(a)];
+  const look: [number, number, number] = [9.5, 6.0, 14.5];
+  return { pos, look, fov: 60 };
+}; // ORBIT penumpang melambai di dermaga (≥1 orbit/video, #3); radius 9,5 m -> grup waver + anak + cerobong + asap satu frame
 // shot 3 (v3): radio room (keep v2, pushK -> lantai) -> ice field -> WHIP to lookout CU
 const S3a = (f: number) => dolly([0.8, 2.0, 3.8], [-0.3, 1.6, -1.7], pushK(f, 459, 0.0025), { fov: 52 }); // P7 R2: operator di tengah, kunci + jam dinding + lampu masuk frame
-const S3b = (f: number) => dolly([28.0, 22.2, 2.0], [26.7, 22.7, -0.6], pushK(f, 546, 0.0025), { fov: 42 }); // P7 FIX1: re-aim ke titik tengah pengintai–lonceng — pengintai CU memindai ladang es dengan teleskop lalu menurunkannya + menunjuk; tiang kini di luar sumbu wajah.
-const S3b2 = (f: number) => dolly([20, 4, 40], [28, 2, -7], pushK(f, 610, 0.0025), { fov: 52, roll: whipRoll(f, 610, 6, 0.05) }); // P7 FIX1: WHIP S3b->S3b2 — look LAMA [0,3,0] membidik tengah kapal + cerobong, BUKAN haluan membelah air; berg 0 (26,-14) ~25° off-axis (di luar half-FOV). Look baru [28,2,-7]: haluan (x~30) + berg 0 dalam satu frame (~6° terpisah); floes di latar.
+const S3b = (f: number) => dolly([25.4, 22.5, 1.6], [26.7, 22.7, -0.5], pushK(f, 546, 0.0025), { fov: 42 }); // P7 FIX2 (F2-1): ORBIT — f580 kepala 26,5%H, tiang OUT 16,6°, lonceng 21,1%H (probe). Lengan menunjuk baru aktif f595 (pointK kCurve f−595) — probe f580 muka/tiang + f605 lengan.
+const S3b2 = (f: number) => dolly([24, 6, 48], [32, 2, -8], pushK(f, 610, 0.0025), { fov: 52, roll: whipRoll(f, 610, 6, 0.05) }); // P7 FIX2 (F2-6): MUNDUR + LEBAR — kamera lama [20,4,40] look [28,2,−7] membaca midship (superstruktur dominan). Kini haluan ~4,4° + gunung es ~5,7° dari sumbu, floes masuk frame (probe).
 // shot 4 (v3): bell pull (P21-fix, COBA pushK lantai) -> bell insert + shout -> collision
 // S4a: #2 COBA naikkan pushK 0.00154 -> 0.0025 (lantai); cek framing via
 // stills f740/f755 — bila wajah keluar kiri (seperti f810 v2), PERTAHANKAN
 // 0.00154 + laporkan pengecualian (gerak S4a didominasi pan, bukan push).
-const S4a = (f: number) => { const u = clamp01((f - 677) / 163); return dolly([28.1, 21.7, 2.3], [26.7 + 0.25 * u, 22.6, -0.6], pushK(f, 677, 0.0025), { fov: 42 }); }; // P7 FIX1: re-aim off-axis (pengintai–lonceng); framing tak lagi didominasi tiang-belah-wajah — pushK 0,0025 dipertahankan (defect Fase 1 "pushK vs 0,00154" DIPUTUS MOOT di verdict R1 §7).
-const S4a2 = (f: number) => dolly([28.3, 23.3, 1.9], [26.75, 23.0, -0.65], pushK(f, 760, 0.0025), { fov: 42 }); // P7 FIX1: insertCU lonceng — tarik kamera (dist lonceng ~3,0 m: lonceng ~30% H, bukan 70% frame) + look di titik tengah lonceng–wajah: unit kepala+bahu pengintai ~40% H di tepi frame (REACTION SHOT, #6).
+const S4a = (f: number) => dolly([25.5, 22.8, 1.3], [26.7, 23.0, -0.55], pushK(f, 677, 0.0025), { fov: 42 }); // P7 FIX2 (F2-1): ORBIT — f720 kepala 31,3%H, tiang OUT 16,4°, lonceng 24%H (probe).
+const S4a2 = (f: number) => dolly([25.7, 22.9, 1.2], [26.75, 23.2, -0.6], pushK(f, 760, 0.0025), { fov: 42 }); // P7 FIX2 (F2-1): ORBIT insert lonceng — f800 kepala 34,7%H (<40%), tiang OUT 17°, lonceng 26%H (probe). Kamera lama [28,3,23,3,1,9] menaruh tiang 3,6° dari sumbu = belah muka.
 const S4b = (f: number) => { const sh = shakeXY(f, 832, 867, 0.04, 1.2); return dolly([52, 9, 62], [28 + sh[0], 3 + sh[1], -6], pushK(f, 840, 0.0025), { fov: 48, roll: shakeK(f, 832, 867, 0.02, 1.2) }); }; // shakeXY (#3, look/pos) + shakeK roll saat impact f840 (28,014 dtk, onset "berbelok")
 // shot 5 (v3): ENGINE ROOM (baru, H-V3-3) -> model room (perwira + model) -> insert air sel -> wajah perwira-2
 const S5a = (f: number) => dolly([3.5, 2.2, 4.5], [-1, 1.5, -1], pushK(f, 890, 0.0025), { fov: 52 }); // ruang mesin: tungku oranye + kru berlari + air naik di kaki (~30% H)
-const S5b = (f: number) => dolly([-11, 6, 13], [-14.5, 4.6, 0.5], pushK(f, 999, 0.0025), { fov: 48 }); // P7 FIX1: TARIK kamera (dist ~13 m, dulu ~7,3 m) — tampilkan 5 sel banjir + sel kering + pelat "16 KOMPARTEMEN" (y 8,8) + perwira UTUH (dulu terpotong bawah, hanya 2 balok biru terlihat). Look di tengah vertikal model (y 4,6).
+const S5b = (f: number) => dolly([-9, 4.0, 12], [-15, 2.2, 2.0], pushK(f, 999, 0.0025), { fov: 50 }); // P7 FIX2 (F2-9, revisi probe f1030): kamera LAMA [−10,3,5,9,5] fov 46 — perwira (−16,3) 12,6° di kiri sumbu (half-H 13,4°) = SELIP di tepi kiri (0–8% lebar). Perwira HARUS di kiri plat (x<−16) agar tidak menutupi angka "5". Solusi: MUNDUR + LEBAR — kamera [−9,4,12] fov 50 (jarak 11,8 m, half-H 14,7°) → perwira ~9,5° (65% ke tepi, ~18% lebar, UTUH ~20%H) + plat "5 KOMPARTEMEN" UTUH.
 const S5b2water = (f: number) => dolly([-12, 4.0, 9], [-12.25, 2.2, 0], pushK(f, 1066, 0.0025), { fov: 40 }); // P7 FIX1: TARIK kamera (dist ~9,1 m, dulu ~6 m: muka kotak air 5,4 tinggi MELUAP dari frame 4,4 tinggi = VOID biru 100%). Look di garis permukaan air (y~2,2): garis permukaan + dinding sel di atas + sel kering di samping masuk frame.
-const S5b2face = (f: number) => dolly([-17.5, 2.8, 5.5], [-18, 1.8, 3.5], pushK(f, 1100, 0.0025), { fov: 40 }); // P7 FIX1: look LAMA y=3,2 — 1,4 DI ATAS kepala perwira-2 (y~1,8) = frame biru kosong. Look kini DI WAJAH (y 1,8); kamera turun ke tinggi wajah.
+const S5b2face = (f: number) => dolly([-17.5, 2.8, 5.5], [-18, 1.5, 3.5], pushK(f, 1100, 0.0025), { fov: 40 }); // P7 FIX1: look LAMA y=3,2 — 1,4 DI ATAS kepala perwira-2 (y~1,8) = frame biru kosong. Look kini DI WAJAH (y 1,8); kamera turun ke tinggi wajah.
+  // P7 FIX2 (F2-5, revisi probe f1115): CUT TERBUKTI (wajah ~26%H, khawatir ✓) TAPI
+  // wajah 52–78%H = MENYENTUH band subtitle 62–75%H (P29 — v6 lesson #1). Turunkan
+  // look y 1,8→1,5 (wajah naik ~19%H → ~33–59%H, di atas band subtitle).
 // shot 6 (v3): lifeboat DIAGONAL side-tracking (CU rower) -> deck + davit
 // Kenney canoe, sumbu lokal Z; ry=1.1 -> sumbu dunia (0.89, 0, 0.45). Kamera
 // DIAGONAL ~45° ke sumbu (bukan sepanjang sumbu: lean dayung searah kamera =
@@ -319,7 +327,12 @@ const S6a = (f: number) => {
   const d = boatDriftAt(f / FPS);
   const px = 4 - d * 0.7, pz = 10 + d * 0.25, u = (f - 1133) / 87;
   const bx = px + 0.89 * (u * 1.5), bz = pz + 0.45 * (u * 1.5);
-  return dolly([bx + 4.75, 2.4, bz - 1.55], [bx, 1.8, bz], pushK(f, 1133, 0.0025), { fov: 46 });
+  return dolly([bx + 7.1, 3.8, bz - 2.3], [bx, 1.2, bz], pushK(f, 1133, 0.0025), { fov: 46 }); // P7 FIX2 (F2-10): TARIK ke ~7,5 m — kamera lama 5 m: sekoci 4,8 m (diagonal 45°, proyeksi 3,4 m) > lebar frame 2,38 m → sekoci meluap, penghuni terpotong tepi, ember 22,6° di luar frame (probe). Kini sekoci ~96% lebar frame, pendayung + penimba + ember + anak masuk frame.
+  // P7 FIX2 (F2-10, revisi probe f1175): sekoci masuk frame ✓ TAPI kamera y=2,3
+  // TERLALU RENDAH — penghuni DUDUK, hanya kepala mengintip di atas gunwale
+  // (2 kepala kecil di tepi kanan, anak + ember + dayung TIDAK terlihat). Naikkan
+  // kamera y 2,3→3,8 + turunkan look y 1,8→1,2 (menunduk ke DALAM sekoci) agar
+  // pendayung + penimba + anak + ember + dayung terbaca.
 };
 const S6b = (f: number) => dolly([-3, 9, 11], [-8, 7.8, 4.5], pushK(f, 1220, 0.0025), { fov: 40 }); // kru tarik tali davit + sekoci turun (kru ~31% H); papan "KAPASITAS 1.178" di dek
 // shot 7 (v3): row away -> point at the ship -> BREAK (survivors foreground) -> aftermath -> reaction CU
@@ -327,7 +340,9 @@ const S7a = (f: number) => {
   const d = boatDriftAt(f / FPS);
   const px = 4 - d * 0.7, pz = 10 + d * 0.25, u = (f - 1308) / 55;
   const bx = px + 0.89 * (u * 1.0), bz = pz + 0.45 * (u * 1.0);
-  return dolly([bx + 4.65, 2.6, bz - 1.85], [bx - 1.5, 2.5, bz - 3], pushK(f, 1308, 0.0025), { fov: 46 });
+  return dolly([bx + 6.9, 3.8, bz - 2.6], [bx - 1.5, 1.8, bz - 3], pushK(f, 1308, 0.0025), { fov: 46 }); // P7 FIX2 (F2-10): TARIK ke ~7,4 m (alasan sama dengan S6a: 5 m terlalu dekat, sekoci meluap).
+  // P7 FIX2 (F2-10, revisi probe f1175): kamera y 2,5 TERLALU RENDAH untuk melihat
+  // ke dalam sekoci (penghuni duduk). Naikkan y 2,5→3,8 + look y 2,5→1,8.
 }; // DIAGONAL seperti S6a tapi look menembus sekoci ke arah kapal — KOREKSI
 // JUJUR: kapal TIDAK masuk frame dari kamera dekat sekoci (37° di luar sumbu;
 // sekoci 14 m dari kapal, kamera 5 m dari sekoci — geometri tak memungkinkan
@@ -367,8 +382,8 @@ const S7c2 = (f: number) => {
   return dolly([px - 0.9, 2.1, pz + 0.9], [px - 1.07, 1.7, pz - 0.54], pushK(f, 1586, 0.0025), { fov: 40 });
 }; // REACTION SHOT #2: wajah muram CU ~40% H (sad) — dist ~1,5 m
 // shot 8 (v3): pour (perwira + ceret) -> CU ceret + aliran -> insert spillover -> wajah CU -> gelas
-const S8a = (f: number) => dolly([-8.5, 3.8, 7.0], [-10.8, 2.2, 3.2], pushK(f, 1642, 0.0025), { fov: 44 }); // P7 FIX1: look LAMA [-11,2,5,2,5] menempatkan perwira 28° di luar sumbu = hanya kepala di tepi bawah. Look kini di antara dada perwira (-11, 0, 3,5) dan mulut ceret (-10,6, 2,6, 3,4): perwira UTUH (~50% H) + ceret + aliran satu frame.
-const S8a2 = (f: number) => dolly([-9.5, 3.6, 6.0], [-10.6, 2.2, 3.4], pushK(f, 1715, 0.0025), { fov: 40 }); // P7 FIX1: look LAMA [-11,4,0,2,5] membidik bidang air/udara = VOID total f1750. Look kini DI ceret + aliran (mulut ceret -10,6, 2,6, 3,4).
+const S8a = (f: number) => dolly([-9.0, 4.0, 8.5], [-10.9, 1.6, 3.3], pushK(f, 1642, 0.0025), { fov: 46 }); // P7 FIX2 (F2-3): MUNDUR — kamera lama [−8,5,3,8,7,0]: perwira 13,5%H, kaki 22,6° di luar frame bawah (firsthand f1680). Kini perwira ~32%H, kaki masuk frame; jug (jugK 3) + stream dari mulut jug + gelas satu frame.
+const S8a2 = (f: number) => dolly([-9.8, 3.0, 5.2], [-10.7, 1.9, 3.3], pushK(f, 1715, 0.0025), { fov: 44 }); // P7 FIX2 (F2-3): MUNDUR — kamera lama [−9,5,3,6,6,0]: perwira terpotong bawah, jug titik oranye di telinga (firsthand f1750). Kini jug (jugK 3, ~20 cm) + mulut jug + stream + gelas satu frame.
 const S8b = (f: number) => dolly([-4.5, 4.5, 10], [-10.3, 3.5, 1.8], pushK(f, 1788, 0.0025), { fov: 44 }); // P7 FIX1: look LAMA [-10,5,5,2,0] dari atas = hanya topi perwira + spillover datar. Kamera kini dari samping (y 4,5, z 10) + look di tengah vertikal (y 3,5): tangan menunjuk + spillover + perwira satu frame.
 const S8b2face = (f: number) => dolly([-10.2, 2.6, 6], [-10.8, 1.8, 3.5], pushK(f, 1866, 0.0025), { fov: 40 }); // P7 FIX1: look LAMA y=2,9 — 1,1 DI ATAS kepala perwira (y~1,8) = VOID total f1885. Look kini DI WAJAH (y 1,8); kamera turun ke tinggi wajah.
 const S8b2glass = (f: number) => dolly([-9.8, 2.2, 5.5], [-9.5, 0.3, 3.5], pushK(f, 1905, 0.0025), { fov: 40 }); // tilt-down ke gelas es batu + tangan menunjuk (unit ~0,6 m -> ~30% H)
@@ -427,7 +442,7 @@ const CAMS: Record<number, Key[]> = {
     { f: 890, s: S5a },
     { f: 999, cut: true, s: S5b },
     { f: 1066, cut: true, s: S5b2water },
-    { f: 1100, dur: 33, s: S5b2face },
+    { f: 1100, cut: true, s: S5b2face }, // P7 FIX2 (F2-5): CUT — tanpa cut, kamera GLIDE 33f dari S5b2water dan baru tiba di wajah f1133 (akhir shot); f1115 = 100% air (probe: wajah 42,3° di luar sumbu; firsthand f1115).
   ],
   6: [
     { f: 1133, s: S6a },
@@ -483,7 +498,7 @@ export const DOF: Dof[] = [
   { f: 890, cInf: 0, focus: () => [-1, 1.5, -1] }, // S5a engine room
   { f: 999, cInf: 0, focus: () => [-14.5, 3.2, 1.5] }, // S5b model room
   { f: 1066, cInf: 0, focus: () => [-12.25, 3.4, 0] }, // S5b2 water CU
-  { f: 1100, cInf: 0, focus: () => [-18, 3.2, 3.5] }, // S5b2 face CU
+  { f: 1100, cInf: 0, focus: () => [-18, 1.8, 3.5] }, // S5b2 face CU — P7 FIX2 (F2-5): focus y 3,2 → 1,8 (DI WAJAH; lama 1,4 di atas kepala)
   { f: 1133, cInf: 0, focus: boatFocus(1.8) }, // S6a tracking rower
   { f: 1220, cInf: 0, focus: () => [-8, 7.8, 4.5] }, // S6b davit
   { f: 1308, cInf: 0, focus: boatFocus(1.8) }, // S7a row away

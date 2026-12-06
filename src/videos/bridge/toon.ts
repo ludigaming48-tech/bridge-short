@@ -526,6 +526,11 @@ export type FrontOpts = {
    *  melambai (wave = fase ayun). */
   pointK?: number; shieldK?: number; coverK?: number; tornK?: number; reachK?: number;
   liftK?: number; waveK?: number; sweepK?: number;
+  /** P7 FIX2 (F2-3): jugK = skala ceret (jug) — 1 = ukuran lama (14u, ~5 cm,
+   * tak terlihat di S8a; stream 0,12 m = 3–4× lebih lebar dari ceret).
+   * Titanic S8a/S8a2 memakai jugK 3 (~15 cm, sebanding dengan stream).
+   * Default 1 = perilaku lama persis (Pompeii S17 tidak mengisi jugK). */
+  jugK?: number;
   /** P0-2 (PANDUAN-MIRIP-REFERENSI §3.2): mouth = override bentuk mulut per frame
    * (mouth cycle — mulut bersiklus 5–6 bentuk/detik saat VO aktif). Bila tidak
    * diisi, mulut = FACE[expr].mouth (perilaku lama persis, tidak ada yang berubah). */
@@ -542,7 +547,7 @@ const footStroke = (p: Pen, a: P2, b: P2, w: number, col: string) => {
 export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   const { phase = 0, expr = "neutral", mode = "march", look = 0, blink = false, lift = 60, prop = null, tilt = 0, headTilt = 0, wave,
     reach = false, cup = false, point = false, drink = false, touch = false, shield = false, cover = false, torn = false, carry = false,
-    pointK, shieldK, coverK, tornK, reachK, liftK, waveK, sweepK = 0, mouth,
+    pointK, shieldK, coverK, tornK, reachK, liftK, jugK, waveK, sweepK = 0, mouth,
     light = DEF_LIGHT, facing = 0, seed = 1 } = opts;
   const Bd = BUILD[o.build ?? "adult"], skin = o.skin ?? SKIN, two = Math.PI * 2, lid = lidOf(blink);
   const H = headBlob(seed, Bd.a, facing), W = 2 * H.a, HH = 2 * H.b, u = W / 100;
@@ -902,10 +907,14 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       const tilt = (liftK ?? 0) * 70, ta = rad(tilt);
       const tc = Math.cos(ta), ts = Math.sin(ta);
       const R2 = (x: number, y: number): P2 => [hx + (x - hx) * tc - (y - hy) * ts, hy + (x - hx) * ts + (y - hy) * tc];
-      const [ex, ey] = R2(hx, hy - 2 * u);
-      p.ell(ex, ey, 14 * u, 16 * u, "#a8643c", 2 * u, 0, 360, tilt);
-      p.poly([R2(hx - 6 * u, hy - 18 * u), R2(hx + 6 * u, hy - 18 * u), R2(hx + 4 * u, hy - 10 * u), R2(hx - 4 * u, hy - 10 * u)], "#a8643c", 1.8 * u);
-      p.band([R2(hx + 13 * u, hy - 14 * u), R2(hx + 17 * u, hy + 2 * u)], "#8a4f2c", 2.5 * u, 1 * u, "round");
+      // P7 FIX2 (F2-3): jugK — skala ceret (default 1). Ceret lama 14u ≈ 5 cm
+      // di dunia = titik oranye di telinga perwira (firsthand f1680/f1750).
+      // jugK 3 = ~15 cm, sebanding dengan diameter stream 0,12 m.
+      const jk = jugK ?? 1, ju = u * jk;
+      const [ex, ey] = R2(hx, hy - 2 * ju);
+      p.ell(ex, ey, 14 * ju, 16 * ju, "#a8643c", 2 * ju, 0, 360, tilt);
+      p.poly([R2(hx - 6 * ju, hy - 18 * ju), R2(hx + 6 * ju, hy - 18 * ju), R2(hx + 4 * ju, hy - 10 * ju), R2(hx - 4 * ju, hy - 10 * ju)], "#a8643c", 1.8 * ju);
+      p.band([R2(hx + 13 * ju, hy - 14 * ju), R2(hx + 17 * ju, hy + 2 * ju)], "#8a4f2c", 2.5 * ju, 1 * ju, "round");
       p.dot(hx, hy, 5.5 * u);
     } else if (prop === "loaf") {
       // P5: a fresh loaf held out to a customer (S1b) — round golden crust with

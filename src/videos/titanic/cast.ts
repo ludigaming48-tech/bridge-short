@@ -344,8 +344,13 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
         }
       } else if (f < 1066) {
         // S5b: perwira menunjuk sel banjir (mirror: menunjuk ke KIRI layar, ke arah sel)
+        // P7 FIX2 (F2-9): PINDAH ke (−16,3, 0, 3,5) — posisi lama (−14, 0, 3,5)
+        // menutupi teks plat "5 KOMPARTEMEN" (span x −16..−13) + kaki 27,2° di
+        // luar frame bawah (probe). Kini di KIRI plat (teks utuh) + perwira ~27%H
+        // (kamera F2-9). Mirror TETAP true (menunjuk sel banjir, kiri layar) —
+        // arah tunjuk DIVERIFIKASI di staging f1030.
         const pk = kCurve(f - 1010, 4, 5, 3);
-        put({ i: 63, o: OFFICER, okey: "off5" }, -14, 0, 3.5, {
+        put({ i: 63, o: OFFICER, okey: "off5" }, -16.3, 0, 3.5, {
           mode: "stand", point: pk > 0, pointK: pk, headTilt: -0.1,
           expr: pk > 0.5 ? "nervous" : "stern",
         }, 1, true);
@@ -480,13 +485,13 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
         const lk = kCurve(f - 1650, 4, 5, 3);
         const sk = smooth((f - 1680) / 35);
         put({ i: 63, o: OFFICER, okey: "off5" }, -11, 0, 3.5, {
-          mode: "stand", prop: "jug", liftK: lk, headTilt: 0.1,
-          expr: sk > 0.5 ? "shock" : "neutral",
+          mode: "stand", prop: "jug", jugK: 3, liftK: lk, headTilt: 0.1,
+          expr: sk > 0.5 ? "shock" : "nervous", // P7 FIX2 (F2-3, revisi probe f1680): "neutral" terbaca BOSAN (mata setengah tertutup + mulut datar) saat menuang. "nervous" = fokus/khawatir, cocok untuk beat tuang; "shock" masuk setelah sk>0,5.
         });
       } else if (f < 1788) {
         // S8a2: CU ceret + aliran (ceret terangkat, menuang)
         put({ i: 63, o: OFFICER, okey: "off5" }, -11, 0, 3.5, {
-          mode: "stand", prop: "jug", liftK: 1, headTilt: 0.1, expr: "shock",
+          mode: "stand", prop: "jug", jugK: 3, liftK: 1, headTilt: 0.1, expr: "shock",
         });
       } else if (f < 1866) {
         // S8b: tangan menunjuk masuk frame ke arah spillover (spillover di
@@ -530,7 +535,7 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
       // `laugh`), dewasa `smile_closed`/`relief` (v2 `smile`/`grin` terbaca
       // merayakan 1.500 kematian). Silent outro, no CTA.
       const [x1, z1] = onCarpathia(t, 20, 1);
-      const [x2, z2] = onCarpathia(t, 18, -2);
+      const [x2, z2] = onCarpathia(t, 21, -2); // P7 FIX2 (F2-12): 18→21 — posisi lama (18,−2) TEPAT DI BELAKANG ibu (19, 2,5) sepanjang arah pandang kamera (ndc x sama −0,70; probe): perwira tersembunyi 2 ronde. Kini di geladak depan terbuka (x 16..22), 15° dari ibu, ~25%H, lengan menunjuk ke kanan-atas ke arah matahari.
       const [x3, z3] = onCarpathia(t, 19, 2.5);
       put({ i: 101, o: KID, okey: "kid" }, x1, 7.45, z1, { mode: "stand", expr: "relief", wave: 0.5 + 0.5 * Math.sin(t * 8) }, 0.72);
       // P7 FIX1 (R1 verdict §8.10): perwira MENUNJUK matahari terbit — di R1
