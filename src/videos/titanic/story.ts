@@ -358,7 +358,7 @@ const S6a = (f: number) => {
   // menggantikan menunduk-dari-atas (yang tetap hanya menunjukkan kepala).
   // → FIX4 rev2: samping SAJA tidak cukup — harus TINGGI + JAUH (12 m, y 4,0).
 };
-const S6b = (f: number) => dolly([-3, 9, 11], [-8, 7.8, 4.5], pushK(f, 1220, 0.0025), { fov: 40 }); // kru tarik tali davit + sekoci turun (kru ~31% H); papan "KAPASITAS 1.178" di dek
+const S6b = (f: number) => dolly([-3, 9, 11], [-8, 7.8, 4.5], pushK(f, 1220, 0.0025), { fov: 40 }); // P7 FIX7 v2 (f1220: v1 kamera y=10 DIBATALKAN — tak perlu, wajah penumpang sudah mengintip di atas bibir di staging-08; y=10 hanya membuat sekoci menjulang). Pelat v2 pendek (0,7 m, y 8,45) di world.ts. Probe terburuk: f1220/f1260/f1300.
 // shot 7 (v3): row away -> point at the ship -> BREAK (survivors foreground) -> aftermath -> reaction CU
 const S7a = (f: number) => {
   const d = boatDriftAt(f / FPS);

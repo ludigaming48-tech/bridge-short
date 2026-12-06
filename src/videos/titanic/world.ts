@@ -491,12 +491,23 @@ export class TitanicWorld {
       // P7 FIX1 (R1 verdict §8.8): "PASITAS 1.178" terpotong kiri + "8"
       // tertutup tiang davit. Geser kanan x -8->-7 (lepas dari tiang di x=-10)
       // + kecilkan 3,4->3,0; tiang penyangga ikut.
-      this.plate1178 = makeTextPlate("plate1178", ["KAPASITAS 1.178"], 3.0, 1.1);
-      this.plate1178.position.set(-7, 8.0, 4.5);
+      // P7 FIX7 v1 (f1220: pelat y 8,0→9,2): pelat UTUH, TAPI pelat yang naik
+      // (8,65–9,75) MENUTUPI kepala kru dek (mata ~9,0) di f1220/f1260/f1300 —
+      // 0 wajah terbaca (probe fix7c, dibaca firsthand). v1 DIBATALKAN.
+      // P7 FIX7 v2: pelat PENDEK (1,1→0,7 m) + y 9,2→8,45 (rentang 8,1–8,8):
+      // bawah (8,1) di atas bibir sekoci (~8,0, hanya f1220 awal — sekoci
+      // turun cepat, boatY 7,45→0,5 selama S6b) + atas (8,8) di BAWAH mata
+      // kru (~9,0) — pelat utuh + kepala kru terbaca di atas pelat.
+      // Kamera S6b KEMBALI y 10→9 (naiknya tak perlu — wajah penumpang sudah
+      // mengintip di atas bibir di staging-08; y=10 hanya membuat sekoci
+      // menjulang). Geser lateral 0,5 m tetap TIDAK dipakai (paralaks 0,05°
+      // vs pelat 22° — bukti geometri di verdict fix7). Probe: f1220/f1260/f1300.
+      this.plate1178 = makeTextPlate("plate1178", ["KAPASITAS 1.178"], 3.0, 0.7);
+      this.plate1178.position.set(-7, 8.45, 4.5);
       this.ship.stern.add(this.plate1178);
       for (const hx of [-1.2, 1.2]) {
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.6, 0.08), M.iron);
-        post.position.set(-7 + hx, 7.7, 4.5); this.ship.stern.add(post);
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.65, 0.08), M.iron);
+        post.position.set(-7 + hx, 7.78, 4.5); this.ship.stern.add(post);
       }
     }
     // ---- v3 H-V3-8: davit (2 lengan) + sekoci gantung (child of stern —
