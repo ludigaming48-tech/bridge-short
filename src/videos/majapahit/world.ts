@@ -160,12 +160,20 @@ export class MajapahitWorld {
     }
 
     // ---- materials ----
-    M.brick = lam("brickMaja", () => ({ map: stoneHD("brickMaja", ["#a8522f", "#96502c", "#b25f38", "#8a4526"], "#6b3a22") }));
-    M.brickDark = lam("brickDarkMaja", () => ({ map: stoneHD("brickDarkMaja", ["#7e3f24", "#743a20", "#8a4a2a", "#653520"], "#4a2a18") }));
-    M.brickOld = lam("brickOldMaja", () => ({ map: stoneHD("brickOldMaja", ["#8a5a3c", "#7d5040", "#96684a", "#6b4530"], "#4a3226") }));
+    // FIX7 (jreng B2: colorful 10/25 vs bar 21, lum 10/25): bata/wood SEMUA satu
+    // keluarga hue oranye-cokelat (~20-25°) → variasi hue rendah + luminansi
+    // rendah di shot bata. LEBARKAN hue (merah #b03a24 s.d. emas #c89048) +
+    // cerahkan rata-rata; tetap keluarga terakota (identitas Trowulan).
+    // Diukur jreng.py pada 25 f-mid SEBELUM vs SESUDAH.
+    // FIX7b (iterasi-1 JENUH: colorful 10→11, lum 10→11 — gain +1..+5, jauh
+    // dari +11 yang dibutuhkan): palet LEBIH KUAT — bata jauh lebih jenuh +
+    // variasi hue merah vivid s.d. emas + kontras terang/gelap dalam tekstur.
+    M.brick = lam("brickMaja", () => ({ map: stoneHD("brickMaja", ["#c02020", "#b05028", "#d07030", "#e0a040", "#7a3018"], "#6b3a22") }));
+    M.brickDark = lam("brickDarkMaja", () => ({ map: stoneHD("brickDarkMaja", ["#902818", "#7e3f24", "#a86030", "#5a2818"], "#4a2a18") }));
+    M.brickOld = lam("brickOldMaja", () => ({ map: stoneHD("brickOldMaja", ["#a05030", "#8a5a3c", "#c08850", "#6b4530"], "#4a3226") }));
     M.court = lam("courtMaja", () => ({ map: cobbleHD() }));
     M.grass = lam("grassHD", () => ({ map: grassHD() }));
-    M.wood = lam("woodMaja", () => ({ map: stoneHD("woodMaja", ["#8a6a44", "#7d5f3c", "#96744e", "#745736"], "#5d4526") }));
+    M.wood = lam("woodMaja", () => ({ map: stoneHD("woodMaja", ["#a06830", "#8a6a44", "#b08040", "#6a4a28"], "#5d4526") }));
     M.woodDark = lam("woodDarkMaja", () => ({ color: "#4a3423" }));
     M.iron = lam("ironMaja", () => ({ color: "#3d414c" }));
     M.gold = lam("goldMaja", () => ({ color: "#d9a441" }));
