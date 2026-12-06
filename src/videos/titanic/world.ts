@@ -415,7 +415,10 @@ export class TitanicWorld {
     // P7 F1 (A5): lantern hanging under the crow's nest, on the mast's far
     // side (z=-0.85) — never between the S1b camera and the lookout's face.
     const nestLantern = kitClone(kit, "lantern", 0.5);
-    if (nestLantern) { nestLantern.position.set(26.9, 21.0, -0.85); this.ship.bow.add(nestLantern); } // P7 R2: ikut sarang turun (21,3→21,0) agar tetap menggantung di bawah sarang
+    if (nestLantern) { nestLantern.position.set(26.2, 22.0, -0.85); this.ship.bow.add(nestLantern); } // P7 FIX8 (B2): lentera PINDAH (26,9,21,0)->(26,2,22,0) — posisi lama TERSEMBUNYI di balik platform (firsthand f26); kini di bibir sarang, terlihat di frame sarang.
+    // P7 FIX8 (B2, f26/f71/f605/f830): kaca lentera MENYALA — bola Basic hangat di dalam lentera (gumpalan oranye diegetik di frame biru malam).
+    const nestGlow = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), new THREE.MeshBasicMaterial({ color: "#ffb45e" })); // P7 FIX8 (B2): r 0,18->0,08 — probe f26: r 0,18 = bola oranye RAKSASA (~10%H, seperti balon, BUKAN lentera); r 0,08 = pijar kecil di dalam bingkai lentera Kenney (0,2 m).
+    nestGlow.position.set(26.2, 22.0, -0.85); this.ship.bow.add(nestGlow);
     R.add(this.ship.group);
     this.shipWinMat = this.ship.winMat; // v3: peredupan jendela S7b
     // ---- v3 H-V3-2: lonceng kuningan + tali di tiang sarang (child of bow —
@@ -427,7 +430,7 @@ export class TitanicWorld {
       bellGroup.position.set(27, 23.5, -0.85);
       const arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.9), M.iron);
       arm.position.set(0, 0, 0.45); bellGroup.add(arm); // lengan dari tiang (z=0) ke lonceng (z=-0,85)
-      const brass = lam("brassTitanic", () => ({ color: "#c9a227" }));
+      const brass = new THREE.MeshBasicMaterial({ color: "#d4a017" }); // P7 FIX8 (B2): Lambert->Basic — lonceng kuningan ditekan gelap rig malam; Basic = emas terang diegetik (f26/f71/f605/f830).
       const bellBody = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.28, 0.5, 12), brass);
       bellBody.position.set(0, -0.55, 0); bellGroup.add(bellBody);
       const bellTop = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), brass);
@@ -439,7 +442,7 @@ export class TitanicWorld {
       // H-V3-13: lentera sarang (PointLight hangat di samping lentera mesh)
       // P7 FIX2 (F2-4): 250 → 450 (verdict menulis 300 — nilai kode 250).
       this.nestLight = new THREE.PointLight("#ff9a3c", 450, 18, 1.8);
-      this.nestLight.position.set(26.9, 21.0, -0.85);
+      this.nestLight.position.set(26.2, 22.0, -0.85); // P7 FIX8 (B2): ikut lentera.
       this.ship.bow.add(this.nestLight);
       // pelat diegetik "30 METER" — menggantung di bawah sarang (id 1, f70-150)
       // P7 FIX2 (F2-11, revisi probe f71 #2): plat di r=1,05 (26,35, 21,05, 0,82)
@@ -676,8 +679,8 @@ export class TitanicWorld {
       lamp.position.set(-10, 9.5, 1.2); this.modelRoom.add(lamp);
       const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.5, 6), M.dark);
       cord.position.set(-10, 11, 1.2); this.modelRoom.add(cord);
-      this.tableLight = new THREE.PointLight("#ffcf8a", 220, 14, 1.8);
-      this.tableLight.position.set(-10, 9.5, 1.2); this.modelRoom.add(this.tableLight);
+      this.tableLight = new THREE.PointLight("#ffcf8a", 280, 14, 1.8);
+      this.tableLight.position.set(-10, 7.5, 1.2); this.modelRoom.add(this.tableLight); // P7 FIX8 (B2, f1715 lum 115,5): cahaya turun 9,5->7,5 + 220->280 (~2x terang di tableau tuang; bola lampu tetap di plafon 9,5).
       // pelat diegetik "5 KOMPARTEMEN" (id 5, f1010-1066)
       // P7 FIX1 (R1 verdict §8.8): "5 KOMPAR" terpotong tepi kanan f1030 —
       // pelat 3,4 lebar di x=-13, tepi kanan 3,2 di kanan target kamera.
@@ -933,9 +936,20 @@ export class TitanicWorld {
         panel.position.set(5, -11.0, 11.2); this.cockpit.add(panel);
         const dialMat = new THREE.MeshBasicMaterial({ color: "#7affc4" });
         for (let i = 0; i < 4; i++) {
-          const dial = new THREE.Mesh(new THREE.CircleGeometry(0.14, 12), dialMat);
+          const dial = new THREE.Mesh(new THREE.CircleGeometry(0.20, 12), dialMat); // P7 FIX8 (B2, f2010): dial 0,14->0,20
           dial.position.set(4.3 + i * 0.45, -10.85, 10.98); this.cockpit.add(dial);
         }
+        // P7 FIX8 (B2, f2010 colorful 35,1): lampu indikator warna-warni di panel (diegetik — panel kapal selam punya lampu status hijau/kuning/merah).
+        const indCols = ["#ffb45e", "#ff6a3a", "#ffb45e", "#ff6a3a"];
+        for (let i = 0; i < 4; i++) {
+          const ind = new THREE.Mesh(new THREE.CircleGeometry(0.10, 12), new THREE.MeshBasicMaterial({ color: indCols[i] }));
+          ind.position.set(4.3 + i * 0.45, -11.25, 10.98); this.cockpit.add(ind);
+        }
+        // P7 FIX8 (B2, f2010): lampu gantung hangat di kokpit (bola Basic, seperti lampu radio) — titik hangat diegetik di frame abu-biru monokrom. Posisi y -9,3: di atas kepala pilot, di dalam frame S9a (bukan di langit-langit -7,6 yang di luar frame).
+        const cockpitLamp = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), new THREE.MeshBasicMaterial({ color: "#ffd98a" }));
+        cockpitLamp.position.set(5, -9.3, 11.8); this.cockpit.add(cockpitLamp);
+        const cockpitLampLight = new THREE.PointLight("#ffd98a", 120, 8, 1.8);
+        cockpitLampLight.position.set(5, -9.3, 11.8); this.cockpit.add(cockpitLampLight);
         this.panelLight = new THREE.PointLight("#7affc4", 150, 10, 1.8);
         this.panelLight.position.set(5, -10.5, 11.5); this.cockpit.add(this.panelLight);
         this.wreck.add(this.cockpit);
@@ -1113,7 +1127,7 @@ export class TitanicWorld {
     const litK = light === "day" ? 1.12 : light === "indoor" ? 1.12 : light === "storm" ? 1.17 : 1; // FIX7 lit: day ×1,09→1,12 / indoor ×1,06→1,12 (iterasi 2: f325 117,6→~120, f940 113,8→~120, f1715 112,1→~120) / storm ×1,17 (f1493 sudah 125,1 — JANGAN naikkan)
     const shadeK = light === "indoor" ? 1.50 : 1.25; // FIX7 shade: indoor ×1,40→1,50 (iterasi 2: air-banjir f940 + laut-teduh f1715 di sisi teduh); day/storm tetap ×1,25 (FIX6)
     const L: LightPreset = light === "night"
-      ? { ...LIGHTS.night, hemiI: 1.4, sunI: 6.0, lit: [0.95, 1.0, 1.15], lift: [0.12, 0.13, 0.17], shade: [0.34, 0.38, 0.50] }
+      ? { ...LIGHTS.night, hemiI: 1.4, sunI: 6.0, lit: [0.95, 1.0, 1.15], lift: [0.12, 0.13, 0.17], shade: [0.34, 0.38, 0.50], charTint: [0.95, 0.92, 1.0] } // P7 FIX8 (B2): charTint malam [0,85,0,9,1,05]->[0,95,0,92,1,0] — karakter dihangatkan lentera sarang (diegetik); langit/laut TIDAK disentuh.
       : (light === "day" || light === "indoor" || light === "storm")
         ? {
             ...LIGHTS[light],
@@ -1475,7 +1489,7 @@ export class TitanicWorld {
       this.rocket.scale.setScalar(s);
       (this.rocket.material as THREE.MeshBasicMaterial).color.set(rk.burst > 0.5 ? "#ff6a3a" : "#ff3a2a");
       this.rocketLight.position.copy(this.rocket.position);
-      this.rocketLight.intensity = 60 + rk.burst * 400;
+      this.rocketLight.intensity = 60 + rk.burst * 740; // P7 FIX8 (B2, f1493): burst 400->740 (max 800) — roket distress MEMANG terang merah; wash merah di buritan/laut menaikkan colorful storm.
     } else {
       this.rocketLight.intensity = 0;
     }
