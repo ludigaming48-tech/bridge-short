@@ -79,7 +79,7 @@ const P6SHOT = {
   5: { start: 1020, tone: 'tragic', opp: 'kitab + peta', chars: {
     51: [{ t: 0, action: 'readScroll', emotion: 'serious' }, // B5a: buka lontar
       { t: 1.2, action: 'write', emotion: 'serious' }, // B5a: write loop (quill di lontar)
-      { t: 3.3, action: 'kneel', emotion: 'serious' }, // B5b: berlutut di tepi peta (kneelWrite)
+      { t: 3.3, action: 'kneelWrite', emotion: 'serious' }, // B5b: berlutut di tepi peta (kneelWrite)
       { t: 4.9, action: 'lightPoint', emotion: 'awe', opp: 'peta' }, // B5b: quill sentuh titik 1 -> ignite
       { t: 6.1, action: 'lightPoint', emotion: 'awe', opp: 'peta' }], // B5b: quill sentuh titik 2 -> ignite
     52: [{ t: 0.5, action: 'noticeLook', emotion: 'serious', opp: 'lontar' }], // B5a: HW menoleh ke tulisan

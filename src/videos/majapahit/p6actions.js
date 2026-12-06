@@ -53,6 +53,18 @@ defineAction({ name: 'kneel', kind: 'deliberate', dur: 1.6, hold: true, keys: [
   K(0.90, { crouch: .85, lean: .14, head: .28, shL: .26, shR: .26 }),
   K(1.60, { crouch: .85, lean: .14, head: .28 }) ] });
 
+// kneelWrite 1.6 dtk hold (FIX8 #6, f1130): kneel VERBATIM R5 + tangan
+// MENULIS (shR 1.0/elR 1.1 seperti write) — bukan kneel murni (tangan
+// tersembunyi di balik meja, quill tak terlihat). Lengan kanan keluar CEPAT
+// (K 0.45 penuh) supaya f1130 (0.37 dtk masuk) sudah di atas meja; tangan
+// kiri menopang di tepi kertas (shL .5/elL .8). hold menjaga crouch .85
+// untuk lightPoint berikutnya.
+defineAction({ name: 'kneelWrite', kind: 'deliberate', dur: 1.6, hold: true, keys: [
+  K(0.00, {}),
+  K(0.20, { lean: -.06, crouch: .3 }),
+  K(0.45, { crouch: .85, lean: .14, head: .28, shL: .5, elL: .8, shR: 1.0, elR: 1.1 }),
+  K(1.60, { crouch: .85, lean: .14, head: .28, shL: .5, elL: .8, shR: 1.0, elR: 1.1 }) ] });
+
 // carry: mengangkat beban ke dada lalu MENAHAN (hold:true) -> S4 pedagang-3
 // memikul karung sambil jalan (dipakai bersama walkTo, pola walkPanic).
 defineAction({ name: 'carry', kind: 'deliberate', dur: 3.0, hold: true, keys: [
@@ -296,7 +308,7 @@ defineAction({ name: 'bowHead', kind: 'deliberate', dur: 1.2, hold: true, keys: 
 
 if (require.main === module) {
   const { ACTIONS } = require('./character_kit');
-  const names = ['handOver', 'receiveItem', 'readScroll', 'kneel', 'carry', 'bowDeep',
+  const names = ['handOver', 'receiveItem', 'readScroll', 'kneel', 'kneelWrite', 'carry', 'bowDeep',
     'pullRope', 'cheer', 'waveBig', 'pointFar', 'pointUp', 'pointDown', 'presentExplain',
     'fistRaise', 'bow', 'gasp', 'noticeLook', 'shakeFist', 'proudStance', 'relaxExhale',
     'pickUp', 'shadeEyes', 'sumpah', 'carryLetter', 'lightPoint', 'handToHilt', 'bowHead'];

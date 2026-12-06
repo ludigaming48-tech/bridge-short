@@ -232,6 +232,9 @@ export function drive(whoI: number, shotId: number, f: number, stride = 1): Driv
     case "shakeFist": // p6: lengan terangkat menantang (S7 Wijaya) — goyangan siku tak terbaca di toon
       fo.point = true;
       fo.pointK = kFrom(shR, active === "pointFar" ? 1.92 : active === "pointUp" || active === "sumpah" ? 2.88 : active === "fistRaise" ? 3.0 : 1.5);
+      // FIX8 #6 (f550 sumpah): pointUp/sumpah = lengan TEGAK (toon pointUp);
+      // pointFar/pointDown/fistRaise tetap diagonal.
+      if (active === "pointUp" || active === "sumpah") fo.pointUp = true;
       so.pointK = fo.pointK;
       break;
     case "handOver": // sh puncak 1.54
@@ -313,6 +316,17 @@ export function drive(whoI: number, shotId: number, f: number, stride = 1): Driv
       fo.reach = true;
       fo.reachK = kFrom(shR, 0.95);
       fo.sweepK = clamp((elR - 1.1) / 0.15, -1, 1);
+      // FIX8 #6 (f1080): tangan menulis TURUN ke lontar (reachDrop 0.7*HH) —
+      // tanpa ini tangan melayang ~0.3*HH di atas meja.
+      fo.reachDrop = 0.7;
+      break;
+    case "kneelWrite": // FIX8 #6 (f1130): kneel + menulis (bukan kneel murni —
+      // tangan tersembunyi di balik meja). shR puncak 1.0 (seperti write).
+      fo.reach = true;
+      fo.reachK = kFrom(shR, 0.95);
+      fo.sweepK = clamp((elR - 1.1) / 0.15, -1, 1);
+      fo.prop = "quill";
+      fo.reachDrop = 0.7;
       break;
     case "brush":
       fo.reach = true;

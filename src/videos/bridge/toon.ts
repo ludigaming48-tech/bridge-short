@@ -558,6 +558,12 @@ export type FrontOpts = {
    *  melambai (wave = fase ayun). */
   pointK?: number; shieldK?: number; coverK?: number; tornK?: number; reachK?: number;
   liftK?: number; waveK?: number; sweepK?: number;
+  /** FIX8 #6 (f550 sumpah + f1080 write): pointUp = lengan TEGAK ke atas
+   *  (bukan diagonal tunjuk) — dipakai pointUp + sumpah; pointFar/pointDown/
+   *  fistRaise tidak berubah (diagonal lama). reachDrop = tangan reach TURUN
+   *  (satuan HH) — dipakai write (tangan ke lontar di meja); tanpa itu
+   *  perilaku lama persis. */
+  pointUp?: boolean; reachDrop?: number;
   /** FIX6 (maptest f1518/f60): swingK = amplitudo ayun lengan saat jalan/lari
    *  (0.5 jalan, 1.0 lari — amplitudo gait kit). Tanpa swingK = ayun lama
    *  (±6u/±9u, hampir tak terlihat, perilaku R5). Mengali `sw` march agar
@@ -596,7 +602,7 @@ const footStroke = (p: Pen, a: P2, b: P2, w: number, col: string) => {
 export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   const { phase = 0, expr = "neutral", mode = "march", look = 0, blink = false, lift = 60, prop = null, propSide, tilt = 0, headTilt = 0, wave,
     reach = false, cup = false, point = false, drink = false, touch = false, shield = false, cover = false, torn = false,
-    pointK, shieldK, coverK, tornK, reachK, liftK, waveK, sweepK = 0, swingK, mouthK, mouthShape, browLift, hatLag,
+    pointK, shieldK, coverK, tornK, reachK, liftK, waveK, sweepK = 0, swingK, mouthK, mouthShape, browLift, hatLag, pointUp, reachDrop,
     light = DEF_LIGHT, facing = 0, seed = 1 } = opts;
   const Bd = BUILD[o.build ?? "adult"], skin = o.skin ?? SKIN, two = Math.PI * 2, lid = lidOf(blink);
   const H = headBlob(seed, Bd.a, facing), W = 2 * H.a, HH = 2 * H.b, u = W / 100;
@@ -703,7 +709,7 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       const hy = touch ? sole - 0.22 * HH : mode === "sit" ? S[1] + 0.1 * HH : S[1] + 0.55 * HH;
       const hg = hang(side, side > 0 ? sw : -sw);
       const gE: P2 = [tcx + side * 1.35 * T.a, S[1] + 0.25 * HH];
-      const gH: P2 = [tcx + side * 1.7 * T.a + sweepK * T.a, hy];
+      const gH: P2 = [tcx + side * 1.7 * T.a + sweepK * T.a, hy + (reachDrop ?? 0) * HH];
       arms.push({ pts: [S, lerp2(hg[1], gE, k), lerp2(hg[2], gH, k)], front: true });
     }
   } else if (mode === "sit") for (const side of [-1, 1]) arms.push({ pts: [sh(side), [tcx + side * (1.1 * T.a + 6 * u), sh(side)[1] + 0.4 * HH], [tcx + side * (1.2 * T.a + 10 * u), torsoBot + 0.04 * HH]], front: false });
@@ -755,7 +761,10 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     arms.push({ pts: [SL, lerp2(hgL[1], [tcx - 1.35 * T.a, SL[1] + 0.25 * HH], k), lerp2(hgL[2], [tcx - 1.7 * T.a, SL[1] + 0.55 * HH], k)], front: true });
     arms.push({ pts: [SR, lerp2(hgR[1], [tcx + 1.35 * T.a, SR[1] - 0.25 * HH], k), lerp2(hgR[2], [tcx + 1.7 * T.a, SR[1] - 0.6 * HH], k)], front: true });
   } else {
-    arms.push({ pts: prop === "shako" ? hang(-1, 0) : hang(-1, -sw), front: false });
+    // FIX8 #6 (f780/f800 S4 rope 3-lengan): bila prop rope, lengan kiri
+    // menyeberang ke tali (cabang rope di bawah) — lengan gantung kiri
+    // dilewati supaya tidak jadi lengan ke-3.
+    if (!(Array.isArray(prop) && prop[0] === "rope")) arms.push({ pts: prop === "shako" ? hang(-1, 0) : hang(-1, -sw), front: false });
     if (rifle) {
       const G = lerp2(R0, R1, 0.1);
       arms.push({ pts: [sh(1), [tcx + 1.12 * T.a + 5 * u, sh(1)[1] + 0.45 * HH], G], front: false });
@@ -771,8 +780,14 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       const k = pointK ?? 1;
       const S = sh(1);
       const hg = hang(1, sw);
-      const Hd: P2 = lerp2(hg[2], [S[0] + 1.6 * T.a, S[1] - 0.9 * HH], k);
-      arms.push({ pts: [S, lerp2(hg[1], [tcx + 1.2 * T.a, S[1] - 0.45 * HH], k), Hd], front: true });
+      // FIX8 #6 (f550 sumpah): pointUp = lengan TEGAK — tangan di atas bahu
+      // ([S[0]+0.35*T.a, S[1]-1.15*HH], ~7° dari vertikal, di atas ubun-ubun),
+      // siku di tepi kepala; diagonal lama hanya pointFar/pointDown/fistRaise.
+      const Hd: P2 = pointUp
+        ? lerp2(hg[2], [S[0] + 0.35 * T.a, S[1] - 1.15 * HH], k)
+        : lerp2(hg[2], [S[0] + 1.6 * T.a, S[1] - 0.9 * HH], k);
+      const El: P2 = lerp2(hg[1], pointUp ? [tcx + 1.35 * T.a, S[1] - 0.5 * HH] : [tcx + 1.2 * T.a, S[1] - 0.45 * HH], k);
+      arms.push({ pts: [S, El, Hd], front: true });
       pointHand = Hd;
     } else if (wave !== undefined || waveK !== undefined) {
       // D8: wave goodbye — raised right arm, palm open; `wave` is a D8c phase 0..1
@@ -827,7 +842,9 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       // Pola sama dengan jug/loaf: tanpa liftK = posisi dada lama persis (R5).
       const S = sh(1);
       const hg = hang(1, sw);
-      const lo: P2 = [tcx + 0.5 * T.a, S[1] + 0.4 * HH];
+      // FIX8 #6 (f60 S1 run): surat di DADA (S[1]+0.1*HH), bukan pinggang
+      // (+0.4*HH) — utusan berlari memegang surat di dada, terbaca.
+      const lo: P2 = [tcx + 0.5 * T.a, S[1] + 0.1 * HH];
       // FIX6b (f226/f240): tangan HARUS mengayun KE SAMPING saat naik — hi di
       // x tcx+0.5*T.a menembus KEPALA (kepala digambar sesudah prop sehingga
       // surat hilang di balik kepala pada liftK 0.6). hi di tcx+1.3*T.a:
