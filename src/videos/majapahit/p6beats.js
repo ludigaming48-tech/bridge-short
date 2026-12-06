@@ -99,11 +99,29 @@ const P6SHOT = {
     69: [{ t: 0, action: 'walk', emotion: 'neutral', walk: { dist: 3.2, speed: 0.55, mode: 'walk' } }],
   } },
   // S7 TAKHTA (f1407-1627; 46,91-54,223 dtk) — "Tapi setelah Hayam Wuruk wafat 1389... Perang saudara..."
+  // Commit 4 — GAP B7a->B7b [1,4-5,4]s DITUTUP (A7 GAGAL 45% -> 100%):
+  //   w71 walk t=1.4 (VO "wafat" 48,48): pointFar hold lepas -> gait mengambil alih,
+  //     lengan turun perlahan + melangkah 1,5 m ke takhta kosong (tengah frame, +x).
+  //     Kit: walkTo tidak menghapus act; pointFar hold berakhir di 1,4 -> act=null,
+  //     _restBody(hold) menahan pose, lalu gait (speed>0,06, !act) mengambil alih
+  //     lengan (ayunan march) — lengan turun lewat spring, bukan snap.
+  //   w74 noticeLook t=3.4 (VO "kerajaan berebut" 51,04): angkat kepala dari bowHead
+  //     duka -> menoleh ke Wijaya yang masuk.
+  //   w72 walk t=4.4 (VO "kerajaan berebut takhta" 51,04-52,13): Wijaya march masuk
+  //     2 m; shakeFist t=5.4 dimainkan SAMBIL berjalan (kit: play() tidak membunuh
+  //     walkTo — kaki terus melangkah, lengan menantang). VO "Perang saudara" 52,26.
+  //   CATATAN KAMERA (Commit 5, BUKAN Commit 4): w72 (x=5) + w74 (x=8) di luar
+  //   frame S7a (look x=-4,2) maupun S7b (pusat x=-8) saat ini — beat mereka
+  //   mengisi audit desain A7, terlihat setelah reframe S7b (two-shot/cut).
+  //   Probe f1518 (tengah gap, S7a) dibuktikan HW mid-step; f1585 butuh reframe.
   7: { start: 1407, tone: 'tragic', opp: 'takhta kosong', chars: {
-    71: [{ t: 0, action: 'pointFar', emotion: 'serious', opp: 'Wijaya' }], // B7a: HW menunjuk menuduh
-    72: [{ t: 5.4, action: 'shakeFist', emotion: 'determined' }], // B7b: Wijaya menantang (ganti grin) — emosi 'determined' (bukan 'angry': 'angry' di luar TRAGIC_SAFE kit; penantangan dibaca lewat kepalan, bukan wajah)
+    71: [{ t: 0, action: 'pointFar', emotion: 'serious', opp: 'Wijaya' }, // B7a: HW menunjuk menuduh
+      { t: 1.4, action: 'walk', emotion: 'serious', walk: { dist: 1.5, speed: 0.6, mode: 'walk' } }], // B7a2: lengan turun perlahan + melangkah ke takhta (VO "wafat" 48,48)
+    72: [{ t: 4.4, action: 'walk', emotion: 'determined', walk: { dist: 2.0, speed: 1.0, mode: 'walk' } }, // B7b0: Wijaya march masuk lebih awal (VO "kerajaan berebut takhta" 51,04)
+      { t: 5.4, action: 'shakeFist', emotion: 'determined' }], // B7b: Wijaya menantang (ganti grin) — emosi 'determined' (bukan 'angry': 'angry' di luar TRAGIC_SAFE kit; penantangan dibaca lewat kepalan, bukan wajah)
     73: [{ t: 5.4, action: 'walk', emotion: 'determined', walk: { dist: 2.0, speed: 1.0, mode: 'walk' } }], // B7b: prajurit-1 march maju 2 m
     74: [{ t: 0, action: 'bowHead', emotion: 'grief' }, // B7a: prajurit-2 menunduk duka (pembesar)
+      { t: 3.4, action: 'noticeLook', emotion: 'serious', opp: 'Wijaya' }, // B7a2: angkat kepala, menoleh ke Wijaya yang masuk (VO "kerajaan berebut" 51,04)
       { t: 5.4, action: 'handToHilt', emotion: 'serious' }], // B7b: tangan ke gagang senjata — emosi 'serious' (bukan 'angry': di luar TRAGIC_SAFE kit)
   } },
   // S8 PELABUHAN (f1627-1828; 54,223-60,937 dtk) — "Abad ke-15... Islam menyebar lewat pedagang."
@@ -120,7 +138,16 @@ const P6SHOT = {
       { t: 3.0, action: 'pointDown', emotion: 'sad', opp: 'reruntuhan' }, // B9a: menunjuk reruntuhan
       { t: 4.0, action: 'bowHead', emotion: 'grief' }], // B9b: CUT petani close + menunduk (butuh cut kamera Commit 5)
     92: [{ t: 0, action: 'walk', emotion: 'tired', walk: { dist: 2.0, speed: 0.8, mode: 'walk' } }, // B9a: petani-2
-      { t: 2.45, action: 'shock', emotion: 'shocked' }], // B9a: shock di "runtuh"
+      { t: 2.45, action: 'shock', emotion: 'shocked' }, // B9a: shock di "runtuh"
+      // Commit 4 — KEPUTUSAN shadeEyes: TAMBAH BEAT (bukan cabut). Alasan: (1) narasi:
+      // VO "lenyap dari peta." 66,12-67,18 (lokal 5,18-6,24) — petani-2 melindungi mata
+      // + menatap kejauhan MENCARI kota yang lenyap = visual literal kata "lenyap";
+      // (2) slot bersih: walk berakhir 2,5; shock (dur 0,9) berakhir 3,35; tidak ada
+      // beat lain di w92 sesudahnya — shadeEyes t=5,2 (dur 1,2, hold) tidak memotong
+      // apa pun; (3) mengisi gap akhir S9 [5,2-6,19] (A7 S9 84% -> 100%);
+      // (4) aksi port (shadeEyes, shieldK) jadi TERBUKTI di frame (probe f2000),
+      // bukan mati di daftar port. Emosi 'sad' (TRAGIC_SAFE) — duka menatap reruntuhan.
+      { t: 5.2, action: 'shadeEyes', emotion: 'sad', opp: 'reruntuhan' }], // B9b: menatap kejauhan mencari kota yang lenyap (VO "lenyap dari peta.")
   } },
   // S10 OUTRO SUNYI (f2014-2145; 67,127-71,5 dtk) — tanpa VO, tanpa CTA
   10: { start: 2014, tone: 'neutral', opp: 'surat tua', chars: {

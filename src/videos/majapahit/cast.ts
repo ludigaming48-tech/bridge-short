@@ -1,13 +1,13 @@
-// Majapahit cast — STANDAR AKSI v2 (channel-manager/STANDAR-AKSI-V2.md, 4 Des 2026):
-// tiap shot aksi punya START -> END yang terlihat (A1): lengan/tangan berpindah
-// (gestur switch di tengah shot + tilt/headTilt interpolasi + posisi bergerak),
-// ekspresi berubah ATAU kepala berputar ≥20° (A2), kamera mengikuti aksi (A3,
-// lihat story.ts `prog`), karakter ≥30% frame di shot aksi (A4), detail ≥3
-// prop/set-dressing per shot (A5, lihat world.ts). Gate stills TIDAK CUKUP —
-// A6 MOTION GATE: 3 frame per shot (awal/tengah/akhir) harus menunjukkan
-// lengan/prop BERPINDAH. Protagonis visual: UTUSAN (ikat kepala merah + jaket
-// biru + selempang emas) — BERLARI di S1, MENERIMA surat di S3, TIBA + SERAH
-// SURAT di S6; tiap tokoh sejarah beraksi di shotnya sendiri (bukan figuran).
+// Majapahit cast — Commit 4 (2026-12-06): SEMUA gerak karakter lewat pustaka aksi.
+// put() memanggil drive() (p6driver.ts, pola R5 cast.ts:112-114) + merge
+// {...fo, ...drv.fo}: driver meng-override sendi/ekspresi/gestur (kepala/badan/
+// lengan/mulut/alis/topi, squash, langkah+fase); staging minimal = posisi dasar,
+// outfit, prop, scale, mode default. Nilai gestur/ekspresi manual (wave/point/
+// reach/shield/expr/tilt/headTilt/phase/lift) DIHAPUS — driver memilikinya
+// (manual yang bertahan = cacat: lengan menunjuk saat idle, senyum di beat
+// tragis). Gerak = beat walk (worldX sepanjang dx/dz); posisi dasar = posisi
+// AWAL shot. Kamera yang masih ikut posisi manual lama (S1a runnerAt, S7b slz,
+// S8b tz) HARUS ikut worldX driver di Commit 5 (lihat catatan per case).
 // Timing: VO Tigor (SHOT_STARTS_S story.ts, 71,5 dtk, 2145 frame).
 // Flat 2D characters in the 3D Trowulan world, reusing the bridge drawing kit
 // (toon.ts) and sprite pool (bridge cast.ts Pool/Actor/Fx). Characters are
@@ -16,6 +16,7 @@ import * as THREE from "three";
 import { Pen, bodyFront, townsfolk, KID, fxContact, fxPuff, Outfit, Expr, FrontOpts } from "../bridge/toon";
 import { Pool, Actor, Fx, type Place, type FxPlace, type Stage, type CamInfo } from "../bridge/cast";
 import { FPS, SHOTS, SHOT_STARTS_S, runnerAt, shipBobAt, departAt } from "./story";
+import { drive } from "./p6driver";
 
 export { Pool, Actor, Fx };
 export type { Place, FxPlace, Stage, CamInfo };
@@ -28,20 +29,26 @@ const hexOf = (c: [number, number, number], k: number) => "#" + c.map((v) => Mat
 const CONTACT: [number, number, number] = [0.2, 0.21, 0.33];
 
 // Court: gold cap + deep red jacket. Gajah Mada: stout, gold sash, moustache.
-const WIJAYA: Outfit = { ...townsfolk(1), hat: "cap", cap: "#c8352a", jacket: "#8c3b4a", sash: "#d9a441" };
-const GAJAH_MADA: Outfit = { ...townsfolk(0), hat: "cap", cap: "#d9a441", jacket: "#5d2f1e", sash: "#d9a441", moustache: "#2a201a", build: "stout" };
-const HAYAM_WURUK: Outfit = { ...townsfolk(3), hat: "cap", cap: "#d9a441", jacket: "#7a1f2b", sash: "#e8c45a" };
-const SCRIBE: Outfit = { ...townsfolk(4), hat: "hair", hair: "#2a201a", jacket: "#2f5f6a" };
-const SOLDIER: Outfit = { ...townsfolk(2), hat: "cap", cap: "#3f6fb5", jacket: "#3d4440" };
+// Commit 4 (c): `dress: undefined` di SEMUA outfit — townsfolk(v) ganjil memberi
+// `dress` (toon.ts:73), dan bodyFront menggambar blob gaun tunggal bila o.dress
+// (kaki TIDAK PERNAH terlihat melangkah — cacat 4). Verifikasi sumber: WIJAYA
+// (townsfolk 1), HAYAM_WURUK (3), UTUSAN (5) SEMUA ganjil = kena dress (klaim
+// rencana "tokoh utama aman" SALAH — dibuktikan dari townsfolk()). FOLK[1,3,5]
+// + TRADER[1,3] juga kena. Tanpa ini, utusan BERLARI di balik gaun.
+const WIJAYA: Outfit = { ...townsfolk(1), hat: "cap", cap: "#c8352a", jacket: "#8c3b4a", sash: "#d9a441", dress: undefined };
+const GAJAH_MADA: Outfit = { ...townsfolk(0), hat: "cap", cap: "#d9a441", jacket: "#5d2f1e", sash: "#d9a441", moustache: "#2a201a", build: "stout", dress: undefined };
+const HAYAM_WURUK: Outfit = { ...townsfolk(3), hat: "cap", cap: "#d9a441", jacket: "#7a1f2b", sash: "#e8c45a", dress: undefined };
+const SCRIBE: Outfit = { ...townsfolk(4), hat: "hair", hair: "#2a201a", jacket: "#2f5f6a", dress: undefined };
+const SOLDIER: Outfit = { ...townsfolk(2), hat: "cap", cap: "#3f6fb5", jacket: "#3d4440", dress: undefined };
 // Utusan: ikat kepala merah + jaket biru + selempang emas — langsung dikenali di semua shot.
-const UTUSAN: Outfit = { ...townsfolk(5), hat: "cap", cap: "#c8352a", jacket: "#3f6fb5", sash: "#d9a441" };
+const UTUSAN: Outfit = { ...townsfolk(5), hat: "cap", cap: "#c8352a", jacket: "#3f6fb5", sash: "#d9a441", dress: undefined };
 // Prajurit Mongol (shot 3): topi cokelat gelap + jaket abu — beda dari prajurit Majapahit.
-const MONGOL: Outfit = { ...townsfolk(2), hat: "cap", cap: "#6b3a2a", jacket: "#4a4440" };
+const MONGOL: Outfit = { ...townsfolk(2), hat: "cap", cap: "#6b3a2a", jacket: "#4a4440", dress: undefined };
 // Kapten kapal terakhir (shot 8): jaket biru gelap + selempang merah + topi emas — beda dari utusan (jaket biru + topi merah).
-const CAPTAIN: Outfit = { ...townsfolk(0), hat: "cap", cap: "#d9a441", jacket: "#1f3a5f", sash: "#c8352a" };
+const CAPTAIN: Outfit = { ...townsfolk(0), hat: "cap", cap: "#d9a441", jacket: "#1f3a5f", sash: "#c8352a", dress: undefined };
 // Pelaut geladak (shot 4): rambut biasa + jaket cokelat kerja — beda dari pedagang pasar.
-const SAILOR: Outfit = { ...townsfolk(2), hat: "hair", hair: "#2a201a", jacket: "#5a4a3a" };
-const FOLK = [0, 1, 2, 3, 4, 5].map((v) => (v % 2 ? { ...townsfolk(v), hat: "hair" as const, hair: "#2a201a" } : { ...townsfolk(v), hat: "cap" as const, cap: "#d9a441" }));
+const SAILOR: Outfit = { ...townsfolk(2), hat: "hair", hair: "#2a201a", jacket: "#5a4a3a", dress: undefined };
+const FOLK = [0, 1, 2, 3, 4, 5].map((v) => (v % 2 ? { ...townsfolk(v), hat: "hair" as const, hair: "#2a201a", dress: undefined } : { ...townsfolk(v), hat: "cap" as const, cap: "#d9a441", dress: undefined }));
 const TRADER = [FOLK[0], FOLK[1], FOLK[2], FOLK[3]]; // market traders, plain clothes
 const tier = (d: number): [number, number, number] =>
   d < 3.2 ? [1800, 3000, 3.0] : d < 6.5 ? [1080, 1800, 1.8] : d < 16 ? [480, 800, 0.8] : [240, 400, 0.4];
@@ -80,242 +87,165 @@ const dust = (out: Stage, x: number, z: number, t: number) => {
 /** everyone with a face in shot `id` at time t (t = seconds within the video) */
 export const majapahitStage = (id: number, t: number, cam: CamInfo): Stage => {
   const out: Stage = { places: [], fx: [] };
-  const put = (who: Who, x: number, y: number, z: number, fo: FrontOpts, scale = 1) => {
-    out.places.push(person(cam, who, x, y, z, fo, scale));
-    blob(out, x, y, z, scale);
+  const f = Math.round(t * FPS);
+  /** put (Commit 4, pola R5 cast.ts:112-114): fo = staging minimal (posisi dasar,
+   *  outfit, prop, scale, mode default) + drive() meng-override sendi/ekspresi/
+   *  gestur (kepala/badan/lengan/mulut/alis/topi, squash, langkah+fase).
+   *  dx/dz = arah hadap/jalan; worldX driver ditambah ke (x,z) sepanjang (dx,dz);
+   *  yOff = lompatan (naik saja). Driver HANYA mengisi kunci gestur AKTIF —
+   *  nilai manual cast bertahan sebagai fallback (koreksi spread 1389355:
+   *  driver tidak pernah menulis "= undefined", jadi {...fo,...drv.fo} aman).
+   *  mode staging dipertahankan sebagai DEFAULT (pola R5): driver menyetel mode
+   *  hanya saat bergerak/aksi khusus (march/sit/fall/push/write/kneel); tanpa
+   *  mode staging, bodyFront default "march" untuk semua karakter berdiri.
+   *  Mengembalikan posisi driver (dipakai dust S1). */
+  const put = (who: Who, x: number, y: number, z: number, fo: FrontOpts, scale = 1, opts: { dx?: number; dz?: number } = {}): { x: number; z: number } => {
+    const { dx = 0, dz = 1 } = opts;
+    const drv = drive(who.i, id, f);
+    const fo2: FrontOpts = { ...fo, ...drv.fo };
+    const wx = x + drv.worldX * dx;
+    const wz = z + drv.worldX * dz;
+    const wy = y + drv.yOff;
+    const pl = person(cam, who, wx, wy, wz, fo2, scale);
+    // Squash & stretch pustaka (crouch -> sy) -> Place sx/sy -> skala mesh (world.ts).
+    pl.sx = drv.sx;
+    pl.sy = drv.sy;
+    out.places.push(pl);
+    blob(out, wx, wy, wz, scale);
+    return { x: wx, z: wz };
   };
   switch (id) {
-    case 1: { // HOOK (A1-A6): utusan BERLARI + surat DIANGKAT — lari kontinu + lengan naik di tengah shot
-      const r = runnerAt(t);
-      const u = clamp01(t / SHOT_STARTS_S[1]);
-      const raised = u >= 0.6;
-      put({ i: 11, o: UTUSAN, okey: "utusan" }, r.x, 0, r.z,
-        {
-          mode: "march", phase: q((t * 1.8) % 1, 120),
-          expr: raised ? "grin" : "stern", // A2: stern -> grin saat surat diangkat
-          tilt: 8, prop: "letter", lift: 75,
-          headTilt: -10 + 25 * u, // A2: kepala menoleh 25° (ke surat)
-          wave: raised ? 0.5 + 0.5 * Math.sin(t * 8) : undefined, // A1: lengan naik (surat dada -> atas kepala)
-        }, 1.15);
-      dust(out, r.x, r.z, t);
+    case 1: { // HOOK: utusan BERLARI + surat DIANGKAT — driver: carryLetter+run, walkSlow, bowHead, noticeLook, lift
+      // Commit 4: posisi dasar (0,0,30) + worldX driver (dz=-1); gerak = beat
+      // (lari 5,9 m + walkSlow 1,9 m = 7,8 m, BUKAN 16 m runnerAt lama).
+      // Kamera S1a/S1b masih ikut runnerAt (story.ts) — HARUS ikut worldX driver
+      // di Commit 5, bila tidak kamera mendahului tokoh (catatan p6beats.js).
+      const rp = put({ i: 11, o: UTUSAN, okey: "utusan" }, 0, 0, 30,
+        { mode: "stand", prop: "letter" }, 1.15, { dx: 0, dz: -1 });
+      dust(out, rp.x, rp.z, t);
       break;
     }
-    case 2: { // 1293 (A1-A6): Wijaya MENUNJUK kapal Mongol yang mundur — lengan naik + Mongol menjauh
-      const u = clamp01((t - SHOT_STARTS_S[1]) / (SHOT_STARTS_S[2] - SHOT_STARTS_S[1]));
-      const pointing = u >= 0.35;
-      put({ i: 21, o: WIJAYA, okey: "wijaya" }, 4, 0, 10,
-        {
-          mode: "stand", expr: pointing ? "grin" : "stern", // A2: stern -> grin (menang)
-          point: pointing, // A1: lengan bawah -> menunjuk ke kapal
-          tilt: pointing ? 12 : 0, // condong ke depan saat menunjuk
-          headTilt: -15 * u, // A2: kepala menoleh ke kapal
-        });
-      put({ i: 22, o: SOLDIER, okey: "sold" }, 7.5, 0, 8,
-        {
-          mode: "stand", expr: u >= 0.5 ? "laugh" : "grin", // A2: grin -> laugh (sorak)
-          wave: u >= 0.5 ? 0.5 + 0.5 * Math.sin(t * 8) : undefined, // A1: lengan naik bersorak
-        });
-      // Prajurit-2 MAJU ke pelabuhan (posisi bergerak, bukan diam)
-      const sz2 = 13 - 3 * u;
-      put({ i: 23, o: SOLDIER, okey: "sold" }, 1, 0, sz2,
-        { mode: "march", phase: q((t * 0.7) % 1, 120), expr: "grin" });
-      // Mongol berjalan menjauh ke arah pelabuhan (z mengecil sepanjang shot)
-      const mz = 2 - clamp01((t - SHOT_STARTS_S[1]) / (SHOT_STARTS_S[2] - SHOT_STARTS_S[1])) * 10;
-      put({ i: 24, o: MONGOL, okey: "mongol" }, -2, 0, mz, { mode: "march", phase: q((t * 0.7) % 1, 120), expr: "neutral" });
-      put({ i: 25, o: MONGOL, okey: "mongol" }, 5.5, 0, mz + 2, { mode: "march", phase: q((t * 0.7 + 0.5) % 1, 120), expr: "nervous" });
+    case 2: { // 1293: Wijaya MENUNJUK kapal Mongol yang mundur
+      put({ i: 21, o: WIJAYA, okey: "wijaya" }, 4, 0, 10, { mode: "stand" });
+      put({ i: 22, o: SOLDIER, okey: "sold" }, 7.5, 0, 8, { mode: "stand" });
+      // Prajurit-2 MAJU ke pelabuhan (beat walk 3,0 m @ 0,64 dari t=3,32).
+      put({ i: 23, o: SOLDIER, okey: "sold" }, 1, 0, 13, { mode: "stand" }, 1, { dx: 0, dz: -1 });
+      // Mongol berjalan menjauh ke arah pelabuhan (beat walk 10 m @ 1,25).
+      put({ i: 24, o: MONGOL, okey: "mongol" }, -2, 0, 2, { mode: "stand" }, 1, { dx: 0, dz: -1 });
+      put({ i: 25, o: MONGOL, okey: "mongol" }, 5.5, 0, 4, { mode: "stand" }, 1, { dx: 0, dz: -1 });
+      // Commit 4: GM (31) MASUK di akhir S2 (jembatan ke S3; catatan p6beats.js) —
+      // walkProud 2 m t=5,51 (S2b wide, aerial). Basis (2,0,12) di tepi selatan
+      // medan, berjalan -z ke arah Wijaya/istana.
+      put({ i: 31, o: GAJAH_MADA, okey: "gm" }, 2, 0, 12, { mode: "stand" }, 1, { dx: 0, dz: -1 });
       break;
     }
-    case 3: { // Sumpah Palapa (A1-A6): Gajah Mada BERSUMPAH (lengan naik) lalu SERAH SURAT (surat berpindah tangan)
+    case 3: { // Sumpah Palapa: Gajah Mada BERSUMPAH lalu SERAH SURAT
+      // Surat: GM memegangnya u 0,55-0,75 (diulurkan), utusan u>=0,75 (diterima +
+      // diangkat). Jendela u dipertahankan dari staging lama (koreografi prop);
+      // driver menambah reachK/liftK di atasnya.
       const u = clamp01((t - SHOT_STARTS_S[2]) / (SHOT_STARTS_S[3] - SHOT_STARTS_S[2]));
-      // Gajah Mada: diam -> sumpah (lengan terangkat) -> serah surat -> lengan turun
-      const gmFo: FrontOpts =
-        u < 0.25
-          ? { mode: "stand", expr: "stern" }
-          : u < 0.55
-            ? { mode: "stand", expr: "stern", wave: 0.75 + 0.25 * Math.sin(t * 2), tilt: 10 } // A1: lengan naik bersumpah
-            : u < 0.75
-              ? { mode: "stand", expr: "stern", prop: "letter", tilt: 8 } // A1: surat diulurkan (condong ke depan)
-              : { mode: "stand", expr: "smile", tilt: 0 }; // A2: stern -> smile (sumpah selesai)
-      put({ i: 31, o: GAJAH_MADA, okey: "gm" }, 0, 0, 4, gmFo);
-      put({ i: 32, o: HAYAM_WURUK, okey: "hw" }, -4, 0, 2,
-        { mode: "stand", expr: u >= 0.5 ? "smile" : "neutral", headTilt: 15 * u }); // A2: menoleh mengikuti serah surat
-      put({ i: 33, o: WIJAYA, okey: "wijaya" }, 4.5, 0, 2,
-        { mode: "stand", expr: u >= 0.75 ? "laugh" : "grin" }); // A2: grin -> laugh
-      // Utusan: menyaksikan -> MELANGKAH MAJU + meraih surat -> MENERIMA + mengangkat surat
-      const step = clamp01((u - 0.55) / 0.2); // melangkah maju u 0,55-0,75
-      const ux = 2.6 - 1.4 * step, uz = 6.4 - 1.2 * step;
-      const utFo: FrontOpts =
-        u < 0.55
-          ? { mode: "stand", expr: "nervous", headTilt: -15 + 30 * u } // A2: kepala menoleh 30°
-          : u < 0.75
-            ? { mode: "stand", expr: "shock", reach: true } // A1: meraih surat (kedua lengan ke depan)
-            : { mode: "stand", expr: "grin", prop: "letter", wave: 0.5 + 0.5 * Math.sin(t * 8) }; // A1: surat diangkat
-      put({ i: 34, o: UTUSAN, okey: "utusan" }, ux, 0, uz, utFo, 1.1);
+      put({ i: 31, o: GAJAH_MADA, okey: "gm" }, 0, 0, 4,
+        { mode: "stand", prop: u >= 0.55 && u < 0.75 ? "letter" : null }, 1, { dx: 0, dz: -1 });
+      put({ i: 32, o: HAYAM_WURUK, okey: "hw" }, -4, 0, 2, { mode: "stand" });
+      put({ i: 33, o: WIJAYA, okey: "wijaya" }, 4.5, 0, 2, { mode: "stand" });
+      // Utusan: MELANGKAH MAJU + meraih surat -> MENERIMA + mengangkat surat.
+      put({ i: 34, o: UTUSAN, okey: "utusan" }, 2.6, 0, 6.4,
+        { mode: "stand", prop: u >= 0.75 ? "letter" : null }, 1.1, { dx: -0.76, dz: -0.65 });
       break;
     }
-    case 4: { // Puncak (A1-A6): pelaut MENARIK TALI (tangan bergerak berirama) + pedagang BERDAGANG
-      const u = clamp01((t - SHOT_STARTS_S[3]) / (SHOT_STARTS_S[4] - SHOT_STARTS_S[3]));
-      // --- geladak jong utama (k=1, [0,-72], s=1,3): dek di y = bob + 2,2 ---
+    case 4: { // Puncak: pelaut MENARIK TALI (tangan bergerak berirama) + pedagang BERDAGANG
       const deckY = shipBobAt(t, 1) + 2.2;
-      const pull1 = 0.5 + 0.4 * Math.sin(t * 2.2); // A1: tarikan tali berirama (tangan maju-mundur)
+      const pull1 = 0.5 + 0.4 * Math.sin(t * 2.2); // irama tarikan (animasi prop, bukan gestur)
       const pull2 = 0.5 + 0.4 * Math.sin(t * 2.2 + Math.PI);
-      put({ i: 41, o: SAILOR, okey: "sail1" }, -2, deckY, -71,
-        { mode: "stand", expr: "grin", prop: ["rope", pull1], tilt: 8 + 4 * Math.sin(t * 2.2) });
-      put({ i: 42, o: SAILOR, okey: "sail2" }, 2, deckY, -73,
-        { mode: "stand", expr: "grin", prop: ["rope", pull2], tilt: 8 + 4 * Math.sin(t * 2.2 + Math.PI) });
-      put({ i: 43, o: SAILOR, okey: "sail3" }, 0, deckY, -70,
-        {
-          mode: "stand", expr: u >= 0.5 ? "laugh" : "grin",
-          wave: u >= 0.3 ? 0.5 + 0.5 * Math.sin(t * 6) : undefined, // A1: lengan naik berseru
-          headTilt: -20 + 40 * clamp01((u - 0.3) / 0.4), // A2: kepala memindai cakrawala 40°
-        });
-      // --- pasar: pedagang beraksi di antara dagangan ---
-      put({ i: 44, o: TRADER[0], okey: "t0" }, 16, 0, 14,
-        {
-          mode: "stand", expr: "grin", prop: "loaf",
-          reach: u >= 0.3, // A1: roti diulurkan (lengan bawah -> ke depan)
-          tilt: u >= 0.3 ? 8 : 0,
-        });
-      put({ i: 45, o: TRADER[1], okey: "t1" }, 20, 0, 16,
-        {
-          mode: "stand", expr: "laugh",
-          wave: u >= 0.4 ? 0.5 + 0.5 * Math.sin(t * 7) : undefined, // A1: lengan naik menjajakan
-        });
-      put({ i: 46, o: TRADER[2], okey: "t2" }, 13, 0, 18,
-        {
-          mode: "stand", expr: "smile", prop: "jug",
-          reach: u >= 0.3, // A1: kendi dituang (lengan ke depan)
-          tilt: u >= 0.3 ? 12 : 0,
-        });
-      // Pedagang-3 MEMIKUL karung + BERJALAN melintasi pasar (posisi bergerak)
-      const t3x = 22 - 2 * u, t3z = 12 + u;
-      put({ i: 47, o: TRADER[3], okey: "t3" }, t3x, 0, t3z,
-        { mode: "march", phase: q((t * 0.7) % 1, 120), expr: "grin", prop: "loaf" });
+      // Commit 4 (e): ["rope", pull] manual DIPERTAHANKAN — driver tidak punya
+      // ropeK (pickK hanya untuk "dig"); driver pullRope menambah reachK lengan.
+      put({ i: 41, o: SAILOR, okey: "sail1" }, -2, deckY, -71, { mode: "stand", prop: ["rope", pull1] });
+      put({ i: 42, o: SAILOR, okey: "sail2" }, 2, deckY, -73, { mode: "stand", prop: ["rope", pull2] });
+      put({ i: 43, o: SAILOR, okey: "sail3" }, 0, deckY, -70, { mode: "stand" });
+      // --- pasar: pedagang beraksi di antara dagangan (prop dari staging; driver
+      // menambah reachK/liftK/waveK di atasnya) ---
+      put({ i: 44, o: TRADER[0], okey: "t0" }, 16, 0, 14, { mode: "stand", prop: "loaf" });
+      put({ i: 45, o: TRADER[1], okey: "t1" }, 20, 0, 16, { mode: "stand" });
+      put({ i: 46, o: TRADER[2], okey: "t2" }, 13, 0, 18, { mode: "stand", prop: "jug" });
+      // Pedagang-3 MEMIKUL karung + BERJALAN melintasi pasar (beat carry+walk
+      // 2,2 m @ 0,9 dari t=6,58; arah manual (22,12)->(20,13) dinormalisasi).
+      put({ i: 47, o: TRADER[3], okey: "t3" }, 22, 0, 12, { mode: "stand", prop: "loaf" }, 1, { dx: -0.89, dz: 0.45 });
       break;
     }
-    case 5: { // 1365 (A1-A6): juru tulis MENULIS (quill melintasi lontar) lalu MENGANGKAT quill
-      const u = clamp01((t - SHOT_STARTS_S[4]) / (SHOT_STARTS_S[5] - SHOT_STARTS_S[4]));
-      const writing = u < 0.7;
-      // Menulis: duduk condong di meja, quill bergerak kiri->kanan melintasi lontar
-      const sx = -2 + 0.3 * u;
-      put({ i: 51, o: SCRIBE, okey: "scribe" }, sx, 0, 8,
-        writing
-          ? { mode: "sit", expr: "neutral", prop: "quill", reach: true, tilt: 15, headTilt: -10 * u } // A1: quill di kertas
-          : { mode: "stand", expr: "smile", prop: "quill", wave: 0.5 + 0.5 * Math.sin(t * 6), tilt: 5, headTilt: 15 }, // A1+A2: duduk tegak, quill terangkat, senyum
-        1.15);
-      put({ i: 52, o: HAYAM_WURUK, okey: "hw" }, -6, 0, 10,
-        { mode: "stand", expr: u >= 0.7 ? "grin" : "smile", headTilt: 10 * u }); // A2: senang melihat tulisan selesai
+    case 5: { // 1365: juru tulis MENULIS (quill melintasi lontar) lalu MENGANGKAT quill
+      // Commit 4: mode staging "sit" — juru tulis DUDUK di meja sepanjang shot
+      // (readScroll/write/kneel/lightPoint semua duduk; driver kneel menyetel
+      // mode "sit" saat aktif, staging "sit" menahannya sesudah kneel berakhir
+      // 4,9). Prop quill staging; driver readScroll meng-override jadi "letter"
+      // (lontar) selama buka lontar, lightPoint mengembalikan "quill".
+      // M-SPREAD-B (f1040, w52 noticeLook): TIDAK ADA nilai manual K di sini —
+      // menoleh tidak butuh lengan; lengan netral = perilaku benar. Lihat
+      // p6v2-mapping-proof.md.
+      put({ i: 51, o: SCRIBE, okey: "scribe" }, -2, 0, 8, { mode: "sit", prop: "quill" }, 1.15);
+      put({ i: 52, o: HAYAM_WURUK, okey: "hw" }, -6, 0, 10, { mode: "stand" });
       break;
     }
-    case 6: { // Trowulan (A1-A6): utusan TIBA (berjalan) + SERAH SURAT (surat berpindah) + MEMBUNGKUK
-      // Utusan berjalan dari gapura (z=18) ke halaman (z=12,2) di 3 dtk pertama, lalu serah surat.
-      const u2 = clamp01((t - SHOT_STARTS_S[5]) / 3);
+    case 6: { // Trowulan: utusan TIBA (berjalan) + SERAH SURAT (surat berpindah) + MEMBUNGKUK
       const u6 = clamp01((t - SHOT_STARTS_S[5]) / (SHOT_STARTS_S[6] - SHOT_STARTS_S[5]));
-      const ux = 1.5 - 1.3 * u2, uz = 18 - 5.8 * u2;
-      const utFo: FrontOpts =
-        u2 < 1
-          ? { mode: "march", phase: q((t * 1.4) % 1, 120), expr: "stern", tilt: 4 } // A1: berjalan
-          : u6 < 0.75
-            ? { mode: "stand", expr: "grin", prop: "letter", reach: true } // A1: surat diulurkan (meraih ke depan)
-            : { mode: "stand", expr: "relief", tilt: 15 }; // A1+A2: membungkuk, lega (tugas selesai)
-      put({ i: 61, o: UTUSAN, okey: "utusan" }, ux, 0, uz, utFo, 1.1);
-      const hwFo: FrontOpts =
-        u6 < 0.51
-          ? { mode: "stand", expr: "smile" }
-          : u6 < 0.75
-            ? { mode: "stand", expr: "smile", reach: true } // A1: meraih surat
-            : { mode: "stand", expr: "grin", prop: "letter", wave: 0.5 + 0.5 * Math.sin(t * 6) }; // A1: surat diangkat
-      put({ i: 62, o: HAYAM_WURUK, okey: "hw" }, -1.5, 0, 11, hwFo);
+      // Surat: utusan memegangnya u6 0,51-0,75 (diulurkan), HW u6>=0,75 (diterima
+      // + diangkat). Jendela u dipertahankan dari staging lama.
+      // Arah jalan utusan: manual (1,5;18)->(0,2;12,2) dinormalisasi (-0,22;-0,98).
+      put({ i: 61, o: UTUSAN, okey: "utusan" }, 1.5, 0, 18,
+        { mode: "stand", prop: u6 >= 0.51 && u6 < 0.75 ? "letter" : null }, 1.1, { dx: -0.22, dz: -0.98 });
+      put({ i: 62, o: HAYAM_WURUK, okey: "hw" }, -1.5, 0, 11,
+        { mode: "stand", prop: u6 >= 0.75 ? "letter" : null });
+      // Commit 4: warga DINOMORI ULANG 60+i -> 65+i (loop lama TABRAKAN dengan
+      // utusan 61 + HW 62 — catatan p6beats.js; drive(60..64) tidak punya beat
+      // sehingga warga lama IDLE). Posisi dasar z = 21,5 - (i*3,2 % 12); wrap %12
+      // manual DICABUT — gerak = beat walk 3,2 m @ 0,55 (dz=-1).
       for (let i = 0; i < 5; i++) {
         const kid = i === 2;
-        const z = 21.5 - ((t - SHOT_STARTS_S[5]) * 0.55 + i * 3.2) % 12;
-        put({ i: 60 + i, o: kid ? KID : FOLK[i % 6], okey: kid ? "kid" : `f${i % 6}` },
+        const z = 21.5 - ((i * 3.2) % 12);
+        put({ i: 65 + i, o: kid ? KID : FOLK[i % 6], okey: kid ? "kid" : `f${i % 6}` },
           -3 + i * 1.8 + (hh(i) - 0.5), 0, z,
-          { mode: "stroll", phase: q(((t * 0.7 + i * 0.31) % 1), 120), expr: kid ? "laugh" : "smile", wave: kid ? 0.3 + 0.5 * u6 + 0.2 * Math.sin(t * 8 + i) : undefined },
-          kid ? 0.72 : 1);
+          { mode: "stand" }, kid ? 0.72 : 1, { dx: 0, dz: -1 });
       }
       break;
     }
-    case 7: { // Perebutan takhta (A1-A6): dua kubu BERHADAPAN — tunjuk, lambaian, prajurit maju, tangan ke senjata
-      const u = clamp01((t - SHOT_STARTS_S[6]) / (SHOT_STARTS_S[7] - SHOT_STARTS_S[6]));
-      put({ i: 71, o: HAYAM_WURUK, okey: "hw" }, -5, 0, 4,
-        {
-          mode: "stand", expr: "stern",
-          point: u >= 0.3, // A1: lengan bawah -> menunjuk menuduh
-          tilt: u >= 0.3 ? 12 : 0,
-          headTilt: -20 * u, // A2: kepala menoleh 20° ke Wijaya
-        });
-      put({ i: 72, o: WIJAYA, okey: "wijaya" }, 5, 0, 4,
-        {
-          mode: "stand", expr: u >= 0.4 ? "grin" : "stern", // A2: stern -> grin (menantang)
-          wave: u >= 0.4 ? 0.5 + 0.5 * Math.sin(t * 7) : undefined, // A1: lengan naik menepis
-          headTilt: 15 * u, // A2: kepala menoleh menjauh
-        });
-      // Prajurit kiri MAJU ke tengah (posisi bergerak 2 m di 2 dtk pertama)
-      const slz = 7 - 2 * clamp01((t - SHOT_STARTS_S[6]) / 2);
-      put({ i: 73, o: SOLDIER, okey: "sold" }, -8, 0, slz,
-        { mode: "march", phase: q((t * 0.8) % 1, 120), expr: u >= 0.5 ? "stern" : "nervous" }); // A2: nervous -> stern
-      put({ i: 74, o: SOLDIER, okey: "sold" }, 8, 0, 7,
-        {
-          mode: "stand", expr: "shock",
-          reach: u >= 0.5, // A1: tangan meraih senjata
-        });
+    case 7: { // Perebutan takhta: dua kubu BERHADAPAN — tunjuk, lambaian, prajurit maju, tangan ke senjata
+      // Commit 4: SEMUA gestur/ekspresi dari driver (pointFar/shakeFist/handToHilt/
+      // bowHead/noticeLook + walk baru: w71 t=1,4 ke takhta, w72 t=4,4 masuk).
+      // Staging minimal: posisi + mode. CATATAN: prajurit (73) TETAP x=-8 (bukan
+      // -6,5 rencana beat-plan) — geser x + geser kamera S7b adalah PASANGAN
+      // (Commit 5); geser prajurit saja tanpa kamera = prajurit 1,5 m di luar
+      // sumbu look S7b. Kamera S7b slz (gerak 0-2 dtk) juga harus ikut worldX
+      // driver di Commit 5 (prajurit kini bergerak 5,4-7,4 dtk, beat B7b).
+      put({ i: 71, o: HAYAM_WURUK, okey: "hw" }, -5, 0, 4, { mode: "stand" }, 1, { dx: 1, dz: 0 });
+      put({ i: 72, o: WIJAYA, okey: "wijaya" }, 5, 0, 4, { mode: "stand" }, 1, { dx: -1, dz: 0 });
+      put({ i: 73, o: SOLDIER, okey: "sold" }, -8, 0, 7, { mode: "stand" }, 1, { dx: 0, dz: -1 });
+      put({ i: 74, o: SOLDIER, okey: "sold" }, 8, 0, 7, { mode: "stand" });
       break;
     }
-    case 8: { // Pelabuhan sepi (A1-A6): kapten MELAMBAI perpisahan + MENOLEH ke kota; pedagang BERJALAN pergi
-      const u = clamp01((t - SHOT_STARTS_S[7]) / (SHOT_STARTS_S[8] - SHOT_STARTS_S[7]));
-      // Kapten di geladak kapal terakhir (ikut kapal yang menjauh)
+    case 8: { // Pelabuhan sepi: kapten MELAMBAI perpisahan + MENOLEH ke kota; pedagang BERJALAN pergi
+      // Kapten di geladak kapal terakhir (ikut kapal yang menjauh).
       const dep = departAt(t);
       const capZ = -72 - dep * 34;
-      put({ i: 82, o: CAPTAIN, okey: "captain" }, 0, shipBobAt(t, 1) + 2.2, capZ,
-        {
-          mode: "stand", expr: u >= 0.6 ? "smile" : "grin", // A2: grin -> smile (perpisahan)
-          wave: u >= 0.2 ? 0.5 + 0.5 * Math.sin(t * 5) : undefined, // A1: lengan naik melambai
-          headTilt: -15 + 30 * u, // A2: kepala menoleh 30° (menoleh ke kota)
-        });
-      // Pedagang terakhir berjalan pergi dari dermaga (posisi bergerak ke utara)
-      put({ i: 81, o: FOLK[1], okey: "f1" }, -6, 0, -20 + ((t - SHOT_STARTS_S[7]) * 0.9),
-        { mode: "march", phase: q((t * 0.7) % 1, 120), expr: u >= 0.5 ? "nervous" : "neutral", headTilt: -10 + 20 * u });
+      put({ i: 82, o: CAPTAIN, okey: "captain" }, 0, shipBobAt(t, 1) + 2.2, capZ, { mode: "stand" });
+      // Commit 4: pedagang berjalan 4,0 m @ 0,6 (beat) — BUKAN 0,9 m/dtk manual.
+      // Kamera S8b (tz + 0,9/dtk) HARUS ikut worldX driver di Commit 5 (drift
+      // ~0,95 m selama S8b bila tidak).
+      put({ i: 81, o: FOLK[1], okey: "f1" }, -6, 0, -20, { mode: "stand" }, 1, { dx: 0, dz: 1 });
       break;
     }
-    case 9: { // Twist (A1-A6): petani BERJALAN di sawah + MENUNJUK reruntuhan + MELINDUNGI mata
-      const u = clamp01((t - SHOT_STARTS_S[8]) / (SHOT_STARTS_S[9] - SHOT_STARTS_S[8]));
-      // Berjalan ke utara menuju candi (posisi bergerak 0,8 m/dtk) — F1 DI TENGAH JALUR
-      // (x=0, segaris dengan candi x=0) supaya petani + candi searah (utara) dan keduanya
-      // masuk frame; FIX probe-p6 ronde 3: F1 dulu x=3 (timur) sehingga candi (x=0,
-      // barat) jatuh di luar frame kiri (ndc x=-1,65) — kamera menoleh timur-laut
-      // sementara candi di barat-laut.
-      const f1z = 56 - 0.8 * (t - SHOT_STARTS_S[8]);
-      const f2z = 58 - 0.8 * (t - SHOT_STARTS_S[8]);
-      put({ i: 91, o: FOLK[0], okey: "f0" }, 0, 0, f1z,
-        {
-          mode: "march", phase: q((t * 0.7) % 1, 120), expr: u >= 0.4 ? "grin" : "neutral", // A2
-          point: u >= 0.4, // A1: lengan bawah -> menunjuk candi
-          headTilt: -12 * u, // A2: kepala mendongak ke candi
-        });
-      put({ i: 92, o: FOLK[4], okey: "f4" }, -4, 0, f2z,
-        {
-          mode: "march", phase: q((t * 0.7 + 0.5) % 1, 120), expr: u >= 0.4 ? "shock" : "neutral", // A2: neutral -> shock
-          shield: u >= 0.4, // A1: tangan naik melindungi mata
-          headTilt: -15 * u, // A2: kepala mendongak
-        });
+    case 9: { // Twist: petani BERJALAN di sawah + MENUNJUK reruntuhan + MELINDUNGI mata
+      // Commit 4: petani berjalan 2,0 m @ 0,8 (beat, berhenti 2,5 dtk) — BUKAN
+      // drift 0,8 m/dtk sepanjang shot (manual). Kamera S9a (fz + 0,8/dtk) cocok
+      // selama jendelanya (f1828-1889, lokal 0-2,03 dtk — jalan masih aktif);
+      // S9b aerial. F1 di x=0 (tengah jalur candi) supaya petani + candi searah
+      // utara (FIX probe-p6 ronde 3, dipertahankan).
+      put({ i: 91, o: FOLK[0], okey: "f0" }, 0, 0, 56, { mode: "stand" }, 1, { dx: 0, dz: -1 });
+      put({ i: 92, o: FOLK[4], okey: "f4" }, -4, 0, 58, { mode: "stand" }, 1, { dx: 0, dz: -1 });
       break;
     }
-    case 10: { // Outro SUNYI (A1-A6): anak MELAMBAI perpisahan (lengan naik) + warga membungkuk
-      const u = clamp01((t - SHOT_STARTS_S[9]) / (SHOT_STARTS_S[10] - SHOT_STARTS_S[9]));
-      put({ i: 101, o: KID, okey: "kid" }, 3, 0, 14,
-        {
-          mode: "stand", expr: u >= 0.3 ? "grin" : "laugh", // A2: laugh -> grin
-          wave: u >= 0.3 ? 0.5 + 0.5 * Math.sin(t * 8) : undefined, // A1: lengan bawah -> melambai
-          headTilt: -10 + 20 * u, // A2: kepala menoleh 20°
-        }, 0.72);
-      put({ i: 102, o: FOLK[2], okey: "f2" }, -2, 0, 16,
-        {
-          mode: "stand", expr: u >= 0.4 ? "laugh" : "smile", // A2
-          wave: u >= 0.4 ? 0.5 + 0.5 * Math.sin(t * 7) : undefined, // A1: lengan naik melambai
-        });
-      put({ i: 103, o: FOLK[5], okey: "f5" }, 7, 0, 17,
-        { mode: "stand", expr: "grin", tilt: 15 * u }); // A1: membungkuk perpisahan (badan condong)
+    case 10: { // Outro SUNYI: anak MELAMBAI perpisahan (lengan naik) + warga membungkuk
+      put({ i: 101, o: KID, okey: "kid" }, 3, 0, 14, { mode: "stand" }, 0.72);
+      put({ i: 102, o: FOLK[2], okey: "f2" }, -2, 0, 16, { mode: "stand" });
+      put({ i: 103, o: FOLK[5], okey: "f5" }, 7, 0, 17, { mode: "stand" });
       break;
     }
     default: break;

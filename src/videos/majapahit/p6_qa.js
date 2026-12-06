@@ -107,6 +107,7 @@ const PROBES = [
   { f: 200, shot: 1, who: 11, action: 'lift', wajib: true, expect: 'Surat DI ATAS KEPALA, bukan di pinggang (cacat lama: surat di 80%H, wajah 16%H)' },
   { f: 300, shot: 2, who: '24/25', action: 'walk', wajib: false, expect: 'Mongol melangkah menjauh ke kapal; kaki menapak' },
   { f: 334, shot: 2, who: 21, action: 'pointFar', wajib: true, expect: 'Lengan Wijaya LURUS menunjuk kapal; jari terlihat; tidak menutupi wajah' },
+  { f: 410, shot: 2, who: 31, action: 'walk (GM masuk)', wajib: false, expect: 'GM walkProud masuk di S2b wide (jembatan ke S3) — figur kecil di tepi bawah frame aerial, melangkah (bukan meluncur). [Commit 4: put GM baru di S2]' },
   { f: 550, shot: 3, who: 31, action: 'sumpah', wajib: true, expect: 'Lengan GM LURUS KE ATAS, kepalan di atas kepala; BUKAN wave (telapak terbuka), BUKAN liftK (prop). Still ini MEMUTUSKAN cabang toon (§4.2 butir 1)' },
   { f: 625, shot: 3, who: '31+34', action: 'handOver+receiveItem', wajib: true, expect: 'Tangan GM + tangan utusan BERTEMU DI SURAT (jarak <0,5 m dunia); surat di tangan yang benar. [M-SPREAD-A: reachK driver AKTIF -> lengan ke depan-bawah diagonal]' },
   { f: 760, shot: 4, who: 41, action: 'pullRope', wajib: true, expect: 'KEDUA tangan di tali, tali vertikal; tarikan berirama' },
@@ -119,12 +120,13 @@ const PROBES = [
   { f: 1340, shot: 6, who: '61+62', action: 'handOver+receiveItem', wajib: true, expect: 'Surat berpindah tangan; tangan bertemu di surat' },
   { f: 1385, shot: 6, who: 61, action: 'bowDeep', wajib: false, expect: 'Condong ke depan, kepala menunduk, KAKI TETAP MENAPAK (bukan jatuh); robe tidak menutupi kaki' },
   { f: 1440, shot: 7, who: 71, action: 'pointFar', wajib: true, expect: 'HW menunjuk menuduh; lengan lurus; wajah SERIUS (bukan grin — cacat 3)' },
-  { f: 1518, shot: 7, who: '71/72/73/74', action: 'GAP [1.4-5.4]s', wajib: true, expect: 'GAP TENGAH S7 TERISI — HW/prajurit BERGERAK (gestur/langkah/kamera), bukan pose beku 4 dtk. [Probe ini HANYA LOLOS bila desain S7 diperbaiki di Commit 4/5 — A7 menolak desain S7 saat ini (45% aktif, gap 4,0 dtk B7a->B7b).]' },
-  { f: 1585, shot: 7, who: '72+74', action: 'shakeFist+handToHilt', wajib: true, expect: 'Kepalan w72 terangkat menantang; tangan w74 DI GAGANG (handToHilt liftK=0.2 — HARUS dibuktikan still: toon tanpa cabang pinggang)' },
+  { f: 1518, shot: 7, who: '71/72/73/74', action: 'GAP [1.4-5.4]s', wajib: true, expect: 'GAP TENGAH S7 TERISI — HW mid-step (walk t=1.4-3.9, 1,5 m @ 0,6 ke takhta; lengan turun lewat gait) + w74 angkat kepala (noticeLook t=3.4). [Commit 4: A7 S7 45%->100%, gap 4,0->0,0 dtk. w72/w74 di luar frame S7a/S7b saat ini — terlihat setelah reframe Commit 5.]' },
+  { f: 1585, shot: 7, who: '72+74', action: 'shakeFist+handToHilt', wajib: true, expect: 'Kepalan w72 terangkat menantang; tangan w74 DI GAGANG (handToHilt liftK=0.2 — HARUS dibuktikan still: toon tanpa cabang pinggang). CATATAN KAMERA (Commit 5): S7b saat ini berpusat x=-8 (prajurit) — w72 (x=5) + w74 (x=8) DI LUAR FRAME; probe ini TIDAK BISA LOLOS tanpa reframe S7b (two-shot/cut ke Wijaya). Bila still f1585 tidak menunjukkan w72/w74, vonisnya "BUTUH REFRAME Commit 5", BUKAN "driver GAGAL".' },
   { f: 1680, shot: 8, who: 82, action: 'wave', wajib: true, expect: 'Lengan kapten NAIK (perpisahan, waveSlow); wajah SAD (bukan grin/smile — cacat 3)' },
   { f: 1850, shot: 9, who: '91/92', action: 'walk', wajib: false, expect: 'Petani melangkah; kaki menapak' },
   { f: 1902, shot: 9, who: '91+92', action: 'gasp+shock', wajib: false, expect: 'Tangan di atas kepala (coverK); wajah SHOCK di "runtuh" (reaksi <=0,3 dtk)' },
   { f: 1966, shot: 9, who: 91, action: 'bowHead', wajib: false, expect: 'Kepala menunduk TERBACA. CATATAN: butuh CUT kamera (Commit 5) — still aerial (tanpa cut) akan kecil; kriteria: menunduk terbaca, bukan VOID' },
+  { f: 2000, shot: 9, who: 92, action: 'shadeEyes', wajib: true, expect: 'Tangan petani-2 DI DAHI melindungi mata (shieldK, shR 110->140); wajah SAD menatap kejauhan — visual literal VO "lenyap dari peta." (66,12). [Commit 4: KEPUTUSAN shadeEyes = TAMBAH BEAT S9 w92 t=5,2 (bukan cabut); A7 S9 84%->100%.]' },
   { f: 2083, shot: 10, who: 101, action: 'pickUp', wajib: false, expect: 'Tangan anak masuk frame, ambil surat' },
   { f: 2100, shot: 10, who: '101+102/103', action: 'wave+bow', wajib: true, expect: 'Anak waveSlow + senyum LEMBUT (satu-satunya senyum di video); warga membungkuk; kaki terlihat, bukan gaun (cacat 4)' },
 ];
@@ -132,11 +134,13 @@ const PROBES = [
 // merge {...fo, ...drv.fo} di FRAME, bukan di Node.
 const SPREAD_PROBES = [
   { id: 'M-SPREAD-A', f: 625, shot: 3, expect: 'Driver reachK AKTIF di frame ini (handover). Bila lengan ke depan-bawah diagonal + tangan bertemu di surat -> K driver SAMPAI ke toon. Bila lengan menggantung -> pemetaan driver->toon GAGAL (seperti R5 gate 18).', status: 'BELUM DI-RENDER' },
-  { id: 'M-SPREAD-B', f: 1040, shot: 5, expect: 'Driver TIDAK mengisi K apa pun untuk noticeLook w52 (default branch: tilt+headTilt+expr saja). Bila cast.ts (Commit 4) memberi nilai manual di frame ini dan lengan TERBACA sesuai nilai manual -> nilai manual BERTAHAN (spread tidak menimpa kunci yang absen). Bila lengan netral -> nilai manual DITIMPA/diabaikan.', status: 'MENUNGGU Commit 4 (nilai manual cast belum diputuskan)' },
+  { id: 'M-SPREAD-B', f: 1040, shot: 5, expect: 'Driver TIDAK mengisi K apa pun untuk noticeLook w52 (default branch: tilt+headTilt+expr saja). DIPUTUSKAN Commit 4: cast TIDAK memberi nilai manual K untuk w52 (menoleh tidak butuh lengan; lengan netral = perilaku benar) — uji preservasi manual-K TIDAK BERLAKU di sini. Yang diuji di still f1040: lengan w52 NETRAL/rest (driver tidak mengisi K) + kepala menoleh (look=7) + expr stern.', status: 'DIPUTUSKAN Commit 4 (tanpa nilai manual K)' },
 ];
-// shadeEyes: aksi terdefinisi tapi TIDAK ADA BEAT — tidak bisa di-probe dari shot.
+// shadeEyes: DIPUTUSKAN Commit 4 — TAMBAH BEAT S9 w92 t=5,2 (probe f2000).
+// Bukan lagi NO-BEAT. Alasan: visual literal VO "lenyap dari peta." (66,12);
+// slot bersih (walk berakhir 2,5; shock berakhir 3,35); mengisi gap akhir S9;
+// aksi port jadi terbukti di frame. Daftar ini kosong sampai ada aksi tanpa beat lagi.
 const NOBEAT = [
-  { action: 'shadeEyes', note: 'Terdefinisi di p6actions.js (dur 1,2, hold) tapi TIDAK DIPAKAI di P6SHOT. Probe §4.1 butir 9 (S9 f1900) TIDAK BISA di-render dari shot. Keputusan Commit 4: tambah beat S9 w92 shadeEyes ATAU cabut dari daftar port.' },
 ];
 // 25 f-mid untuk jreng self-gate (Hukum 5: /25) — merata tiap ~86 frame (0..2064).
 const JRENG_MIDS = Array.from({ length: 25 }, (_, i) => i * 86);
@@ -518,7 +522,8 @@ function sectionA7() {
   }
   // catatan khusus dari rencana: S5 write->kneel (loop kill deliberate), S10 outro
   console.log('  Catatan desain: S5 write loop KILLED by kneel t=3.3 (deliberate — probe f1130 memutuskan aman/tidak).');
-  console.log('  Catatan desain: S7 GAP [1.4-5.4]s (4,0 dtk) B7a->B7b — SEMUA karakter idle (w71 pointFar berakhir t=1.4; w72/w73/w74 baru mulai t=5.4). Perbaiki di Commit 4/5: tambah beat (HW turunkan lengan perlahan + melangkah / w74 angkat kepala / w72 masuk) ATAU gerak kamera (dolly/push-in) ATAU pecah shot. Probe f1518 membuktikan perbaikan.');
+  console.log('  Catatan desain: S7 GAP DITUTUP Commit 4 (walk w71 t=1.4 + noticeLook w74 t=3.4 + walk w72 t=4.4) — A7 S7 45%->100%, gap 4,0->0,0 dtk. Probe f1518 (HW mid-step, S7a) membuktikan perbaikan; f1585 butuh reframe S7b (Commit 5).');
+  console.log('  Catatan desain: S9 gap akhir DITUTUP Commit 4 (shadeEyes w92 t=5.2, VO "lenyap dari peta.") — A7 S9 84%->100%.');
   console.log('  Catatan desain: S10 outro (f2014-2145) = penutup statis-by-design — BUKAN kegagalan bila 1 shot ini <50% (dicatat di sini, bukan dikecualikan diam-diam).');
   const pass = designFails === 0;
   console.log(`  A7: ${pass ? 'LOLOS (semua shot >=50% aktif — kecuali S10 outro yang dicatat)' : `GAGAL (${designFails} shot <50% aktif — desain ditolak, jangan tulis kodenya)`}`);

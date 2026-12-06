@@ -637,7 +637,7 @@ export class MajapahitWorld {
       a.mesh.visible = true;
       a.mesh.position.set(p.x, p.y, p.z);
       a.mesh.rotation.set(0, p.yaw ?? Math.atan2(cam.position.x - p.x, cam.position.z - p.z), p.roll ?? 0);
-      a.mesh.scale.set(p.mirror ? -sc2 : sc2, sc2, sc2);
+      a.mesh.scale.set((p.mirror ? -sc2 : sc2) * (p.sx ?? 1), sc2 * (p.sy ?? 1), sc2); // Commit 4: squash & stretch driver (crouch -> sy; pola R5 world.ts)
       if (a.mat.emissiveMap) a.mat.emissive.set(tint);
       a.mesh.castShadow = L.actorShadow;
       used.push(a);
