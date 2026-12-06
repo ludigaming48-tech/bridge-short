@@ -60,7 +60,7 @@ const P6SHOT = {
       { t: 4.43, action: 'handOver', emotion: 'determined', opp: 'surat' }], // B3c: serah surat
     32: [{ t: 0, action: 'bow', emotion: 'serious' }], // B3a: HW/pembesar bow hormat
     33: [{ t: 4.43, action: 'bow', emotion: 'serious' }], // B3c: Wijaya bow menyaksikan serah surat
-    34: [{ t: 4.43, action: 'receiveItem', emotion: 'serious', walk: { dist: 1.8, speed: 1.0, mode: 'walk' } }, // B3c: utusan melangkah + menerima
+    34: [{ t: 4.43, action: 'receiveItem', emotion: 'serious', walk: { dist: 1.0, speed: 1.0, mode: 'walk' } }, // B3c: utusan melangkah + menerima — FIX6g: dist 1,8->1,0 (base kini (1,2,11,2); 1,8 m menabrak GM; tiba f637, tangan bertemu GM di f625)
       { t: 5.83, action: 'lift', emotion: 'serious', opp: 'surat' }, // surat diangkat
       { t: 7.43, action: 'bowDeep', emotion: 'serious' }], // bowDeep hormat (terpotong akhir shot — bend dalam terlihat)
   } },

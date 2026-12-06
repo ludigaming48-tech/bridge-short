@@ -153,7 +153,10 @@ export const majapahitStage = (id: number, t: number, cam: CamInfo): Stage => {
       put({ i: 32, o: HAYAM_WURUK, okey: "hw" }, -4, 0, 11, { mode: "stand" });
       put({ i: 33, o: WIJAYA, okey: "wijaya" }, 4.5, 0, 11, { mode: "stand" });
       // Utusan: MELANGKAH MAJU + meraih surat -> MENERIMA + mengangkat surat.
-      put({ i: 34, o: UTUSAN, okey: "utusan" }, 2.6, 0, 14,
+      // FIX6g (f625 M-SPREAD-A): base (2,6,14) -> (1,2,11,2) — utusan mulai
+      // ~1,7 m dari GM (bukan 4,3 m) agar tangan bertemu di f625; walk 1,8 m
+      // dipendekkan di p6beats.js (1,0 m) supaya tidak menabrak GM di akhir.
+      put({ i: 34, o: UTUSAN, okey: "utusan" }, 1.2, 0, 11.2,
         { mode: "stand", prop: u >= 0.75 ? "letter" : null, propSide: 1 }, 1.1, { dx: -0.76, dz: -0.65 });
       break;
     }
