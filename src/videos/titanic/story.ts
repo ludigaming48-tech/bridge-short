@@ -283,7 +283,7 @@ const zoom = (pos: V3, look: V3, fov: number, k: number, rest: Partial<Cam> = {}
 // CU (dist 7,6 -> 2,2 m, wajah ~30% H). S1b: v2 S1b, pushK 0.0012 -> 0.0025.
 const S1a = (f: number) => dolly([24.2, 21.8, 3.4], [26.7, 22.6, -0.4], pushK(f, 0, 0.008), { fov: 44 }); // P7 FIX2 (F2-1): ORBIT samping sumbu tiang — kamera lama [28,4,19,5,2] memandang SEPANJANG garis muka→tiang (dot 0,94, tiang belah muka f26/f800). Kini di sisi −x/+z, tegak lurus garis muka→tiang: f26 kepala ~16%H, tiang di tepi kanan (gap 0,43 ndc dari muka). pushK 0,008 (0,009 memotong puncak kepala f103).
 const S1a2 = (f: number) => dolly([23.0, 22.1, 4.3], [26.55, 22.15, 0.0], 1, { fov: 52 }); // P7 FIX2 (F2-1/F2-11): ORBIT + wide — kandidat C4 (probe cam-probe.js): muka 8,3%H, tiang gap 0,14 ndc dari muka, plat "30 METER" UTUH (semua sudut IN), lonceng 7,7%H. Re-aim midpoint fix1 GAGAL TOTAL (tiang di tengah muka).
-const S1b = (f: number) => dolly([25.2, 22.5, 1.6], [26.7, 22.7, -0.5], pushK(f, 103, 0.005), { fov: 42 }); // P7 FIX8 (B1): pushK 0,001->0,005 — S1b 111f hampir diam (di bawah lantai 0,0025); kepala 17%->~30%H. // P7 FIX3 rev2 (15:47): PUSH-IN — pull-back 4,2 m kebablasan: kepala 17%H (di bawah band CU 22–40%, referensi chef ~30%H). Jarak 4,2→2,6 m (target ~28%H, aman ≤40%). Arah pandang sama (orbit −x/+z), tiang tetap OUT.
+const S1b = (f: number) => dolly([25.2, 22.5, 1.6], [26.7, 22.7, -0.5], pushK(f, 103, 0.0015), { fov: 42 }); // P7 FIX8 (B1): pushK 0,005 DIBATALKAN -> 0,0015 — probe f179: pushK 0,005 = kepala ~50%H (di atas plafon 40%, topi di tepi); kepala mulai ~34%H di f103, jadi pushK maks 0,002 agar ≤40%H. 0,0015 = kompromi (gerak >1,4 asli, kepala ~37%H di f179). // P7 FIX3 rev2 (15:47): PUSH-IN — pull-back 4,2 m kebablasan: kepala 17%H (di bawah band CU 22–40%, referensi chef ~30%H). Jarak 4,2→2,6 m (target ~28%H, aman ≤40%). Arah pandang sama (orbit −x/+z), tiang tetap OUT.
 // shot 2 (v3): departure — gangplank tracking -> ticket CU -> orbit on deck
 const S2a = (f: number) => { // TRACKING keluarga naik gangplank (bukan wide dermaga v2): kamera mengikuti dari [-8,4,20] ke [-3,9,10] sambil look naik ke dek (17% -> 37% H)
   const u = smooth((f - 214) / 76);
@@ -367,7 +367,7 @@ const S6a = (f: number) => {
   // menggantikan menunduk-dari-atas (yang tetap hanya menunjukkan kepala).
   // → FIX4 rev2: samping SAJA tidak cukup — harus TINGGI + JAUH (12 m, y 4,0).
 };
-const S6b = (f: number) => dolly([-3, 9, 11], [-8, 7.8, 4.5], pushK(f, 1220, 0.005), { fov: 40 }); // P7 FIX8 (B1): pushK 0,0025->0,005. // P7 FIX7 v2 (f1220: v1 kamera y=10 DIBATALKAN — tak perlu, wajah penumpang sudah mengintip di atas bibir di staging-08; y=10 hanya membuat sekoci menjulang). Pelat v2 pendek (0,7 m, y 8,45) di world.ts. Probe terburuk: f1220/f1260/f1300.
+const S6b = (f: number) => dolly([-3, 9, 11], [-8, 7.8, 4.5], pushK(f, 1220, 0.0025), { fov: 40 }); // P7 FIX8 (B1): pushK 0,005 DIBATALKAN -> kembali 0,0025 — probe f1300: pushK 0,005 = kamera 18% lebih dekat di f1300 -> pelat 'KAPASITAS 1.178' terpotong '1.17' (REGRESI golden, B4). Gerak S6b dari haul 36f (tetap).
 // shot 7 (v3): row away -> point at the ship -> BREAK (survivors foreground) -> aftermath -> reaction CU
 const S7a = (f: number) => {
   const d = boatDriftAt(f / FPS);
