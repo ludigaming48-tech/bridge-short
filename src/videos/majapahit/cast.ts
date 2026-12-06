@@ -129,9 +129,15 @@ export const majapahitStage = (id: number, t: number, cam: CamInfo): Stage => {
       put({ i: 22, o: SOLDIER, okey: "sold" }, 7.5, 0, 8, { mode: "stand" });
       // Prajurit-2 MAJU ke pelabuhan (beat walk 3,0 m @ 0,64 dari t=3,32).
       put({ i: 23, o: SOLDIER, okey: "sold" }, 1, 0, 13, { mode: "stand" }, 1, { dx: 0, dz: -1 });
-      // Mongol berjalan menjauh ke arah pelabuhan (beat walk 10 m @ 1,25).
-      put({ i: 24, o: MONGOL, okey: "mongol" }, -2, 0, 2, { mode: "stand" }, 1, { dx: 0, dz: -1 });
-      put({ i: 25, o: MONGOL, okey: "mongol" }, 5.5, 0, 4, { mode: "stand" }, 1, { dx: 0, dz: -1 });
+      // FIX9a (f300): Mongol DIAGONAL barat-laut mengitari sudut barat-daya candi
+      // (bukan lurus utara dari DALAM tapak candi — dulu (-2,2)/(5.5,4) start di
+      // dalam tapak x -8..8 z -8..8, tersembunyi di balik alas). Start di selatan
+      // muka candi (z 10-10.5, ~5 m dari kamera S2a) + dir UNIT (-0.707,-0.707)
+      // (put() TIDAK normalisasi: dx/dz HARUS unit, cf. utusan -0.76/-0.65).
+      // Walk 2,8 m @ 1,25 berakhir di sudut candi (3.0,8.0)/(3.8,8.5) — di
+      // DALAM frame S2a f300/f352 (frustum terukur), tidak menabrak Wijaya (4,10).
+      put({ i: 24, o: MONGOL, okey: "mongol" }, 5.0, 0, 10, { mode: "stand" }, 1, { dx: -0.707, dz: -0.707 });
+      put({ i: 25, o: MONGOL, okey: "mongol" }, 5.8, 0, 10.5, { mode: "stand" }, 1, { dx: -0.707, dz: -0.707 });
       // Commit 4: GM (31) MASUK di akhir S2 (jembatan ke S3; catatan p6beats.js) —
       // walkProud 2 m t=5,51 (S2b wide, aerial). Basis (2,0,12) di tepi selatan
       // medan, berjalan -z ke arah Wijaya/istana.

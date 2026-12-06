@@ -251,7 +251,7 @@ const S3c = (f: number) => {
 // FIX6t (f780 fix4s): w41 MASIH terpotong tepi kiri (2 m di kiri sumbu di 9 m,
 // half-width 2,05 m + pushK). Kamera geser kiri + mundur (-0,5,4,5,-61).
 const S4a = (f: number) => dolly([-0.5, 4.5, -61], [-0.5, 3.0, -71], pushK(f, 728, 0.0015), { fov: 46 }); // geladak: layar + pelaut menarik tali
-const S4a2 = (f: number) => dolly([0, 3.5, -81], [0, 3.5, -70], pushK(f, 822, 0.0015), { fov: 46 }); // dari haluan, menyusuri geladak; armada + pelabuhan di latar
+const S4a2 = (f: number) => dolly([5, 5.5, -80], [0, 2.5, -68], pushK(f, 822, 0.0015), { fov: 46 }); // FIX9a (f860): dari haluan TIMUR-LAUT, tinggi 5,5 m — geladak + pelaut + laut/langit di latar, layar ter-foreshorten (bukan bidang beige 85% seperti dari haluan lurus); dari haluan, menyusuri geladak; armada + pelabuhan di latar
 // A4: S4b DIPERDEKAT + DIPUSATKAN ke pedagang-0 (~5,0 m, ~31%) — dulu 13 m (~18%),
 // probe-p6: 21,9-27,3% LEMAH + pedagang-0 di tepi kiri; probe-p6 ronde 2: 29,9% di
 // awal shot — base didekatkan 0,4 m lagi. Look diarahkan ke pasar (x 16,5) supaya
@@ -379,7 +379,12 @@ const S8a = (f: number) => {
 // (A4 LEMAH, pre-existing — jarak kamera tidak diubah Commit 5).
 const S8b = (f: number) => {
   const tz = drvXZ(81, 8, f, -6, -20, 0, 1).z; // Commit 5: ikut worldX driver
-  return dolly([-8.5, 2.3, tz + 4.5], [-6, 1.5, tz], pushK(f, 1733, 0.002), { fov: 46 });
+  // FIX9a (f1806): kamera TURUN 2.3->1.6 + look NAIK 1.5->1.9 — pandangan
+  // miring ke atas: langit/laut masuk ~25% atas frame (dulu halaman beige
+  // ~80%); kepala pedagang tetap ~55%H (di atas pita subtitle 62-75%H).
+  // FIX9b: look 1.9->1.7 + kamera 1.6->1.8 — kaki pedagang KEMBALI masuk
+  // frame (f1806 firsthand: kaki terpotong tepi bawah); langit tetap ~40%.
+  return dolly([-8.5, 1.8, tz + 4.5], [-6, 1.7, tz], pushK(f, 1733, 0.002), { fov: 46 });
 };
 // --- shot 9: twist, DARI DALAM SAWAH (§4.3 Fase 1 #6: dulu wide golden kembar S6a) ---
 // A3: kamera MENGIKUTI petani yang berjalan ke utara (z petani + 5 m); low-angle di sawah.
@@ -392,7 +397,7 @@ const S9a = (f: number) => {
   const fz = 56 - 0.8 * (f / FPS - SHOT_STARTS_S[8]); // z petani-1 (lihat cast.ts S9)
   return dolly([0, 1.3, fz + 5], [0, 1.8, fz], pushK(f, 1828, 0.001), { fov: 48 });
 };
-const S9b = (f: number) => dolly([0, 52, 48], [0, 14, 0], pushK(f, 1889, 0.001), { fov: 46 }); // aerial tinggi, peta di langit (look naik supaya peta tidak terpotong)
+const S9b = (f: number) => dolly([0, 24, 64], [0, 10, 0], pushK(f, 1889, 0.001), { fov: 46 }); // FIX9a (f1892): aerial OBLIK rendah (dulu 52 m tegak lurus — cobble gelap top-down 85%): 24 m + 64 m selatan, miring 12° — langit ~24% atas + candi bermandikan matahari + sawah; peta di langit tetap di porsi atas (look y 10)
 // FIX6 (S9b CUT — keputusan parent, maptest f1966/f2000 aerial VOID): aerial
 // HANYA establishing singkat (20f), lalu CUT ke close-up callback: petani
 // close-up — kepala menunduk + shadeEyes TERBACA. Kriteria: "menunduk terbaca,
@@ -428,7 +433,7 @@ const S9bClose = (f: number) => {
   return dolly([-1.25, 2.2, fz + 9.5], [-1.25, 1.5, fz + 1], pushK(f, 1909, 0.001), { fov: 46 });
 };
 // --- shot 10: OUTRO SUNYI, surat tua di bata merah -> crane up ---
-const S10a = (f: number) => dolly([13.2, 2.6, 11.0], [11, 0.8, 9], pushK(f, 2014, 0.003), { fov: 42 }); // surat tua di tanah + anak (FIX7: kamera dekat 2,6 m, anak ~26%H) — FIX8 #6 (B1 S10 motion 10,6->12): pushK 0,002->0,003 (dolly-in lebih kuat = motion naik)
+const S10a = (f: number) => dolly([13.2, 2.6, 11.0], [11, 0.8, 9], pushK(f, 2014, 0.003), { fov: 42 }); // surat tua di tanah + anak (FIX7: kamera dekat 2,6 m, anak ~26%H) — FIX8 #6 (B1 S10 motion 10,6->12): pushK 0,002->0,003 (dolly-in lebih kuat = motion naik) — FIX9b: REVERT reframe FIX9a (mundur 4,5 m): firsthand f2064 = semak (12,8) RAKSASA di tepi kanan + anak mengecil 26%->12%H + surat tak terlihat + langit TETAP tak masuk (dinding 26 m, kamera 4 m darinya) — S10a bukan shot langit, colorful f2064 diterima LEMAH ronde ini
 // A4: S10b DIPERDEKAT (~3,6 m, anak ~36%) — dulu 18 m (~13%), probe-p6: 26,5% LEMAH.
 // A3: look NAIK mengikuti tangan anak yang melambai.
 const S10b = (f: number) => {

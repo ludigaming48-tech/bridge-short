@@ -185,6 +185,13 @@ export function drive(whoI: number, shotId: number, f: number, stride = 1): Driv
     if (mode === "run") so.stomp = 1.2;
     // R5fix2d: front-view run lift 120 (bukan 60) — lari terbaca di front view.
     if (mode === "run") fo.lift = 120;
+    // FIX9a (f120): front-view walkSlow lift 120 (bukan 60) — pola R5fix2d
+    // (lari): di front view, lift 60 (75u) terbaca "berdiri" (fix round 2:
+    // 6 frame double-support; f132/f138 firsthand: kaki terangkat tapi kecil).
+    // SCOPED: hanya w11 (utusan) di S1 — jangan sentuh walk lain (golden
+    // f1518 HW walk, f1300 S6a2 walk tetap lift 60). MEKANISME TERBUKTI:
+    // lift 300 test -> kaki terangkat sampai pinggang (f132, p6-fix9-lifttest).
+    if (mode !== "run" && whoI === 11 && shotId === 1) fo.lift = 120;
   } else if (active === "fall") {
     fo.mode = "fall";
     so.mode = "stand";

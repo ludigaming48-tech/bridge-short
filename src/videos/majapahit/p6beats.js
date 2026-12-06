@@ -37,7 +37,7 @@ const P6SHOT = {
   1: { start: 0, tone: 'neutral', opp: 'jalan + surat', chars: {
     11: [{ t: 0, action: 'carryLetter', emotion: 'serious', opp: 'surat', walk: { dist: 5.9, speed: 2.1, mode: 'run' } }, // B1a: lari + surat di dada
       { t: 2.0, action: 'carryLetter', emotion: 'serious' }, // re-play: pompa lengan lanjut (dur 2.0)
-      { t: 2.8, action: 'walk', emotion: 'sad', walk: { dist: 1.9, speed: 0.7, mode: 'walk' } }, // B1b: perlambat di "sawah" (walkSlow)
+      { t: 2.8, action: 'walk', emotion: 'sad', walk: { dist: 2.3, speed: 0.85, mode: 'walk' } }, // FIX9b: walkSlow 1.9m@0.7 -> 2.3m@0.85 (durasi TETAP 2,71 dtk; fase langkah di f120 bergeser ~0,11 siklus dari titik double-support ke puncak angkat — f120 firsthand: kedua kaki di tanah)
       { t: 4.2, action: 'bowHead', emotion: 'grief' }, // B1b: kepala menunduk di "reruntuhan"
       { t: 5.84, action: 'noticeLook', emotion: 'shocked', opp: 'surat' }, // B1c: STOP -> "Ke mana?"
       { t: 6.5, action: 'lift', emotion: 'curious', opp: 'surat' }], // B1c: surat diangkat, wajah serius
@@ -49,8 +49,8 @@ const P6SHOT = {
       { t: 5.51, action: 'proudStance', emotion: 'determined' }], // B2c: dada tegak setelah kemenangan
     22: [{ t: 5.51, action: 'cheer', emotion: 'happy' }], // B2c: prajurit sorak (setelah "mengusir")
     23: [{ t: 3.32, action: 'walk', emotion: 'determined', walk: { dist: 3.0, speed: 0.64, mode: 'walk' } }], // B2b: prajurit march maju
-    24: [{ t: 0, action: 'walk', emotion: 'tired', walk: { dist: 10, speed: 1.25, mode: 'walk' } }], // Mongol walkTired mundur ke kapal
-    25: [{ t: 0.3, action: 'walk', emotion: 'tired', walk: { dist: 10, speed: 1.25, mode: 'walk' } }], // Mongol-2 (stagger 0.3 dtk)
+    24: [{ t: 0, action: 'walk', emotion: 'tired', walk: { dist: 2.8, speed: 1.25, mode: 'walk' } }], // FIX9a: diagonal 2,8 m ke sudut candi (dulu 10 m lurus utara dari DALAM tapak — tersembunyi)
+    25: [{ t: 0.3, action: 'walk', emotion: 'tired', walk: { dist: 2.8, speed: 1.25, mode: 'walk' } }], // Mongol-2 (stagger 0.3 dtk)
     31: [{ t: 5.51, action: 'walk', emotion: 'determined', walk: { dist: 2.0, speed: 0.95, mode: 'walk' } }], // B2c: GM walkProud masuk (jembatan ke S3; cast Commit 4)
   } },
   // S3 SUMPAH (f474-728; 15,796-24,252 dtk) — "Datang Gajah Mada. Tahun 1336, ia bersumpah..."

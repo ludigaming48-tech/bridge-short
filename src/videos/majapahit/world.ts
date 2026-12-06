@@ -368,6 +368,19 @@ export class MajapahitWorld {
         if (!o) continue;
         o.position.set(x, 0, z); this.forest.add(o);
       }
+      // FIX9a (B2 art-pass): 2 semak KECIL di kaki muka selatan candi (z 8.4-9.0)
+      // — hijau diegetik untuk S2a/S3a/S3b/S6b (frame bata dominan). Skala 0.8-0.9
+      // (BUKAN 2,4 seperti panji FIX8-C yang direvert — aset kecil, penempatan
+      // terukur). (2.2,9.0) masuk frame S2a/S3a/S3b/S6b; (4.6,8.4) masuk S2a
+      // (tepi kanan). CATATAN: (2.2,9.0) masuk latar f625 (golden) — subjek
+      // tidak tersentuh, f625 perlu re-baseline bila sha berubah (parent).
+      // FIX9b: semak ke-3 (-1.0,9.2) skala 0,7 — hijau untuk S3a/S6b kiri
+      // (f516/f688/f1376, defisit +3,5..+11,8); kecil, di belakang tokoh.
+      for (const [x, z, s] of [[2.2, 9.0, 0.9], [4.6, 8.4, 0.8], [-1.0, 9.2, 0.7]] as const) {
+        const o = kitClone(kit, "plant_bushDetailed", s);
+        if (!o) continue;
+        o.position.set(x, 0, z); this.forest.add(o);
+      }
       // banners along the processional way (shots 3/6)
       for (const [x, z] of [[-6, 26], [6, 26], [-6, 18], [6, 18]] as const) {
         const b = kitClone(kit, (x + z) % 2 ? "banner-green" : "banner-red", 2.4);
