@@ -1338,6 +1338,7 @@ export class TitanicWorld {
       this.pourStream.visible = id === 8 && f < 1788;
       this.pourStream.scale.y = Math.max(0.05, ps * 0.717);
       this.pourStream.position.y = 1.65 - 1.15 * this.pourStream.scale.y;
+      this.pourStream.rotation.z = 0.05 * Math.sin(t * 6); // P7 FIX8 (B1): stream BERGOYANG (±0,05 rad, ~1 Hz) — tabung lurus kaku (keluhan staging-07/08) jadi hidup; puncak geser ~4 cm, tetap di mulut jug.
     }
     this.glass.visible = id === 8; // H-V3-6: gelas hanya di S8
     if (this.tableLight) this.tableLight.intensity = this.modelRoom.visible ? 220 : 0;
