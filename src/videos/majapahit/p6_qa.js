@@ -107,7 +107,7 @@ const PROBES = [
   { f: 233, shot: 1, who: 11, action: 'lift', wajib: true, expect: 'Surat DI ATAS KEPALA, bukan di pinggang (cacat lama: surat di 80%H, wajah 16%H). [FIX6: f200 lama = antisipasi liftK 0 — BUKAN puncak; puncak lift f233 (liftK ~0.9, surat di samping atas kepala, terbukti still p6-fix1c)]' },
   { f: 300, shot: 2, who: '24/25', action: 'walk', wajib: false, expect: 'Mongol melangkah menjauh ke kapal; kaki menapak' },
   { f: 352, shot: 2, who: 21, action: 'pointFar', wajib: true, expect: 'Lengan Wijaya LURUS menunjuk kapal; jari terlihat; tidak menutupi wajah. [FIX6: f334 lama = 0,01 dtk sesudah beat (pointFar BELUM mulai) — BUKAN puncak; puncak f352 (pointK 1, terbukti still p6-fix-baseline)]' },
-  { f: 410, shot: 2, who: 31, action: 'walk (GM masuk)', wajib: false, expect: 'GM walkProud masuk di S2b wide (jembatan ke S3) — figur kecil di tepi bawah frame aerial, melangkah (bukan meluncur). [Commit 4: put GM baru di S2]' },
+  { f: 430, shot: 2, who: 31, action: 'walk (GM masuk)', wajib: false, expect: 'GM walkProud masuk di S2c close-up (FIX7 CUT f404) — ~35%H, melangkah (bukan meluncur). [Commit 4: put GM baru di S2]' },
   { f: 550, shot: 3, who: 31, action: 'sumpah', wajib: true, expect: 'Lengan GM LURUS KE ATAS, kepalan di atas kepala; BUKAN wave (telapak terbuka), BUKAN liftK (prop). Still ini MEMUTUSKAN cabang toon (§4.2 butir 1)' },
   { f: 625, shot: 3, who: '31+34', action: 'handOver+receiveItem', wajib: true, expect: 'Tangan GM + tangan utusan BERTEMU DI SURAT (jarak <0,5 m dunia); surat di tangan yang benar. [M-SPREAD-A: reachK driver AKTIF -> lengan ke depan-bawah diagonal]' },
   { f: 780, shot: 4, who: 41, action: 'pullRope', wajib: true, expect: 'KEDUA tangan di tali, tali vertikal; tarikan berirama. [FIX6: f760 lama = 0,09 dtk SEBELUM beat pullRope (reachK belum mulai) — BUKAN puncak; puncak f780 (reachK 1)]' },
@@ -115,20 +115,20 @@ const PROBES = [
   { f: 940, shot: 4, who: '44/45/46', action: 'presentExplain+waveBig+pour', wajib: true, expect: 'Roti DI SATU TANGAN (bukan dua — pelajaran fix3d); kendi MIRING, bukan tegak' },
   { f: 1080, shot: 5, who: 51, action: 'write', wajib: true, expect: 'Quill DI ATAS LONTAR (bukan melayang); tangan bergerak antar frame' },
   { f: 1130, shot: 5, who: 51, action: 'kneel (write loop KILLED — deliberate)', wajib: true, expect: 'Juru tulis DUDUK (lutut tertekuk, bukan berdiri tegak). Quill: tetap di lontar atau hilang? Probe ini MEMUTUSKAN apakah loop-kill deliberate ini aman' },
-  { f: 1170, shot: 5, who: 51, action: 'lightPoint', wajib: false, expect: 'Quill MENYENTUH titik peta (touch=true); titik menyala' },
-  { f: 1240, shot: 6, who: 61, action: 'walk', wajib: true, expect: 'Utusan melangkah masuk kota, bukan meluncur (cacat 2: kaki beku + glide 4 dtk)' },
+  { f: 1192, shot: 5, who: 51, action: 'lightPoint', wajib: false, expect: 'Peta bercahaya di langit (S5b) + quill MENYENTUH titik peta (touch=true); titik menyala. [FIX7: probe f1170 lama = S5a, bukan puncak lightPoint; puncak f1192 di S5b]' },
+  { f: 1300, shot: 6, who: 61, action: 'walk', wajib: true, expect: 'Utusan melangkah masuk kota di S6a2 follow-shot (FIX7 CUT f1280) — ~40%H, bukan meluncur (cacat 2: kaki beku + glide 4 dtk). [f1240 lama = S6a wide establishing, bukan puncak jalan]' },
   { f: 1340, shot: 6, who: '61+62', action: 'handOver+receiveItem', wajib: true, expect: 'Surat berpindah tangan; tangan bertemu di surat' },
-  { f: 1385, shot: 6, who: 61, action: 'bowDeep', wajib: false, expect: 'Condong ke depan, kepala menunduk, KAKI TETAP MENAPAK (bukan jatuh); robe tidak menutupi kaki' },
+  { f: 1395, shot: 6, who: 61, action: 'bowDeep', wajib: false, expect: 'Condong ke depan (bowDeep tilt 30 + headTilt 35), kepala menunduk, KAKI TETAP MENAPAK (bukan jatuh); robe tidak menutupi kaki; surat HW terangkat di samping kepala. [FIX7: f1385 lama = 0,33 dtk sebelum puncak bow]' },
   { f: 1440, shot: 7, who: 71, action: 'pointFar', wajib: true, expect: 'HW menunjuk menuduh; lengan lurus; wajah SERIUS (bukan grin — cacat 3)' },
   { f: 1518, shot: 7, who: '71/72/73/74', action: 'GAP [1.4-5.4]s', wajib: true, expect: 'GAP TENGAH S7 TERISI — HW mid-step (walk t=1.4-3.9, 1,5 m @ 0,6 ke takhta; lengan turun lewat gait) + w74 angkat kepala (noticeLook t=3.4). [Commit 4: A7 S7 45%->100%, gap 4,0->0,0 dtk. w72/w74 di luar frame S7a/S7b saat ini — terlihat setelah reframe Commit 5.]' },
   { f: 1585, shot: 7, who: '72+74', action: 'shakeFist+handToHilt', wajib: true, expect: 'Kepalan w72 terangkat menantang; tangan w74 DI GAGANG (handToHilt liftK=0.2 — HARUS dibuktikan still: toon tanpa cabang pinggang). CATATAN KAMERA (Commit 5): S7b saat ini berpusat x=-8 (prajurit) — w72 (x=5) + w74 (x=8) DI LUAR FRAME; probe ini TIDAK BISA LOLOS tanpa reframe S7b (two-shot/cut ke Wijaya). Bila still f1585 tidak menunjukkan w72/w74, vonisnya "BUTUH REFRAME Commit 5", BUKAN "driver GAGAL".' },
   { f: 1680, shot: 8, who: 82, action: 'wave', wajib: true, expect: 'Lengan kapten NAIK (perpisahan, waveSlow); wajah SAD (bukan grin/smile — cacat 3)' },
   { f: 1850, shot: 9, who: '91/92', action: 'walk', wajib: false, expect: 'Petani melangkah; kaki menapak' },
-  { f: 1902, shot: 9, who: '91+92', action: 'gasp+shock', wajib: false, expect: 'Tangan di atas kepala (coverK); wajah SHOCK di "runtuh" (reaksi <=0,3 dtk)' },
+  { f: 1915, shot: 9, who: '91+92', action: 'gasp+shock', wajib: false, expect: 'Gasp PEAK: kedua petani mata lebar + mulut "O" di S9bClose (FIX7 CUT f1899); wajah SHOCK terbaca ~20-25%H (reaksi <=0,3 dtk). [f1902 lama = 0,43 dtk sebelum puncak gasp]' },
   { f: 1966, shot: 9, who: 91, action: 'bowHead', wajib: false, expect: 'Kepala menunduk TERBACA. CATATAN: butuh CUT kamera (Commit 5) — still aerial (tanpa cut) akan kecil; kriteria: menunduk terbaca, bukan VOID' },
   { f: 2000, shot: 9, who: 92, action: 'shadeEyes', wajib: true, expect: 'Tangan petani-2 DI DAHI melindungi mata (shieldK, shR 110->140); wajah SAD menatap kejauhan — visual literal VO "lenyap dari peta." (66,12). [Commit 4: KEPUTUSAN shadeEyes = TAMBAH BEAT S9 w92 t=5,2 (bukan cabut); A7 S9 84%->100%.]' },
   { f: 2083, shot: 10, who: 101, action: 'pickUp', wajib: false, expect: 'Tangan anak masuk frame, ambil surat' },
-  { f: 2100, shot: 10, who: '101+102/103', action: 'wave+bow', wajib: true, expect: 'Anak waveSlow + senyum LEMBUT (satu-satunya senyum di video); warga membungkuk; kaki terlihat, bukan gaun (cacat 4)' },
+  { f: 2115, shot: 10, who: '101+102/103', action: 'wave+bow', wajib: true, expect: 'Anak waveSlow + senyum LEMBUT (satu-satunya senyum di video) SAMBIL mengangkat surat; warga membungkuk; kaki terlihat, bukan gaun (cacat 4). [FIX7: S10c CUT 2125, puncak wave f2115 di S10b close-up; f2100 lama = 0,5 dtk sebelum puncak]' },
 ];
 // Probe kontrol spread (FLAG parent): BUKAN frame shot biasa — membuktikan perilaku
 // merge {...fo, ...drv.fo} di FRAME, bukan di Node.
@@ -159,12 +159,12 @@ function maptestFrames() {
 // semua aksi driver diragukan); (2) f550 sumpah (cabang toon terbuka — bila
 // toon gambar wave/liftK, semua aksi port baru diragukan); (3) f1130 kneel
 // loop-kill (bila quill hilang, write loop S5 butuh desain ulang); lalu
-// f1585 handToHilt, f200 lift, f1240 gait, baru sisanya.
+// f1585 handToHilt, f233 lift, f1300 gait, baru sisanya.
 // Self-gate (Stage B) adalah PENUTUP setelah semua probe terbukti — BUKAN
 // pengganti membaca frame. Probe yang belum dibaca firsthand = BELUM TERUKUR,
 // bukan LOLOS.
-const SERIAL_ORDER = [625, 550, 1130, 1585, 200, 1240];
-const KEYFRAMES = { 1: [200], 3: [550, 625], 5: [1080, 1130], 6: [1340], 9: [1902], 10: [2100] };
+const SERIAL_ORDER = [625, 550, 1130, 1585, 233, 1300];
+const KEYFRAMES = { 1: [233], 3: [550, 625], 5: [1080, 1130], 6: [1340], 9: [1915], 10: [2115] };
 function tiltCap(act) {
   return act === 'fall' ? 90 : act === 'getUp' ? 55 : act === 'stumble' ? 18 :
     act === 'flinch' ? 10 : act === 'coverHead' || act === 'cower' ? 8 :
@@ -711,7 +711,7 @@ function sectionB2(opts) {
 // B3 vonis probe — dibaca dari p6v2-mapping-proof.md (diisi pembaca firsthand,
 // dibandingkan LANGSUNG dengan frame referensi yang dinamai di tabel).
 // BAR REFERENSI: LOLOS iff SEMUA probe LOLOS. Satu LEMAH/GAGAL saja -> GAGAL.
-// Urutan serial: SERIAL_ORDER (625, 550, 1130, 1585, 200, 1240) HARUS LOLOS
+// Urutan serial: SERIAL_ORDER (625, 550, 1130, 1585, 233, 1300) HARUS LOLOS
 // dulu — bila satu dari ketiganya belum LOLOS, B3 tidak bisa LOLOS.
 function parseProofVerdicts() {
   let txt = '';
