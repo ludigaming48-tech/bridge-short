@@ -210,7 +210,9 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
       const uNas3 = smooth(clamp01s((f - 560) / 45));
       // rev7 (R4: Nasution ABSEN di semua frame S3b f605-674 — posisinya (-13,83,-10,65) = 16,4° off-axis S3b (di luar bingkai kiri). Sesudah serah-terima, dia BERJALAN ke jam (f605-640) ke (-11,8,-11,2) — 9° off-axis S3b (di dalam bingkai, di antara jam + TRI[2], 1,0-1,2 m dari keduanya, tidak menutupi papan). Gerak ini juga memberi S3b (shot paling statis, 4,7/3%) satu crosser.
       const uNas3b = smooth(clamp01s((f - 605) / 35));
-      put({ i: 32, o: NASUTION, okey: "nas" }, -14.2 + 0.37 * uNas3 + 2.03 * uNas3b, 0, -10.5 - 0.15 * uNas3 - 0.55 * uNas3b, { mode: f >= 560 && f <= 640 ? "stroll" : "stand", phase: q(((t * 0.8 + 0.067) % 1), 120), expr: "stern", headTilt: 0.1 - 0.1 * uStep3, reach: true, reachK: kCurve(f, 520) });
+      // rev8 (R5 §9.4 + audit §4: Nasution parkir (-11,8,-11,2) sejak f640 tapi push-in memperbesar off-axis-nya (ndcX -0,81→-0,91, X% 9%→4% f640→f674) — JANGAN geser look timur (memperburuk ke -1,14). Obat = lanjutkan jalan +0,8 m ke timur f640–674 (uNas3c), parkir baru (-11,0,-11,2); ndcX prediksi -0,71, X% 14% di f674. Bonus: gerak ini mengisi ekor S3b.
+      const uNas3c = smooth(clamp01s((f - 640) / 34));
+      put({ i: 32, o: NASUTION, okey: "nas" }, -14.2 + 0.37 * uNas3 + 2.03 * uNas3b + 0.8 * uNas3c, 0, -10.5 - 0.15 * uNas3 - 0.55 * uNas3b, { mode: f >= 560 && f <= 674 ? "stroll" : "stand", phase: q(((t * 0.8 + 0.067) % 1), 120), expr: "stern", headTilt: 0.1 - 0.1 * uStep3, reach: true, reachK: kCurve(f, 520) });
       // P8 QA-P31: TRI[2] berdiri di samping jam dinding sambil MENENGADAH
       // membacanya (headTilt -0,35) — S3b (cut jam, 2,33 dtk) TIDAK jadi shot
       // objek tanpa karakter.
@@ -350,6 +352,7 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
       // aerial tinggi) tetap hitungan objek — ≤4 dtk, lalu potong ke karakter.
       for (let i = 0; i < 3; i++) {
         // rev7 (R4 gate: S7b hanya 1 pejalan terlihat (crosser z=28) — 3 pejalan lama di z≈40 ternyata DI LUAR frame S7b (34° off-axis). Pindah ke z≈26-32 (di dalam bingkai tanah S7b z 20-32, terverifikasi hitung) — kini S7b punya 3 pejalan + 1 crosser = 4 figur. Tetap berjalan selatan 0,55 m/dtk (mode stroll).
+        // rev8 TRIAL — GAGAL, DIHAPUS (fallback (d) desain §8.1 butir 8). Bukti still batch #2: f1330 (sha256 1a87ac2a…) + f1350 (sha256 c0d00773…) — pejalan di z~48–52 TIDAK terbaca: hanya 1 figur ~20 px sebagian di tepi kiri f1330 (walker i=0, x=-2), 2 lainnya tidak terlihat; f1350 jalan selatan KOSONG. Akar (sesuai prediksi desain §8.3): kamera S7a di [0,80,62] menatap [0,0,10] — tanah z≈48 SUDAH di tepi bawah bingkai (batas bawah ~48 m); pejalan z 48–54 berada DI/DI BAWAH tepi bawah → tak terlihat, bukan lebih besar. Pejalan berjalan selatan 0,55 m/dtk → makin keluar frame selama S7a. Fallback (d): shift DIHAPUS (z7 kembali 26+2i+0,55·t); S7a diterima sebagai hitungan objek (QA-P32: aerial 3,0 dtk tanpa karakter terbaca; P-10 dipenuhi S7b ≥3 terbaca). JANGAN pecah case 7 per angle untuk skala (berisiko S7b).
         const z7 = 26 + i * 2 + (t - SHOT_STARTS_S[6]) * 0.55;
         put({ i: 70 + i, o: FOLK[i % 6], okey: `f${i % 6}` }, -2 + i * 2, 0, z7,
           { mode: "stroll", phase: q(((t * 0.8 + i * 0.31) % 1), 120), expr: i === 0 ? "sad" : "neutral" });
@@ -413,9 +416,11 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
     }
     case 9: { // dawn hill: survivors look back at the smoking city — quiet hope.
       // Darma CALLBACK: same outfit/seed/scale/framing as shot 1, now calm.
-      put({ i: 11, o: DARMA, okey: "darma" }, ...DARMA_HILL_POS, { mode: "stand", expr: "relief", headTilt: -0.15, mouth: mouthFor(t, f, "relief") }, 1.5);
+      // rev8 (R5 §9.2 + audit §2: mulut "O" f1747–51 BUKAN sisa punch "bakar" — itu siklus mouthFor pada kata "lagu." f1746–1755; punch "bakar" hanya kamera S9a, kata f1656–1665. Siklus DIPERTAHANKAN; beat dagu-angkat f1740–46 (headTilt -0,15→+0,10 ramp + hold, pola uOld10 S10a) + idle napas/blink eksplisit dari put() membuat "O" terbaca MENYANYI, bukan melayang. Gerak kepala/napas/blink hidup di 67f CU S9b.
+      const uSing9 = smooth(clamp01s((f - 1740) / 6));
+      put({ i: 11, o: DARMA, okey: "darma" }, ...DARMA_HILL_POS, { mode: "stand", expr: "relief", headTilt: -0.15 + 0.25 * uSing9, mouth: mouthFor(t, f, "relief") }, 1.5);
       put({ i: 92, o: FOLK[4], okey: "f4" }, 2, 5, 66, { mode: "stand", expr: "relief_open", headTilt: -0.15 });
-      put({ i: 93, o: KID, okey: "kid" }, 0, 5, 62, { mode: "stand", expr: "smile", wave: 0.5 + 0.75 * Math.sin(t * 6) }, 0.72); // rev6 Tier B: amplitudo wave ×1,5
+      put({ i: 93, o: KID, okey: "kid" }, -1.0, 5, 62, { mode: "stand", expr: "smile", wave: 0.5 + 0.75 * Math.sin(t * 6) }, 0.72); // rev6 Tier B: amplitudo wave ×1,5. rev8 (R5 §9.10 + audit §11b: KID (0,5,62) segaris lurus di belakang Darma (0,5,64) dari kamera S9a — hanya torso+kaki menyembul di antara kaki Darma): geser (-1,5,5,62), keluar siluet Darma, tetap di bukit + di frame S9a. rev8.1 (koordinator 11:30: f1710 KID di tepi kiri ekstrem x≈0–60px, terpotong — punch "bakar" mendolly kamera ke Darma, KID terdorong keluar frame; geser +0,5 m timur → -1,0; buktikan still f1667/f1710).
       put({ i: 94, o: PARENT, okey: "par" }, 4, 5, 64, { mode: "stand", expr: "smile", headTilt: -0.15 });
       // a youth humming the song (expr "whistle" = the closest the kit has)
       put({ i: 95, o: FOLK[1], okey: "f1" }, -2, 5, 64, { mode: "stand", expr: "whistle", headTilt: -0.15 });

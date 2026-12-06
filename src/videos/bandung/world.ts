@@ -454,9 +454,10 @@ export class BandungWorld {
       R.add(g);
       this.labels.push({ obj: g, f0, f1 });
     };
-    const flatPlate = (key: string, lines: string[], w: number, h: number, x: number, y: number, z: number, f0: number, f1: number) => {
+    const flatPlate = (key: string, lines: string[], w: number, h: number, x: number, y: number, z: number, f0: number, f1: number, rotZ = 0) => {
       const plate = makeTextPlate(key, lines, w, h);
       plate.rotation.x = -Math.PI / 2;
+      plate.rotation.z = rotZ; // rotZ=0 untuk semua papan (rev8: rotZ π untuk plate12km DICABUT — terbukti membalik teks 180° di S7a; hipotesis "terbalik di S7b" salah, lihat plate12km).
       plate.position.set(x, y, z);
       R.add(plate);
       this.labels.push({ obj: plate, f0, f1 });
@@ -480,8 +481,9 @@ export class BandungWorld {
     // 545-660 (di S3a 27° off-axis = di luar bingkai, hanya terbaca di S3b).
     standingPlate("plateUltimatum", ["11 KM", "24 MARET"], 1.6, 0.8, -10.8, 1.0, -11.5, 0.83, 545, 660);
     standingPlate("plateEvac", ["SELATAN", "200.000"], 3.0, 1.5, -1, 1.9, 40, 3.65, 870, 930); // rev7 (R4: label HILANG total f870-930 — papan x=4 ~0,4 m di luar tepi kanan S5a; pindah ke x=-1, di sumbu pandang S5a (look x≈-1,6 di z=40)).
-    flatPlate("plate12km", ["12 KM"], 16, 4, 0, 1.5, 28, 1313, 1455); // rev7 (R4: papan TIDAK ADA di S7b — z 20→24, ke arah look S7b (0,26); tetap di aerial S7a. + whip S7a digeser +5f (story.ts) agar f1330 bersih dari palang atap. rev7.2 (stills uji f1415: papan di (0,24) TERTUTUP lapangan api oranye (fire field z 20-28) — TIDAK TERLIHAT di S7b. Pindah z 24→32 (utara fire field, di area pejalan z 26-32, dekat look S7b (0,26); di S7a 12° off-axis, masih dalam frame). rev7.4 (stills uji f1415 re-render: papan di (0,32) MASIH TIDAK TERLIHAT — sha256 IDENTIK; fire spots [8,32]/[20,32]/[-10,26] tumpang-tindih di atas papan (additive, wash-out total). Pindah ke (0,28) — DI ATAS JALAN (marka jalan, kontras gelap), minim tumpang-tindih spot (hanya ujung barat/timur), dekat pejalan (menarik mata); di S7a dekat look (0,10). rev7.5 (ROOT CAUSE: jendela papan f1313-1370 HANYA S7a — f1415 (S7b) DI LUAR jendela, papan disembunyikan update() apapun posisinya; 3× sha256 identik = bukti. Jendela diperpanjang 1370→1455 (S7a+S7b penuh)).
-    standingPlate("plateTimeline", ["24 MAR 1946", "→ 10 JUL 1946"], 2.0, 1.0, -18, 2.0, 38.0, 1.22, 1456, 1619); // rev7 (R4: timeline TIDAK TERLIHAT di S8a — papan di luar frame kiri tracking sumbu; pindah x -20,5→-19 + besar 2,4→3,0 m + jendela diperpanjang ke f1619 (wide S8b, ~8,6° off-axis, terbaca)). rev7.2 (stills uji f1580: papan 3,0 m di (-19,38) hanya terlihat selintir ("94"/"9") — frame S8b sempit (fov 42, half-width 0,85 m di z=38), ujung barat papan di luar frame. Pindah x -19→-18 (tepat di sumbu look S8b) + kecil 3,0→2,0 m (85% papan dalam frame).
+    // rev7 (R4: papan TIDAK ADA di S7b — z 20→24, ke arah look S7b (0,26); tetap di aerial S7a. + whip S7a digeser +5f (story.ts) agar f1330 bersih dari palang atap. rev7.2 (stills uji f1415: papan di (0,24) TERTUTUP lapangan api oranye (fire field z 20-28) — TIDAK TERLIHAT di S7b. Pindah z 24→32 (utara fire field, di area pejalan z 26-32, dekat look S7b (0,26); di S7a 12° off-axis, masih dalam frame). rev7.4 (stills uji f1415 re-render: papan di (0,32) MASIH TIDAK TERLIHAT — sha256 IDENTIK; fire spots [8,32]/[20,32]/[-10,26] tumpang-tindih di atas papan (additive, wash-out total). Pindah ke (0,28) — DI ATAS JALAN (marka jalan, kontras gelap), minim tumpang-tindih spot (hanya ujung barat/timur), dekat pejalan (menarik mata); di S7a dekat look (0,10). rev7.5 (ROOT CAUSE: jendela papan f1313-1370 HANYA S7a — f1415 (S7b) DI LUAR jendela, papan disembunyikan update() apapun posisinya; 3× sha256 identik = bukti. Jendela diperpanjang 1370→1455 (S7a+S7b penuh)).
+    flatPlate("plate12km", ["12 KM"], 8, 2, 0, 0.35, 28, 1313, 1455, 0); // rev8 (R5 §9.6 + audit §6: papan 16×4 m di y=1,5 MELAYANG setinggi dada — pejalan tertutup sampai leher (hanya kepala+bahu menyembul) + sumbu panjang diagonal curam (X% 1→97, turun ~27%H). Kini 8×2 m, y 0,35 (menempel jalan seperti papan datar lain — bebaskan pejalan). // KOREKSI rotZ (bukti still batch #2 — JANGAN ulangi): rotZ π DICABUT. Hipotesis desain "teks terbalik 180° di S7b" SALAH — dibantah firsthand: r7-test/f1415.png dilevelkan (`/tmp/r7f1415-plate-level.png`) membuktikan teks R7.5 di S7b BUKAN terbalik (urutan "12 KM" benar sepanjang sumbu papan; yang curam hanya SUMBU diagonalnya, bukan glyph-nya). Geometri: flatPlate rotation.x=-π/2 menaruh texture-up di -Z (utara) → tegak dari SEMUA kamera selatan; rotZ π memindahnya ke +Z (selatan) → teks terbalik 180° di S7a (bukti: r8-test/f1330.png, crop 3× `/tmp/r8f1330-plate.png` = "W⅃ ⅃Ƨ" vs r7 `/tmp/r7f1330-plate.png` = "12 KM" tegak) DAN akan terbalik juga di S7b. Kesalahan tanda yang sama kelasnya dengan P29. Ukuran 8×2 + y 0,35 DIPERTAHANKAN (itu perbaikan yang benar); hanya putarannya yang dicabut. Re-render batch #3: f1330, f1337, f1350, f1382, f1415, f1419, f1429.
+    standingPlate("plateTimeline", ["24 MAR 1946", "→ 10 JUL 1946"], 2.0, 1.0, -18, 2.0, 38.0, 0, 1456, 1619); // rev7 (R4: timeline TIDAK TERLIHAT di S8a — papan di luar frame kiri tracking sumbu; pindah x -20,5→-19 + besar 2,4→3,0 m + jendela diperpanjang ke f1619 (wide S8b, ~8,6° off-axis, terbaca)). rev7.2 (stills uji f1580: papan 3,0 m di (-19,38) hanya terlihat selintir ("94"/"9") — frame S8b sempit (fov 42, half-width 0,85 m di z=38), ujung barat papan di luar frame. Pindah x -19→-18 (tepat di sumbu look S8b) + kecil 3,0→2,0 m (85% papan dalam frame). rev8 (R5 §9.9 + audit §9: rotY 1,22 (70°) adalah AKAR papan terpotong f1483 — sumbu lebar nyaris sejalan garis pandang, sudut barat X% -42; rotY → 0 memasukkan papan (W X% 5, E X% 73); aman untuk emas f1580 secara hitungan (W 19%, E 31%) — wajib re-render emas f1580 + baca ulang f1483).
     // P8 rev4 (R2 gate): papan LAMA (0,2,8,8) 3,0x1,0 m — di S10a terbaca
     // "NDUNG" (tepi kiri terpotong; papan 3 m > lebar pandang horizontal
     // ±11,3° pada jarak 7,6 m). Papan BARU di (1,2,2,8,7,5), 2,4x0,8 m —
@@ -587,7 +589,7 @@ export class BandungWorld {
       col.position.set(x, 5, z); col.userData.bx = x; this.smoke.add(col);
     }
     R.add(this.smoke);
-    for (const [x, z, r] of [[-6, 15, 1.6], [8, 15, 1.8], [-3, 11, 1.5], [4, 11, 1.7]] as const) {
+    for (const [x, z, r] of [[-6, 15, 1.6], [8, 15, 1.8], [-6, 11, 1.5], [4, 11, 1.7]] as const) { // rev8 (R5 §9.8 + audit §8: kolom smoke6 (-3,11) hanya ~1,4 m dari pelari (-2,12) — sumber wash f1220/f1235; geser ke (-6,11), menjauh dari jalur lari. Jangan ubah fireMat.opacity global (menyentuh S7/S8).
       const col = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.7, r, 10, 10), smokeMat);
       col.position.set(x, 5, z); col.userData.bx = x; this.smoke6.add(col);
     }
@@ -605,6 +607,7 @@ export class BandungWorld {
       [-38, -28, "tree_oak", 9], [44, -30, "tree_default", 8], [-58, 8, "tree_detailed", 10], [58, 14, "tree_cone", 9],
       [-30, 42, "tree_fat", 8], [36, 44, "tree_oak", 9], [-70, -14, "tree_default", 11], [70, -8, "tree_detailed", 10],
       [-8, 30, "tree_oak", 8], [8, 40, "tree_default", 8], [-8, 55, "tree_detailed", 9], [8, 62, "tree_cone", 8],
+      [5, 78, "tree_oak", 13], [14, 72, "tree_detailed", 12], [18, 82, "tree_cone", 14], // rev8 (R5 §9.10 + audit §11c: bukit S5a segitiga hijau datar — 1 material + 1 tekstur di seluruh kerucut, tanpa variasi): +3 pohon KENNEY 12–14 m di lereng bukit tengah (0–20, 70–85). Bukit yang sama dipakai S9 — cek f1667 agar bukit S9 tidak jadi hutan.
     ];
     for (const [x, z, kind, h] of treeSpots) {
       const o = kitClone(kit, kind, h);
@@ -688,6 +691,9 @@ export class BandungWorld {
     // rev7 (R4 gate: lum_mean MACET 7/25, sama persis R3 — GRADE menaikkan colorful tapi TIDAK menyentuh luminansi. Angkat lagi: malam hemi ×0,7→×0,9, sun ×0,6→×0,8; S8 ×0,75→×0,9; + dusk (S1/S3/S5) ×1,25 — dusk juga gelap (f50 76,7, f547 99,2, f896 88,7). Mood malam/senja TETAP — langit tetap gelap, api tetap sumber terang utama; target ≥10/25 f-mid lum_mean ≥120.
     if (s.night) { this.hemi.intensity = L.hemiI * 0.9; this.sun.intensity = L.sunI * 0.8; }
     if (s.light === "dusk") { this.hemi.intensity = L.hemiI * 1.25; this.sun.intensity = L.sunI * 1.25; }
+    // rev8 (R5 §9.5 + audit §10: lum_mean 9/25 — gagal tipis, kurang 1; f370 (S2b, day) 117,8 + f1838 (S10a, golden) 113,9, keduanya memakai P8_DAY (gradeOf: hanya dusk/indoor → golden) dan keduanya sudah lolos 4/5 bar jreng — lift kecil saja. Cabang per-shot, lokal #8, pola rev7: id===2 hemi/sun ×1,10, id===10 hemi/sun ×1,15 (sesudah blok night/dusk, sebelum id===8). Prediksi: f370 → ~126–130, f1838 → ~126–130 (linear, sebelum grade — angka PASTI dari still ukur ulang). JANGAN sentuh bridge/lights.ts / GRADE global / TONE.
+    if (id === 2) { this.hemi.intensity *= 1.10; this.sun.intensity *= 1.10; }
+    if (id === 10) { this.hemi.intensity *= 1.15; this.sun.intensity *= 1.15; }
     // P8 P24: S8 dibuka lebih gelap/dingin dari S7 (palet putus di lompatan
     // Mar 1946 -> 10 Jul 1946); ledakan putih + timeline jadi penandanya.
     if (id === 8) { this.hemi.intensity *= 0.9; this.sun.intensity *= 0.9; }
@@ -703,7 +709,7 @@ export class BandungWorld {
     this.sky.position.copy(cam.position);
     untone(L.fog, this.fog.color); this.fog.near = L.fogNear; this.fog.far = L.fogFar;
     scene.fog = this.fog; scene.background = null;
-    const showSun = s.light === "golden" && !s.night;
+    const showSun = s.light === "golden" && !s.night; // rev8.1 (KOREKSI fix 11(a) — DICABUT: `&& id !== 9` DIHAPUS. Bukti firsthand: (1) R5 f1710 (4ed46c50…) — matahari = cakram PUTIH BERSIH top-left, BUKAN "donat cokelat"; donat cokelat = AWAN (top-right + tengah). Audit §11a SALAH IDENTIFIKASI (awan dikira matahari). (2) Uji sun-on /tmp/sun-on-test/f1710.png (b126a278…) — matahari ON → donat kembali COKELAT (seperti R5) + matahari putih bersih; sun-off justru MENGHITAMKAN awan (halo backlight 48° hilang) → donat hitam (23,4,17). Jadi fix 11(a) adalah REGRESI, bukan perbaikan. Matahari S9 ON lagi (S10 tetap punya matahari). Anomali: uji hide-awan #1 (408d6880…) donat tetap — belum terjelaskan (kemungkinan bundle/pass), TAPI tidak mengubah keputusan: sun-on = langit R5 yang sudah diterima gate R5. JANGAN ubah discTex (dipakai blastMat S8).
     this.sunDisc.visible = this.sunHalo.visible = showSun;
     if (showSun) {
       this.sunDisc.position.copy(cam.position).addScaledVector(sunDir, 900);

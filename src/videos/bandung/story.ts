@@ -266,7 +266,7 @@ const dolly = (pos: V3, look: V3, k: number, rest: Partial<Cam> = {}): Shot =>
 // head + shoulders, face >= ~30% frame height (A4, bar L 05:28 — dulu ~20%),
 // pola Krakatau v3 S1a), then a medium of the shop + torch + 1946 street.
 // Torch flame is a cast Fx billboard.
-const S1a = (f: number) => dolly([2.14, 2.77, 2.49], [0.5, 2.55, 5.0], pushK(f, SHOT_STARTS_F[0], 0.0035), { fov: 36 }); // rev7 (R4: Aturan 26 S1 6,1/9% — CU statis; rate 0,0025→0,0035). // P8 rev4.1 (R2 gate, verifikasi f50 resolusi penuh): wajah Darma TERGAMBAR (mata + kumis + mulut wave + topi — klaim "wajah blank" di checkpoint LAMA SALAH, itu artefak baca montase kecil). Cacat sebenarnya: pan look.x +0,5 menggeser wajah 6-8° ke kanan hingga terpotong tepi (f50: hanya 1 mata terlihat) + kepala 38%→43% H (melewati band 22-40% H di akhir). Rev4 hapus pan; rev4.1 tarik eye 2,75→2,96 m (kepala 35%→40% H, terpusat, tidak terpotong).
+const S1a = (f: number) => dolly([2.14, 2.77, 2.49], [0.5, 2.28, 5.0], pushK(f, SHOT_STARTS_F[0], 0.0045), { fov: 36 }); // rev7 (R4: Aturan 26 S1 6,1/9% — CU statis; rate 0,0025→0,0035). rev8: rate 0,0035→0,0045 (R5: S1 7,2/9% — ekor statis) + look.y 2,55→2,28 (P29: mata keluar pita subtitle 62–75%H, naik ~11%H). // KOREKSI ARAH (bukti still r8-test/f50.png — JANGAN ulangi): desain §8.1 butir 11(d) + audit §11d memerintahkan look.y +0,27 (2,55→2,82) dengan klaim "mata naik ~11%H" — SALAH TANDA, terbantah frame: menaikkan titik bidik memutar kamera ke ATAS sehingga subjek turun di frame (mata 71%→~91%H, dagu terpotong — REGRESI emas f50). Yang benar: TURUNKAN look.y (bidik lebih rendah → subjek naik di frame). -0,27 simetris dengan besaran desain, arah berlawanan. Buktikan ulang f50 batch #2. // P8 rev4.1 (R2 gate, verifikasi f50 resolusi penuh): wajah Darma TERGAMBAR (mata + kumis + mulut wave + topi — klaim "wajah blank" di checkpoint LAMA SALAH, itu artefak baca montase kecil). Cacat sebenarnya: pan look.x +0,5 menggeser wajah 6-8° ke kanan hingga terpotong tepi (f50: hanya 1 mata terlihat) + kepala 38%→43% H (melewati band 22-40% H di akhir). Rev4 hapus pan; rev4.1 tarik eye 2,75→2,96 m (kepala 35%→40% H, terpusat, tidak terpotong).
 const S1b = (f: number) => dolly([7, 3.2, 2], [0.5, 1.8, 5.0], pushK(f, K(1, 100), 0.0025, 0.006, 45), { fov: 46 }); // rev5 punch f100 = kata "ini," f100 + "membakar" f125-135 di ujung burst; rev6 Tier B: n 35→45
 const S1b2 = (f: number) => dolly([3.5, 1.2, 0.5], [0.5, 2.0, 5.0], pushK(f, K(1, 166), 0.0025), { fov: 46, roll: rollWin(f, 166, 178, 178, 190) }); // rev5: roll 4° saat whip landing f166-190 (bukan CU wajah — medium Darma ~56% H)
 // shot 2: divided-city aerial (map-like), slow push-in — DIPOTONG jadi 3 angle
@@ -275,25 +275,29 @@ const S1b2 = (f: number) => dolly([3.5, 1.2, 0.5], [0.5, 2.0, 5.0], pushK(f, K(1
 // -> aerial oblique kembali. Segmen peta tanpa karakter TIDAK PERNAH >4 dtk.
 const S2a = (f: number) => dolly([0, 55, 72], [0, 0, 0], pushK(f, SHOT_STARTS_F[1], 0.004, 0.006), { fov: 46 }); // rev5 punch f233 = shot start ("Bandung" f305 di dalam burst; "1946." f244-271). rev7 (R4: Aturan 26 S2 6,7/6% — aerial statis; rate 0,0025→0,004, push-in lebih cepat).
 const S2b = (f: number) => dolly([6, 2.4, 7], [0, 1.6, 2.5], pushK(f, K(2, 97), 0.0025), { fov: 40, roll: rollWin(f, 340, 364, 386, 410) }); // rev5 roll 4° f340-410; rev6.1: whip-pan ke papan DICABUT — papan datar tak terbaca dari kamera rendah (f365 re-render tetap 75% tanah kosong, 0 karakter); motion S2 dipegang RIFLEMAN crosser (f387 PASS).
-const S2c = (f: number) => dolly([30, 30, 55], [0, 0, 0], pushK(f, K(2, 177), 0.004, 0.006, 35, punchAtFor("garis")), { fov: 46 }); // rev5 punchAt f440 = "garis" f447 − 7 (ramp = anticipation; burst f440-475 menutup "garis batas." f447-462). rev7: rate 0,0025→0,004 (Aturan 26 S2).
+const S2c = (f: number) => dolly([30, 30, 55], [0, 0, 0], pushK(f, K(2, 177), 0.005, 0.006, 35, punchAtFor("garis")), { fov: 46 }); // rev5 punchAt f440 = "garis" f447 − 7 (ramp = anticipation; burst f440-475 menutup "garis batas." f447-462). rev7: rate 0,0025→0,004 (Aturan 26 S2). rev8: rate 0,004→0,005 (R5: S2 7,5/6% — aerial statis, ekor).
 // shot 3: ultimatum post close-up (British tent at [-14, -14]) — the letter
 // handover, then a cut to the wall clock near midnight
 const S3a = (f: number) => dolly([-13, 2.6, -2.5], [-13.6, 1.4, -10.5], pushK(f, SHOT_STARTS_F[2], 0.0025), { fov: fovPunch(f, 40, punchAtFor("11")) }); // rev6 (R3 gate: S3 VOID — akar = rumah grid(-12,-12) menutup kedua pria + look tracking menyempitkan frame). rev7 (R4: Aturan 26 S3 4,7/3% TERENDAH — rate 0,0012→0,0025, push-in lebih cepat; tetap CU (~31%H) karena jarak 8 m.: (a) rumah dibersihkan world.ts; (b) kamera mundur z -4→-2,5 (jarak 8 m, setengah-lebar ~1,64 m — kedua pria muat); (c) look TETAP (-13,6) — HAPUS tracking (tracking -13,55→-14,12 yang + push + zoom menyusutkan setengah-lebar 1,36→0,96 m = salah satu kepala selalu terpotong); (d) push 0,003→0,0012 (creep pelan — jarak sudah 8 m, kepala ~31%H tetap CU). DOF focus S3a → (-13,6,1,5,-10,5).
 const S3b = (f: number) => dolly([-4, 3.0, -8], [-10.5, 2.6, -12], pushK(f, K(3, 115), 0.004, 0.006), { fov: 46 }); // rev6 (R3: jam setengah piringan kosong — rumah grid(-4,-12) menutup sightline + separuh kiri jam). rev7 (R4: S3b 70f STATIS — rate 0,0025→0,004, push-in jam lebih cepat + Nasution berjalan masuk (cast.ts) = S3b punya gerak).: rumah dibersihkan world.ts; kamera (-5,2.8,-9)→(-4,3,-8), fov 38→46 (jam ~3° off-axis, piringan 2 m di 7,79 m ≈ 30%H; TRI[2] ~2° off-axis ~23%H; papan ultimatum baru di kanan jam). Punch f605 tetap. DOF focus S3b → (-10,5,2,6,-12).
 // shot 4: council pavilion at [14, 18] — seated circle, then the standing decision
 const S4a = (f: number) => dolly([7, 3, 7], [14, 1.5, 16.5], pushK(f, SHOT_STARTS_F[3], 0.003, 0.006), { fov: 48 }); // rev5 punch f675 = shot start. rev7 (R4: Nasution setengah-terpotong tepi kiri f719 — look z 18→17,5 (0,5 m ke arah Nasution), dia lebih ke tengah frame). rev7.3 (stills uji f719: Nasution MASIH setengah-terpotong — look z 17,5→16,5 (1 m lagi ke selatan, ke arah Nasution; sudut off-axis 9,6°→~6,9°, masuk frame penuh; peta 7,7° off-axis, tetap terbaca).
-const S4b = (f: number) => dolly([10, 2.2, 8], whipPan(f, 800, 12, [13.5, 1.8, 17], [14, 1.5, 14.5]), pushK(f, K(4, 88), 0.0025), { fov: 46 }); // rev7 (R4: kepala anggota TRI kanan terpotong tepi kanan f763 — look dasar x 14→13,5 (0,5 m ke barat), bingkai geser kiri, anggota kanan masuk frame). rev7.3 (stills uji f763: Nasution (penunjuk, beat f763) setengah-terpotong tepi kiri — fov 42→46 (half-angle 12°→13,4°, Nasution ~9° off-axis masuk penuh; anggota kanan tetap masuk). // rev6.2b: kamera [8,6,12,3]→[10,2,2,8] — f775 (kamera 8,6) Nasution 18,8° off-axis = DI LUAR frame pembuka S4b (hanya peta + anggota lingkaran). Kamera (10,8) di selatan: Nasution 7,63 m, 31%H, 7,7° off-axis (di frame); peta 9,85 m; TRI[1] walk-in 6,8° off-axis, 24%H. Whip peta→Nasution jadi sapuan 7,7° (halus, tetap terbaca).
+const S4b = (f: number) => dolly([10, 2.2, 8], whipPan(f, 800, 12, [13.5, 1.8, 17], [14, 1.5, 14.5]), pushK(f, K(4, 88), 0.0035), { fov: 46 }); // rev7 (R4: kepala anggota TRI kanan terpotong tepi kanan f763 — look dasar x 14→13,5 (0,5 m ke barat), bingkai geser kiri, anggota kanan masuk frame). rev7.3 (stills uji f763: Nasution (penunjuk, beat f763) setengah-terpotong tepi kiri — fov 42→46 (half-angle 12°→13,4°, Nasution ~9° off-axis masuk penuh; anggota kanan tetap masuk). // rev6.2b: kamera [8,6,12,3]→[10,2,2,8] — f775 (kamera 8,6) Nasution 18,8° off-axis = DI LUAR frame pembuka S4b (hanya peta + anggota lingkaran). Kamera (10,8) di selatan: Nasution 7,63 m, 31%H, 7,7° off-axis (di frame); peta 9,85 m; TRI[1] walk-in 6,8° off-axis, 24%H. Whip peta→Nasution jadi sapuan 7,7° (halus, tetap terbaca). rev8: rate 0,0025→0,0035 (R5: S4 7,2/5% — CU statis, ekor).
 // shot 5: evacuation road — low side view along the walking crowd, then a
 // CLOSE-UP of Darma in the column looking back north toward the city
 // (camera north of him: he faces the camera = faces the city).
-const S5a = (f: number) => dolly([-6, 3, 22], [2, 2, 55], pushK(f, SHOT_STARTS_F[4], 0.004, 0.006), { fov: 50 }); // rev5 punch f858 = shot start, awal kolom pengungsian ("Bumi Hangus" f804-830 ada di ujung S4b, bukan di burst ini). rev7 (R4: S5 bigchange 34% — kurang 1 poin; rate 0,0025→0,004, push-in kecil untuk +1 poin).
+const S5a = (f: number) => dolly([-6, 3, 22], [2, 2, 55], pushK(f, SHOT_STARTS_F[4], 0.005, 0.006), { fov: 50 }); // rev5 punch f858 = shot start, awal kolom pengungsian ("Bumi Hangus" f804-830 ada di ujung S4b, bukan di burst ini). rev7 (R4: S5 bigchange 34% — kurang 1 poin; rate 0,0025→0,004, push-in kecil untuk +1 poin). rev8: rate 0,004→0,005 (R5: S5 10,0/38% — ekor).
 const S5b = (f: number) => {
   const z = darmaEvacZ(f / FPS);
   return dolly([DARMA_EVAC_X + 1.2, 2.7, z - 3.2], [DARMA_EVAC_X, 2.1, z], pushK(f, K(5, 77), 0.0025, 0.006, 25, punchAtFor("Pak", 2, 3)), { fov: 36 }); // rev5 punchAt f970 = "Pak" (ke-2) f973 − 3, n=25 (burst f970-995 menutup "Pak Dharma tinggal" f973-1000)
 };
 // shot 6: first torch — close on Darma + the torch at the shop wall, then wide
 // as the fire spreads house to house
-const S6a = (f: number) => dolly([2.72, 2.04, 3.17], [0.5, 2.3, 5.0], pushK(f, SHOT_STARTS_F[5], 0.0025), { fov: 36 }); // P8 rev4.1: rev4 sudah pusatkan look di wajah; tarik eye 2,21→2,89 m — kepala 32%→42% H (reaction shot; rev4 42%→55% H terlalu ketat, wajah memenuhi frame hingga obor + jam tak muat).
+const S6a = (f: number) => { // rev8 (R5: kepala f1100 ~44%H, LEWAT plafon 40% — audit §3): vektor eye−look dikali ×1,10 DI DALAM S6a (eye awal (2,72,2,04,3,17) → (2,94,2,01,2,99); eye f1100 ≈ (2,62,2,05,3,25) → kepala prediksi 39,9%H, buktikan dari FRAME f1100, bukan char-size.py). rev8.1 (koordinator 11:30: ukur firsthand f1100 cap-top ~y700 → dagu ~y1480 = ~40,6%H — grid saya 40,5%H ±0,5, BORDERLINE di atas plafon 40%; mundurkan ke ×1,12 → kepala ~39,7%H; sekaligus obor tepi kanan sedikit lebih masuk frame). JANGAN geser angka mentah tanpa hitung — komentar rev4.1 di bawah sudah kedaluwarsa (kepala kini 44%H, bukan 42%H).
+  const look: V3 = [0.5, 2.3, 5.0];
+  const eye: V3 = [look[0] + (2.72 - look[0]) * 1.12, look[1] + (2.04 - look[1]) * 1.12, look[2] + (3.17 - look[2]) * 1.12];
+  return dolly(eye, look, pushK(f, SHOT_STARTS_F[5], 0.0025), { fov: 36 });
+}; // P8 rev4.1: rev4 sudah pusatkan look di wajah; tarik eye 2,21→2,89 m — kepala 32%→42% H (reaction shot; rev4 42%→55% H terlalu ketat, wajah memenuhi frame hingga obor + jam tak muat).
 const S6b = (f: number) => { const u = easeOut(clamp01((f - K(6, 110)) / 67)); return dolly([10, 4, 22], [0 + 6 * u, 3, 8 + 6 * u], pushK(f, K(6, 110), 0.0025), { fov: 48, roll: rollWin(f, 1153, 1165, 1165, 1189) }); }; // rev5 roll 4° selama whip f1153-1165, kembali 0 di f1189
 const S6b2 = (f: number) => { const rz = 12 + 8 * smooth(clamp01((f - 1220) / 72)); const base: V3 = [-1, 2, 12]; const run: V3 = [-2, 2, rz]; const w = f < 1250 ? 0 : f < 1262 ? whipEase((f - 1250) / 12) : 1; const look: V3 = [base[0] + (run[0] - base[0]) * w, base[1] + (run[1] - base[1]) * w, base[2] + (run[2] - base[2]) * w]; return dolly([6, 2.5, 16], look, pushK(f, K(6, 177), 0.0035, 0.006), { fov: 46 }); }; // rev7 (R4: S6 motion 11,1 — kurang 0,9; rate 0,0025→0,0035). // rev5 punch f1220 = shot start ("lautan api" f1246-1256 di ujung burst); rev6 Tier B: pelari FOLK[3] BERGERAK ke selatan (z 12→20, f1220-1292 — bukan lari di tempat) + whip-pan ke-2 f1250-1262 mengikuti pelari (fxSmear cast.ts), lalu tracking pelari sampai akhir angle
 // shot 7: sea of fire — high aerial over the burning 12 km line, then a LOWER
@@ -303,7 +307,7 @@ const S7a = (f: number) => dolly([0, 80, 62], whipPan(f, 1335, 12, [0, 0, 10], [
 const S7b = (f: number) => dolly([18, 14, 44], [0, 2, 26], pushK(f, K(7, 90), 0.004, 0.006), { fov: 50, roll: rollWin(f, 1382, 1406, 1432, 1456) }); // rev5 punch f1382 = shot start ("merah" f1381) + roll 4° f1382-1456. rev7: rate 0,0025→0,004 (Aturan 26 S7).
 // shot 8: depot at [-18, 34] — CU dua pemuda di ambang pintu (penyebab:
 // menyalakan sumbu), then wide on the blast (klimaks sendiri, P25)
-const S8a = (f: number) => dolly([-15, 2.4, 40], [-17.5, 2, 38], pushK(f, SHOT_STARTS_F[7], 0.0025, 0.006), { fov: 46 }); // rev5 punch f1456 = shot start
+const S8a = (f: number) => dolly([-14.25, 2.52, 40.6], [-17.5, 2, 38], pushK(f, SHOT_STARTS_F[7], 0.0025, 0.006), { fov: 46 }); // rev5 punch f1456 = shot start. rev8 (R5 §9.9 + audit §9: papan timeline terpotong + kepala guard terpotong f1483): pull-back eye ×1,3 — eye (-15,2,4,40) → look + 1,3·(eye−look) = (-14,25,2,52,40,6) (kepala TRI[0] prediksi 86%→72%); rotY timeline → 0 di world.ts (papan W X% -42→5). JANGAN geser look barat (kepala → 98%).
 // P8 rev6 (R3 gate: f1533 = dinding pintu gudang + rumput, TANPA sumbu):
 // akar = (a) TIDAK ADA geometri sumbu di world.ts (hanya billboard fxBurst
 // statis di titik nyala); (b) insertCU membidik titik nyala STATIS dari
@@ -330,15 +334,15 @@ const S8fuse = (f: number) => { const s = fuseSpark(f); return dolly([s[0] + 2.8
 const S8b = (f: number) => dolly([-2, 6, 52], [-18, 4, 34], pushK(f, K(8, 101), 0.0025), { fov: 50, roll: shakeK(f, K(8, 101), K(8, 101) + 40, 0.02 * blastAt(f / 30), 1.2) }); // rev5: shakeK 63f→40f (f1557-1597) + amp 0,02·blastAt (decay dgn blast, bukan wobble konstan)
 // shot 9: dawn hill — from behind-above the survivors toward the smoking city,
 // then the CALLBACK close-up: same framing as S1a, Darma calm (relief)
-const S9a = (f: number) => dolly([0, 8, 78], [0, 3, 30], pushK(f, SHOT_STARTS_F[8], 0.0015), { fov: 46 }); // rev7 (R4 gate: K6 GAGAL — transisi S9a→S9b terbaca WHIP f1700-1715, bukan CUT. AKAR: dolly S9a (rate 0,003 + punch "bakar" 0,006 n=30) menerbangkan kamera MELEWATI Darma (z=64): f1700 kamera di depan Darma (torso raksasa penuhi frame), f1710 kamera sudah di utara Darma (menatap langit oranye + cakram matahari — wash oranye). Punch DIHAPUS + rate 0,003→0,0015: kamera berakhir z≈71,6 (7,6 m di selatan Darma, Darma ~28%H, medium) — S9a tetap wide/medium sampai cut f1715, lalu CUT bersih ke S9b CU. Punch "bakar" dikorbankan (S9b punya punch "lagu." sendiri).
-const S9b = (f: number) => dolly([1.74, 7.77, 66.43], [0, 7.55, 64], pushK(f, K(9, 95), 0.0035, 0.006, 20, punchAtFor("lagu.")), { fov: 36 }); // rev5 punchAt f1739 = "lagu." f1746 − 7 (desain f1740, 1f pembulatan), n=20. CUT (bukan whip — K6: desain §4.4 larang whip ke/dari CU wajah; punch n=20 menandai punchline). rev7: rate 0,0025→0,0035 (Aturan 26 S9 11,1/28% — kompensasi punch S9a yang dihapus untuk K6).
+const S9a = (f: number) => dolly([0, 8, 78], [0, 3, 30], pushK(f, SHOT_STARTS_F[8], 0.0015, 0.006, 30, punchAtFor("bakar")), { fov: 46 }); // rev8 (R5: S9 GAGAL 4,4/2% — regresi dari R4 11,1/28%; PENENTU ronde 6): punch "bakar" DIKEMBALIKAN persis R4 (0,006, n=30, punchAt f1649) dengan rate dasar TETAP 0,0015 (bukan 0,003 R4): burst f1649–1679, settle 36f sebelum cut f1715; prediksi audit f1710 21,4%H, margin kamera→Darma 4,0 m (R4: 0,3 m — itu yang membunuh K6; kini aman). JANGAN 0,0022 tanpa punch (15,7%H); JANGAN 0,0022+punch n=30 (39,4%H). // KOREKSI komentar rev7: "Darma ~28%H" SALAH — hitungan 10,6%H, verdict firsthand ~12%H (audit D1); z≈71,6-nya benar, %H-nya klaim target sebagai hasil. Buktikan still f1649/f1665/f1700/f1710/f1714 (burst + settle, tanpa smear/wash oranye).
+const S9b = (f: number) => dolly([1.74, 7.77, 66.43], [0, 7.28, 64], pushK(f, K(9, 95), 0.0025, 0.006, 12, punchAtFor("lagu.")), { fov: 36 }); // rev5 punchAt f1739 = "lagu." f1746 − 7 (desain f1740, 1f pembulatan), n=20. CUT (bukan whip — K6: desain §4.4 larang whip ke/dari CU wajah; punch n=20 menandai punchline). rev7: rate 0,0025→0,0035 (Aturan 26 S9 11,1/28% — kompensasi punch S9a yang dihapus untuk K6). rev8 (R5: kepala f1749 ~42%H LEWAT band + "O" melayang): rate 0,0035→0,0025 + punch "lagu." n=20→12 (prediksi f1749 ≤40%H ~39,5%H; punch n=12 membantu lebih dari rate — hitung ulang di still) + look.y 7,55→7,28 (P29 — KOREKSI ARAH, lihat S1a: desain/audit "+0,27" salah tanda, terbantah still f50 batch #1; turunkan bidik agar mata naik ~11%H keluar pita subtitle). Beat dagu-angkat di cast.ts case 9 (headTilt -0,15→+0,10 f1740–46) — "O" f1747–51 kini terbaca menyanyi, bukan melayang; siklus mouthFor DIPERTAHANKAN (audit D3: "O" = siklus kata "lagu.", BUKAN sisa punch "bakar").
 // shot 10: Bandung today — street close WITH characters (twist: Darma TUA di
 // tikungan — pria yang sama 80 tahun kemudian), then mid, then crane wide.
 // P23: S10a lama 4,87 dtk DIPECAH jadi 3 angle (3,67 + 2,40 + 2,00 dtk).
 const S10a = (f: number) => dolly([3, 2, 14.5], [-1, 2.0, 13], pushK(f, SHOT_STARTS_F[9], 0.004), { fov: 40 }); // P8 rev4.1 (R2 gate, f1838): look LAMA [2,5,1,4,10] — Darma tua (-1,0,13) 4 m dari titik bidik, ~20° off-axis kiri (di tepi, tampak kecil). Look BARU TEPAT di Darma tua (tubuh 87% H, kepala 20% H) — kota modern di latar; papan BANDUNG dibaca penuh di S10b (orbit), bukan di sini. rev7: rate 0,0025→0,004 (Aturan 26 S10 6,3/4%).
 // P8 restudy P1 (checklist butir 3): S10b = ORBIT (bukan dolly statis) —
 // kamera mengelilingi jalan modern (sweep 25°) sambil Darma tua menatap kota.
-const S10b = orbitG([0, 4, 6], 36.3, 1.23, 2.05, 8, 46, K(10, 110), 72, 0.005); // rev5: orbitG (glide, bukan easeOut bridge) + sweep 25°→35° + pushRate 0,0035. rev7 (R4: Aturan 26 S10 6,3/4% — orbit lambat; sweep 1,85→2,05 (+47°) + pushRate 0,0035→0,005 — orbit lebih cepat + push-in lebih kuat).
+const S10b = orbitG([0, 4, 6], 36.3, 1.23, 2.28, 8, 46, K(10, 110), 72, 0.005); // rev5: orbitG (glide, bukan easeOut bridge) + sweep 25°→35° + pushRate 0,0035. rev7 (R4: Aturan 26 S10 6,3/4% — orbit lambat; sweep 1,85→2,05 (+47°) + pushRate 0,0035→0,005 — orbit lebih cepat + push-in lebih kuat). rev8: a1 2,05→2,28 (sweep 47°→~60°; pushRate tetap 0,005). KOREKSI premis: "sweep 2,05" adalah sudut AKHIR a1, bukan besar sweep (audit D6).
 const S10c = (f: number) => {
   const u = glide((f - K(10, 182)) / 40);
   return dolly([20, 16 + 6 * u, 70], [0, 6 - 4 * u, 0], pushK(f, K(10, 182), 0.0025), { fov: 46 - 2 * u });
@@ -370,7 +374,7 @@ const CAMS: Record<number, Key[]> = {
   6: [
     { f: SHOT_STARTS_F[5], s: S6a },
     { f: K(6, 110), dur: 12, whip: true, s: S6b }, // WHIP PAN H10: whipEase 12 frame (0,4 dtk), bukan cut
-    { f: K(6, 177), cut: true, s: S6b2 },
+    { f: K(6, 140), cut: true, s: S6b2 }, // rev8 (R5 §9.8: S6b opening ~67f jalan kosong — look S6b menyapu ke TIMUR sementara pelari di barat, di luar frame kiri; BUKAN karena pelari belum jalan — audit §8): S6b2 tracking pelari mulai 37f lebih cepat (≈f1183), S6b tinggal 30f. S6b2 sendiri tetap memakai timing internal f1220 (runner mulai jalan + punch "lautan api") — kamera hanya tiba lebih awal di base (-1,2,12).
   ],
   7: [
     { f: SHOT_STARTS_F[6], s: S7a },
@@ -406,7 +410,7 @@ export const camAt = (id: number, f: number): Cam => {
 // LensBlur no-op). JANGAN kembalikan nilai 5-12 tanpa perintah L.
 export type Dof = { f: number; dur?: number; cInf: number; focus?: (f: number) => V3 };
 export const DOF: Dof[] = [
-  { f: SHOT_STARTS_F[0], cInf: 0, focus: () => [0.5, 2.55, 5.0] }, // Darma close-up, shop soft behind
+  { f: SHOT_STARTS_F[0], cInf: 0, focus: () => [0.5, 2.28, 5.0] }, // Darma close-up, shop soft behind (rev8: ikut look.y S1a 2,28 — koreksi arah, lihat S1a)
   { f: K(1, 100), dur: 40, cInf: 0, focus: () => [0, 2.5, 6] },
   { f: K(1, 166), cInf: 0, focus: () => [0.5, 2.2, 5.5] }, // low angle from the street
   { f: SHOT_STARTS_F[1], cInf: 0 }, // divided-city aerial, sharp
@@ -420,14 +424,14 @@ export const DOF: Dof[] = [
   { f: K(5, 77), cInf: 0, focus: (f) => [DARMA_EVAC_X, 2.3, darmaEvacZ(f / FPS)] }, // Darma looks back
   { f: SHOT_STARTS_F[5], cInf: 0, focus: () => [0.6, 1.8, 6.0] }, // torch / shop wall
   { f: K(6, 110), cInf: 0, focus: () => [0, 3, 8] },
-  { f: K(6, 177), cInf: 0, focus: () => [-1, 2, 12] }, // street + fleeing figures
+  { f: K(6, 140), cInf: 0, focus: () => [-1, 2, 12] }, // street + fleeing figures (rev8: ikut K(6,140) — S6b2 mulai f1183)
   { f: SHOT_STARTS_F[6], cInf: 0 }, // sea-of-fire aerial, sharp
   { f: K(7, 90), cInf: 0 },
   { f: SHOT_STARTS_F[7], cInf: 0, focus: () => [-17.5, 2, 38] }, // depot doorway CU
   { f: K(8, 54), cInf: 0, focus: (f) => fuseSpark(f) }, // sumbu (rev6: tracking percikan)
   { f: K(8, 101), cInf: 0, focus: () => [-18, 4, 34] }, // blast wide
   { f: SHOT_STARTS_F[8], cInf: 0, focus: () => [0, 3, 30] }, // dawn hill, city behind soft
-  { f: K(9, 95), cInf: 0, focus: () => [0, 7.55, 64] }, // Darma callback close-up
+  { f: K(9, 95), cInf: 0, focus: () => [0, 7.28, 64] }, // Darma callback close-up (rev8: ikut look.y S9b 7,28 — koreksi arah, lihat S9b)
   { f: SHOT_STARTS_F[9], cInf: 0, focus: () => [2.5, 1.4, 10] }, // modern street close
   { f: K(10, 110), cInf: 0, focus: () => [0, 4, 6] },
   { f: K(10, 182), cInf: 0, focus: () => [0, 6, 0] },
