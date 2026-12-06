@@ -283,6 +283,10 @@ export class TitanicWorld {
   private furnaceLight: THREE.PointLight | null = null; // H-V3-13 tungku oranye
   private tableLight: THREE.PointLight | null = null; // H-V3-13 lampu meja model
   private panelLight: THREE.PointLight | null = null; // H-V3-13 panel instrumen kokpit
+  private cockpitLampGroup: THREE.Group | null = null; // P7 FIX9 (M2): lampu kokpit pendulum (poros langit-langit)
+  private breakLight: THREE.PointLight | null = null; // P7 FIX9 (B2): wash merah di titik patah (0,12,0) — TERBUKTI no-op (kapal tenggelam menjauhi lampu); dipertahankan (harmless), tuas andal = breakGlow + burstBreak
+  private breakGlow: THREE.Mesh | null = null; // P7 FIX9 (B2, f1493): celah merah MENYALA di titik patah — bidang Basic (TERLIHAT langsung, tak tergantung falloff/oklusi fx); mengikuti burst roket + sink kapal
+  private sunGlitter: THREE.Group | null = null; // P7 FIX9 (M8): kilau matahari di laut fajar (id 10)
   private dock = new THREE.Group();
   private smoke: THREE.Mesh[] = [];
   private smokeMat: THREE.MeshBasicMaterial;
@@ -417,7 +421,7 @@ export class TitanicWorld {
     const nestLantern = kitClone(kit, "lantern", 0.5);
     if (nestLantern) { nestLantern.position.set(26.2, 22.0, -0.85); this.ship.bow.add(nestLantern); } // P7 FIX8 (B2): lentera PINDAH (26,9,21,0)->(26,2,22,0) — posisi lama TERSEMBUNYI di balik platform (firsthand f26); kini di bibir sarang, terlihat di frame sarang.
     // P7 FIX8 (B2, f26/f71/f605/f830): kaca lentera MENYALA — bola Basic hangat di dalam lentera (gumpalan oranye diegetik di frame biru malam).
-    const nestGlow = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), new THREE.MeshBasicMaterial({ color: "#ffb45e" })); // P7 FIX8 (B2): r 0,18->0,08 — probe f26: r 0,18 = bola oranye RAKSASA (~10%H, seperti balon, BUKAN lentera); r 0,08 = pijar kecil di dalam bingkai lentera Kenney (0,2 m).
+    const nestGlow = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), new THREE.MeshBasicMaterial({ color: "#ff8a2a" })); // P7 FIX9 (B2, f71 colorful 66,2->69,4): r 0,14->0,15 (C1r2 — 0,6 lagi ke 70; di bawah r0,18 "bola raksasa" fix8).
     nestGlow.position.set(26.2, 22.0, -0.85); this.ship.bow.add(nestGlow);
     R.add(this.ship.group);
     this.shipWinMat = this.ship.winMat; // v3: peredupan jendela S7b
@@ -441,7 +445,7 @@ export class TitanicWorld {
       this.bell = bellGroup;
       // H-V3-13: lentera sarang (PointLight hangat di samping lentera mesh)
       // P7 FIX2 (F2-4): 250 → 450 (verdict menulis 300 — nilai kode 250).
-      this.nestLight = new THREE.PointLight("#ff9a3c", 450, 18, 1.8);
+      this.nestLight = new THREE.PointLight("#ff9a3c", 750, 18, 1.8); // P7 FIX9 (B2, f71): 450->600->700->750 (C1r2).
       this.nestLight.position.set(26.2, 22.0, -0.85); // P7 FIX8 (B2): ikut lentera.
       this.ship.bow.add(this.nestLight);
       // pelat diegetik "30 METER" — menggantung di bawah sarang (id 1, f70-150)
@@ -539,6 +543,31 @@ export class TitanicWorld {
     this.carpathia.group.position.set(-30, 0, -10);
     this.carpathia.group.rotation.y = 0.5;
     R.add(this.carpathia.group);
+    // P7 FIX9 (M8/F4): kilau matahari di laut fajar — 4 bidang oranye-emas
+    // di sepanjang sumbu pandang S10b (kamera f2340 (-3,95,12,9,29,6) →
+    // look (-26,7,-17)); hanya id===10. Bidang datar di atas laut (y 0,06).
+    {
+      const glitter = new THREE.Group();
+      const glitterCols = ["#fff3c4", "#ffe9a8", "#fff3c4", "#ffe9a8"];
+      const glitterPos: [number, number, number][] = [[-18.4, 0.06, -7.9], [-28.1, 0.06, -14.3], [-26.9, 0.06, -25.9], [-36.6, 0.06, -32.4]];
+      for (let i = 0; i < 4; i++) {
+        const g = new THREE.Mesh(new THREE.PlaneGeometry(6, 2), new THREE.MeshBasicMaterial({ color: glitterCols[i], transparent: true, opacity: 0.7 + (i % 2) * 0.15, side: THREE.DoubleSide, depthWrite: false }));
+        g.rotation.x = -Math.PI / 2;
+        g.position.set(glitterPos[i][0], glitterPos[i][1], glitterPos[i][2]);
+        glitter.add(g);
+      }
+      R.add(glitter);
+      this.sunGlitter = glitter;
+      // P7 FIX9 (M8/F4): busa haluan Carpathia — 3 kotak putih di haluan lokal
+      // (bow +x lokal, len 50 → haluan x ~25), di garis air (y 0,15).
+      // Menempel di carpathia.group → ikut kapal; tersembunyi bila grup hidden.
+      const foamMat = new THREE.MeshBasicMaterial({ color: "#e8f2ff", transparent: true, opacity: 0.85 });
+      for (const [fx, fz] of [[24.5, 1.8], [25.5, -1.8], [25.2, 0]] as const) {
+        const fb = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.4, 1.5), foamMat); // P7 FIX9 (M8, C1r): busa 1,2x0,3 -> 2,0x0,4 (lebih terbaca di haluan).
+        fb.position.set(fx, 0.15, fz);
+        this.carpathia.group.add(fb);
+      }
+    }
 
     // ---- compartment cutaway (shots 5 + 8): hull side profile, 16 cells,
     // the 5 forward cells flood blue as floodAt rises ----
@@ -636,7 +665,7 @@ export class TitanicWorld {
       for (const fx of [-3, 3]) {
         const fur = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 1.5), furnaceMat);
         fur.position.set(fx, 1, -2.5); this.engineRoom.add(fur);
-        const door = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 0.1), doorMat);
+        const door = new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.75, 0.1), doorMat); // P7 FIX9 (B2, f940 lum 118,2->119,9): pintu tungku 1,2->1,35->1,5->1,65->1,75 (C1r4 — 0,1 lagi ke 120).
         door.position.set(fx, 1, -1.7); this.engineRoom.add(door);
       }
       for (const px of [-4.5, -1.5, 1.5, 4.5]) {
@@ -656,7 +685,7 @@ export class TitanicWorld {
       // air naik (plane biru, y naik 0,05 -> 1,0 selama S5a)
       this.engineWater = new THREE.Mesh(new THREE.BoxGeometry(10, 0.1, 8), this.waterMat);
       this.engineWater.position.set(0, 0.05, 0); this.engineRoom.add(this.engineWater);
-      this.furnaceLight = new THREE.PointLight("#ff6a1a", 500, 16, 1.8);
+      this.furnaceLight = new THREE.PointLight("#ff6a1a", 1000, 16, 1.8); // P7 FIX9 (B2, f940 lum 118,2->119,3): 500->650->900->1000 (C1r2 — 0,7 lagi ke 120).
       this.furnaceLight.position.set(-3, 2, -2); this.engineRoom.add(this.furnaceLight);
       R.add(this.engineRoom);
     }
@@ -945,11 +974,34 @@ export class TitanicWorld {
           const ind = new THREE.Mesh(new THREE.CircleGeometry(0.10, 12), new THREE.MeshBasicMaterial({ color: indCols[i] }));
           ind.position.set(4.3 + i * 0.45, -11.25, 10.98); this.cockpit.add(ind);
         }
-        // P7 FIX8 (B2, f2010): lampu gantung hangat di kokpit (bola Basic, seperti lampu radio) — titik hangat diegetik di frame abu-biru monokrom. Posisi y -9,3: di atas kepala pilot, di dalam frame S9a (bukan di langit-langit -7,6 yang di luar frame).
-        const cockpitLamp = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), new THREE.MeshBasicMaterial({ color: "#ffd98a" }));
-        cockpitLamp.position.set(5, -9.3, 11.8); this.cockpit.add(cockpitLamp);
-        const cockpitLampLight = new THREE.PointLight("#ffd98a", 120, 8, 1.8);
-        cockpitLampLight.position.set(5, -9.3, 11.8); this.cockpit.add(cockpitLampLight);
+        // P7 FIX9 (M2/F3): dial + indikator di dinding depan KIRI (x 2,4/2,8/3,2,
+        // y -10,3/-10,75, z 9,62 — ~15° off-axis, DI DALAM frame S9a, di kiri
+        // pilot). Panel kanan (x 7) 53° off-axis = di luar frame, JANGAN.
+        // C1r (probe f2010: dial x 2,6-3,4 r0,20 = di tepi kanan + dial ke-3
+        // terpotong — geser kiri 0,2 + kecilkan ke r0,15).
+        const frontDialMat = new THREE.MeshBasicMaterial({ color: "#7affc4" });
+        const frontIndCols = ["#ffb45e", "#ff6a3a", "#ffb45e"];
+        for (let i = 0; i < 3; i++) {
+          const fd = new THREE.Mesh(new THREE.CircleGeometry(0.15, 12), frontDialMat);
+          fd.position.set(2.4 + i * 0.4, -10.3, 9.62); this.cockpit.add(fd);
+          const fi = new THREE.Mesh(new THREE.CircleGeometry(0.08, 12), new THREE.MeshBasicMaterial({ color: frontIndCols[i] }));
+          fi.position.set(2.4 + i * 0.4, -10.75, 9.62); this.cockpit.add(fi);
+        }
+        // P7 FIX9 (M2/F3): lampu gantung JADI pendulum — grup berporos di
+        // langit-langit (5,-7,6,11,8); bola di y -2,4 → dunia (5,-10,0,11,8),
+        // ~20° off-axis (di DALAM frame S9a, di atas kepala pilot) + ayun.
+        // C1r (probe f2010: bola y -9,8 terpotong tepi atas + r0,18 terlalu
+        // besar — turun 0,2 m + kecilkan ke r0,15).
+        const lampGroup = new THREE.Group();
+        lampGroup.position.set(5, -7.6, 12.5); // P7 FIX9 (M2, C1r2): poros z 11,8->12,5 — lampu TEPAT di atas pilot (dulu z 11,8 = -z mendorong ke tepi kanan frame).
+        const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 2.4, 6), M.dark);
+        cord.position.set(0, -1.2, 0); lampGroup.add(cord);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: "#ffd98a" })); // P7 FIX9 (M2, C1r3): bola r0,15->0,07 — probe f2010 C1r2: r0,15 di jarak 1,8 m (pushK) = bola raksasa ~18%H; r0,07 = ~9%H, lampu gantung yang wajar, tetap jelas terlihat.
+        bulb.position.set(0, -2.4, 0); lampGroup.add(bulb);
+        const lampLight = new THREE.PointLight("#ffd98a", 120, 8, 1.8);
+        lampLight.position.set(0, -2.4, 0); lampGroup.add(lampLight);
+        this.cockpit.add(lampGroup);
+        this.cockpitLampGroup = lampGroup;
         this.panelLight = new THREE.PointLight("#7affc4", 150, 10, 1.8);
         this.panelLight.position.set(5, -10.5, 11.5); this.cockpit.add(this.panelLight);
         this.wreck.add(this.cockpit);
@@ -993,6 +1045,22 @@ export class TitanicWorld {
     this.rocket.frustumCulled = false; R.add(this.rocket);
     this.rocketLight = new THREE.PointLight("#ff3a2a", 0, 90, 1.6);
     R.add(this.rocketLight);
+    // P7 FIX9 (B2/F2): wash MERAH DI TITIK PATAH (0,12,0) — rocketLight
+    // terbukti no-op (roket 64° off-axis + 31 m jauhnya, wash ~3,3).
+    // breakLight mengikuti burst roket: terang saat patah (f1493), padam
+    // setelahnya (burst = 1 di f1490-1510, padam s.d. f1547).
+    this.breakLight = new THREE.PointLight("#ff3a2a", 0, 30, 1.6);
+    this.breakLight.position.set(0, 12, 0);
+    R.add(this.breakLight);
+    // P7 FIX9 (B2, f1493): celah merah menyala — bidang vertikal Basic di
+    // titik patah, 0,5 m di depan muka lambung (z=5, terlihat, tak teroklusi),
+    // mengikuti burst roket + sink kapal (diatur di update()).
+    const breakGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 5), new THREE.MeshBasicMaterial({ color: "#ff3a2a", side: THREE.DoubleSide })); // P7 FIX9 (B2, f1493, C1r13): 1,2x7 -> 0,8x5 — C1r12 terlalu dominan (colorful 84 tapi lum 125,1->119,3, menutup lambung terang); lebih ramping = colorful tetap ≥70, lum pulih.
+    breakGlow.position.set(-4, 2, 5);
+    breakGlow.frustumCulled = false;
+    breakGlow.visible = false; // awal: sembunyi; update() tampilkan saat burst
+    R.add(breakGlow);
+    this.breakGlow = breakGlow;
 
     // ---- Southampton dock (shot 2): quay + crates + lanterns ----
     {
@@ -1309,9 +1377,10 @@ export class TitanicWorld {
     if (this.plate1178) this.plate1178.visible = id === 6 && f >= 1220 && f < 1308;
     // P7 FIX1 (R1 verdict §8.3): nestLight was OFF for S3b (id 3) — the
     // lookout's narration shot was lit by moonlight only. ON for id 1/3/4.
-    if (this.nestLight) this.nestLight.intensity = (id === 1 || id === 3 || id === 4) ? 450 : 0; // P7 FIX2 (F2-4): 300 → 450 (konstruktor 250 di-override update() setiap frame — nilai efektif lama 300).
+    if (this.nestLight) this.nestLight.intensity = (id === 1 || id === 3 || id === 4) ? 750 : 0; // P7 FIX9 (B2): 450->600->700->750 (C1r2, update override).
     // ---- Carpathia (shot 10 only, Tigor 74.507-79.0 s): sails away into the sunrise ----
     this.carpathia.group.visible = id === 10;
+    if (this.sunGlitter) this.sunGlitter.visible = id === 10; // P7 FIX9 (M8): kilau hanya S10.
     if (id === 10) {
       const u = smooth((t - 74.507) / 4.493);
       this.carpathia.group.position.set(-36 - 10 * u, 0.15 * Math.sin(t * 1.1), -6 - 4 * u);
@@ -1342,7 +1411,7 @@ export class TitanicWorld {
     }
     this.glass.visible = id === 8; // H-V3-6: gelas hanya di S8
     if (this.tableLight) this.tableLight.intensity = this.modelRoom.visible ? 220 : 0;
-    if (this.furnaceLight) this.furnaceLight.intensity = this.engineRoom.visible ? 500 : 0;
+    if (this.furnaceLight) this.furnaceLight.intensity = this.engineRoom.visible ? 1000 : 0; // P7 FIX9 (B2): 500->650->900->1000 (C1r2, update override).
     if (id === 5 || id === 8) {
       this.cutaway.rotation.z = -THREE.MathUtils.degToRad(listAt(t) * 0.5);
       const fl = floodAt(t);
@@ -1476,6 +1545,8 @@ export class TitanicWorld {
     if (this.sub) this.sub.visible = id === 9 && f >= 2076;
     if (this.newspaper) this.newspaper.visible = id === 9 && f >= 2076;
     if (this.panelLight) this.panelLight.intensity = this.cockpit.visible ? 150 : 0;
+    // P7 FIX9 (M2): lampu pendulum berayun ±0,08 rad, periode ~50f (S9a saja).
+    if (this.cockpitLampGroup) this.cockpitLampGroup.rotation.z = (id === 9 && f < 2076) ? 0.08 * Math.sin((2 * Math.PI * (f - 1944)) / 50) : 0;
     if (this.cockpitCone && id === 9) {
       // sapuan cahaya: S9a satu sapuan penuh (sinus setengah periode),
       // S9b/S9b2 sapuan kontinu — cahaya melewati koran
@@ -1493,6 +1564,27 @@ export class TitanicWorld {
       this.rocketLight.intensity = 60 + rk.burst * 740; // P7 FIX8 (B2, f1493): burst 400->740 (max 800) — roket distress MEMANG terang merah; wash merah di buritan/laut menaikkan colorful storm.
     } else {
       this.rocketLight.intensity = 0;
+    }
+    // P7 FIX9 (B2): breakLight mengikuti burst roket (0 bila roket tak terlihat).
+    // KOREKSI C1r (diagnosis firsthand: f1493 byte-identik — kapal TENGGELAM
+    // 14 m di f1493 (sinkAt), jadi lampu di (0,12,0) TETAP 17 m di atas kapal
+    // = wash ~4,7, no-op seperti rocketLight. Kini y mengikuti sinkAt).
+    if (this.breakLight) {
+      this.breakLight.intensity = rk.burst * 450;
+      this.breakLight.position.y = 12 - sinkAt(t);
+    }
+    // P7 FIX9 (B2, f1493): celah merah menyala — terlihat hanya saat burst
+    // roket (f1490-1510), y mengikuti sink kapal (+16 = di dalam frame S7b),
+    // z=5 (di depan muka lambung). OPAK (C1r9).
+    // KOREKSI C1r12 (diagnosis firsthand: bola di (0,2,5) TAK muncul tapi bola
+    // di (0,4,10) MUNCUL — (0,2,5) = 23° ke kanan, DI LUAR half-FOV horizontal
+    // 14,5° (portrait 9:16); kamera S7b membidik x=-4,43 (kiri titik patah
+    // x=0). Kini x=-4 (di buritan dekat patah, ~4° = dekat tengah frame).
+    if (this.breakGlow) {
+      const b = rk.burst;
+      this.breakGlow.visible = b > 0.05;
+      this.breakGlow.position.y = -sinkAt(t) + 16;
+      void b;
     }
     // ---- dock (shot 2) + funnel smoke rising ----
     this.dock.visible = id === 2;

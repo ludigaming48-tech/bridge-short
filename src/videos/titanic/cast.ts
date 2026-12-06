@@ -524,6 +524,16 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
         if (rk7.burst > 0.05) {
           const ub = clamp01((t - 49.253) / 1.3);
           out.fx.push({ key: `burst7|${q(ub, 30)}`, cw: 500, ch: 500, draw: (p: Pen) => fxBurst(p, q(ub, 30), "#ff6a3a"), x: 6, y: rk7.y, z: 4, w: 6, h: 6 });
+          // P7 FIX9 (B2, f1493 colorful 66,0): kilat MERAH di titik patah —
+          // mengikuti burst roket (f1490-1510) + sink kapal.
+          // KOREKSI C1r4 (diagnosis firsthand f1450: fx TERBUKTI render di
+          // stills — debris terlihat; burstBreak di (0,2,0) TAK terlihat karena
+          // z=0 = DI DALAM lambung (lambung z ±4,5) → tertutup muka lambung
+          // dekat kamera. Kini z=5 (0,5 m di DEPAN muka lambung, terlihat).
+          // y=-sinkAt+16 (= +2 di f1493, 18° = di DALAM frame).
+          // breakLight (PointLight) terbukti no-op 2×; fx 2D = tuas andal.
+          const breakY = -sinkAt(t) + 16;
+          out.fx.push({ key: `burstBreak|${q(ub, 30)}`, cw: 600, ch: 600, draw: (p: Pen) => fxBurst(p, q(ub, 30), "#ff3a2a"), x: -4, y: breakY, z: 5, w: 4, h: 4 }); // P7 FIX9 (C1r12): x 0->-4 — x=0 = 23° ke kanan, di luar half-FOV horizontal 14,5°; -4 = di buritan dekat patah, di dalam frame. // P7 FIX9 (C1r13): w/h 7->4 — C1r12 terlalu dominan (lum -5,8); lebih kecil = colorful tetap ≥70, lum pulih.
         }
       } else if (f < 1586) {
         // S7c: aftermath — penimba + penyintas muram duduk + pendayung beristirahat
