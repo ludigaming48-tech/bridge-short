@@ -895,10 +895,10 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       // front reach arms, so the letter used to render TWICE (one per hand)
       // and read as floating tickets. One ticket, in the extended right hand.
       if (hx > tcx) {
-        p.poly([[hx - 13 * u, hy - 18 * u], [hx + 13 * u, hy - 18 * u], [hx + 13 * u, hy + 14 * u], [hx - 13 * u, hy + 14 * u]], "#f1e6c8", 2 * u);
-        p.band([[hx - 8 * u, hy - 9 * u], [hx + 8 * u, hy - 9 * u]], "#8a7a5a", 1.6 * u, 1 * u, "round");
-        p.band([[hx - 8 * u, hy - 2 * u], [hx + 4 * u, hy - 2 * u]], "#8a7a5a", 1.6 * u, 1 * u, "round");
-        p.ell(hx + 6 * u, hy + 8 * u, 4.5 * u, 4.5 * u, "#a02828", 1.5 * u);
+        p.poly([[hx - 16 * u, hy - 22 * u], [hx + 16 * u, hy - 22 * u], [hx + 16 * u, hy + 17 * u], [hx - 16 * u, hy + 17 * u]], "#f1e6c8", 2 * u); // P7 FIX9 (B2, f325 lum 119,1): tiket 26u×32u -> 32u×39u (~1,23×, lebih terbaca + area krem terang lebih besar). Dampak: sapu tangan S2b (f410 golden) + surat S3a (f500 golden) ikut 1,23× — keduanya prop putih yang seharusnya terbaca; verifikasi B4.
+        p.band([[hx - 10 * u, hy - 9 * u], [hx + 10 * u, hy - 9 * u]], "#8a7a5a", 1.6 * u, 1 * u, "round");
+        p.band([[hx - 10 * u, hy - 2 * u], [hx + 5 * u, hy - 2 * u]], "#8a7a5a", 1.6 * u, 1 * u, "round");
+        p.ell(hx + 7 * u, hy + 10 * u, 5.5 * u, 5.5 * u, "#a02828", 1.5 * u);
       }
       p.dot(hx, hy, 5.5 * u);
     } else if (prop === "jug") {

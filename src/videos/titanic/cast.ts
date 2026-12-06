@@ -181,14 +181,16 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
       const [nx, ny, nz] = nestPos(t);
       const tele = kCurve(f - 8, 4, 5, 3); // angkat teleskop f8-20
       const teleK = f < 103 ? (f < 52 ? tele : 1) : Math.max(0, 1 - kCurve(f - 103, 4, 5, 3)); // S1b: teleskop diturunkan f103-115
-      const scan = f < 52 ? 0 : Math.sin(((f - 52) / 51) * Math.PI) * 0.15; // S1a2: kepala menyapu kiri-kanan
+      const scan = f < 52 ? 0 : Math.sin(((f - 52) / 51) * Math.PI) * 0.15; // S1a2: kepala menyapu kiri-kanan (look, normalized — TETAP kecil)
+      const scanDeg = f < 52 ? 0 : Math.sin(((f - 52) / 51) * Math.PI) * 8; // P7 FIX9 (F7): headTilt DERAJAT — sapuan ±8° (dulu ±0,15° = tak terlihat)
       const sh = f < 103 ? 0 : kCurve(f - 113, 4, 5, 3); // S1b: shield naik f113-125
       const scanB = f < 125 ? 0 : 0.2 * Math.sin(((f - 125) / 89) * Math.PI * 2); // P7 FIX8 (B1): S1b HOLD f125-214 (shield+shock diam) — pengintai MEMINDAI laut (sapuan kepala ±0,2, 1 putaran penuh).
+      const scanBDeg = f < 125 ? 0 : 8 * Math.sin(((f - 125) / 89) * Math.PI * 2); // P7 FIX9 (F7): headTilt DERAJAT — sapuan ±8° (dulu ±0,2° = tak terlihat)
       const sk = f < 103 ? 0 : smooth((f - 103) / 45); // S1b: neutral -> shock
       const expr1 = sk > 0.5 ? "shock" : sk > 0.15 ? "nervous" : "neutral";
       putAir({ i: 51, o: LOOKOUT, okey: "look" }, nx, ny, nz, {
         mode: "stand", prop: ["telescope", teleK], shield: sh > 0, shieldK: sh,
-        headTilt: -0.2 + 0.2 * sk + scan + scanB, expr: expr1, look: 0.3 + scan + scanB,
+        headTilt: -0.2 + 0.2 * sk + scanDeg + scanBDeg, expr: expr1, look: 0.3 + scan + scanB,
         mouth: mouthFor(t, f, expr1),
       });
       break;
@@ -274,12 +276,13 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
         // jari, tanpa palu. Gunung es-nya ada di S3b2 (whip f610) + di frame
         // point-lebar (kamera S3b-point, story.ts) — lihat F2-5 di bawah.
         const [nx, ny, nz] = nestPos(t);
-        const scan = Math.sin(((f - 546) / 44) * Math.PI) * 0.25; // P7 FIX8 (B1): sapuan ±0,12->±0,25 (kepala ~30%H — sapuan lebih lebar = gerak lebih terbaca).
+        const scan = Math.sin(((f - 546) / 44) * Math.PI) * 0.25; // P7 FIX8 (B1): sapuan ±0,12->±0,25 (kepala ~30%H — sapuan lebih lebar = gerak lebih terbaca). (look, normalized — TETAP)
+        const scanDeg = Math.sin(((f - 546) / 44) * Math.PI) * 8; // P7 FIX9 (F7): headTilt DERAJAT — sapuan ±8° (dulu ±0,25° = tak terlihat)
         if (f < 595) {
           const teleK = Math.max(0, 1 - kCurve(f - 590, 4, 5, 3));
           putAir({ i: 51, o: LOOKOUT, okey: "look" }, nx, ny, nz, {
             mode: "stand", prop: ["telescope", teleK],
-            headTilt: -0.15 + scan, expr: "neutral", look: 0.3 + scan,
+            headTilt: -0.15 + scanDeg, expr: "neutral", look: 0.3 + scan,
             mouth: mouthFor(t, f, "neutral"),
           });
         } else {
@@ -287,7 +290,7 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
           const expr3 = pk > 0.5 ? "shock" : "neutral";
           putAir({ i: 51, o: LOOKOUT, okey: "look" }, nx, ny, nz, {
             mode: "stand", point: true, pointK: pk, pointDx: -0.5, // P7 FIX6 (f605): tangan menunjuk masuk ke tiang hitam (jari di balik tiang) — geser -0,5 T.a (~19u, ~95 px) ke kiri, ke atas lonceng kuning. Pull-back 0,75 m (fix5) terbukti tak bisa memisahkan tangan dari tiang (keduanya mengecil bersama); geser sudut lengan = jalan yang tersisa. Probe: f605.
-            headTilt: -0.15 + scan, expr: expr3, look: 0.3 + scan,
+            headTilt: -0.15 + scanDeg, expr: expr3, look: 0.3 + scan,
             mouth: mouthFor(t, f, expr3),
           });
         }
@@ -299,7 +302,7 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
       const [nx, ny, nz] = nestPos(t);
       if (f < 760) {
         // S4a: tarik tali lonceng (kCurve) + ekspresi neutral -> shock
-        const pk = kCurve(f - 687, 4, 5, 3);
+        const pk = 0.5 + 0.5 * Math.sin((2 * Math.PI * (f - 687)) / 25); // P7 FIX9 (B1): tarik 3× (siklus 25f) — dulu 1 snap kCurve + HOLD 60f (diam).
         const sk = smooth((f - 677) / 60);
         const expr4 = sk > 0.5 ? "shock" : "neutral";
         putAir({ i: 51, o: LOOKOUT, okey: "look" }, nx, ny, nz, {
@@ -309,9 +312,11 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
       } else if (f < 840) {
         // S4a2: REACTION SHOT — pengintai BERTERIAK (shock ekstrem, mulut "O",
         // mata melebar), lonceng besar di frame; tali masih di tangan
-        const tremor = 0.04 * Math.sin(f * 1.9); // P7 FIX8 (B1): S4a2 teriak STATIS 80f — getar teriak (kepala ±0,04, ~3 Hz; lonceng ayun sudah ada, lantai 0,4).
+        const tremor = 3 * Math.sin(f * 1.9); // P7 FIX9 (F7): getar teriak ±3° (dulu ±0,04° = tak terlihat), ~3 Hz.
+        const pk2 = 0.5 + 0.5 * Math.sin((2 * Math.PI * (f - 760)) / 40); // P7 FIX9 (B1): tarik terus 2× sambil teriak (siklus 40f) — dulu prop rope=1 (diam).
         putAir({ i: 51, o: LOOKOUT, okey: "look" }, nx, ny, nz, {
-          mode: "stand", prop: ["rope", 1], headTilt: -0.35 + tremor, expr: "shock", mouth: "O",
+          mode: "stand", prop: ["rope", pk2], headTilt: -0.35 + tremor, expr: "shock", mouth: "O",
+          look: 0.5 * Math.sin((2 * Math.PI * (f - 760)) / 40), // P7 FIX9 (B1): geleng kepala ±0,5 (normalized) sambil teriak. Probe f780/f800 — bila wajah keluar frame, turun ke ±0,3.
         });
       } else {
         // S4b: tabrakan — tangan ke wajah (shock) + smear (tubuh terlempar)
@@ -371,20 +376,21 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
         // luar frame bawah (probe). Kini di KIRI plat (teks utuh) + perwira ~27%H
         // (kamera F2-9). Mirror TETAP true (menunjuk sel banjir, kiri layar) —
         // arah tunjuk DIVERIFIKASI di staging f1030.
-        const pk = kCurve(f - 1010, 4, 5, 3);
+        const pk = 0.5 + 0.5 * Math.sin((2 * Math.PI * (f - 1010)) / 22); // P7 FIX9 (B1): jab BERULANG 3× (siklus 22f) — dulu 1 snap kCurve + HOLD 60f (diam).
+        const pdx = 0.3 * Math.sin((2 * Math.PI * (f - 1010)) / 44); // P7 FIX9 (B1): tangan menyapu antar sel (siklus 44f).
         put({ i: 63, o: OFFICER, okey: "off5" }, -16.3, 0, 3.5, {
-          mode: "stand", point: pk > 0, pointK: pk, headTilt: -0.1,
+          mode: "stand", point: pk > 0, pointK: pk, pointDx: pdx, headTilt: -0.1,
           expr: pk > 0.5 ? "nervous" : "stern",
         }, 1, true);
         put({ i: 64, o: OFFICER, okey: "off5b" }, -18, 0, 3.5, {
-          mode: "stand", headTilt: 0.1, expr: "stern",
-        });
+          mode: "stand", point: true, pointK: kCurve(f - 1030, 4, 5, 3), headTilt: 0.1, expr: "stern", // P7 FIX9 (B1): perwira-2 IKUT menunjuk (telat 20f) — dulu statis. Mirror true (menunjuk KIRI, jauh dari plat). Probe M5 f1030.
+        }, 1, true);
       } else if (f < 1100) {
         // S5b2water: CU air mengisi sel — tanpa orang
       } else {
         // S5b2face: wajah perwira-2 (stern -> nervous -> shock melihat air naik)
         const sk = smooth((f - 1100) / 33);
-        const turn5 = 0.2 * Math.sin(((f - 1100) / 33) * Math.PI); // P7 FIX8 (B1): S5b2face ramp ekspresi saja — perwira MENOLEH ke air naik lalu kembali.
+        const turn5 = 8 * Math.sin(((f - 1100) / 33) * Math.PI); // P7 FIX9 (F7): menoleh ±8° (1 siklus, ke air lalu kembali) — dulu ±0,2° = tak terlihat. (Desain §1 bilang "2 siklus" — 2 siklus dalam 33f = goyang 2 Hz, bukan "menoleh"; 1 siklus = menoleh, potongan bersih.)
         put({ i: 64, o: OFFICER, okey: "off5b" }, -18, 0, 3.5, {
           mode: "stand", headTilt: 0.1 + 0.1 * sk + turn5,
           expr: sk > 0.6 ? "shock" : sk > 0.25 ? "nervous" : "stern",
@@ -425,7 +431,7 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
         // dayung/thwart, ~0,6 m di bawah gunwale — realistis untuk sekoci):
         // kepala ~2,4 m, bahu ~1,9 m, gagang ~1,8 m — dayung di atas gunwale.
         putSide({ i: 71, o: FOLK[5], okey: "f5" }, rx, 1.1, rz, {
-          mode: "row", pose: ((f - 1133) / 36) % 1, expr: "nervous", // P7 FIX8 (B1): dayung 45f->36f (mendayung menyelamatkan diri — lebih cepat).
+          mode: "row", pose: ((f - 1133) / 28) % 1, expr: "nervous", // P7 FIX9 (B1): dayung 36f->28f (mendayung menyelamatkan diri — lebih cepat). Scoop timba TETAP 36f (out-of-phase).
         }, 1, false);
         const scoop = 0.5 + 0.5 * Math.sin((2 * Math.PI * (f - 1133)) / 36); // timba: turun-angkat 36f/siklus (P7 FIX8: 45f->36f).
         // P7 FIX5 (T2): penimba DULU reach (tangan ke BAWAH-depan, ke ember di
@@ -438,8 +444,9 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
         putAir({ i: 72, o: FOLK[2], okey: "f2" }, bx2, 0.5, bz2, {
           mode: "stand", prop: "jug", jugK: 3, liftK: scoop, headTilt: 0.2, expr: "nervous",
         });
+        const kidTurn = 8 * Math.sin((2 * Math.PI * (f - 1133)) / 45); // P7 FIX9 (F7): anak menoleh ±8° (siklus 45f) — dulu headTilt 0,15 statis.
         putAir({ i: 73, o: KID, okey: "kid" }, kx, 0.9, kz, { // P7 FIX5: y 0,5 -> 0,9 (berdiri di bangku, di atas gunwale)
-          mode: "stand", shield: true, shieldK: 1, expr: "sad", headTilt: 0.15,
+          mode: "stand", shield: true, shieldK: 1, expr: "sad", headTilt: 0.15 + kidTurn,
         }, 0.72);
       } else {
         // S6b: kru tarik tali davit (haul siklus 50f) + penumpang naik sekoci
@@ -476,9 +483,12 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
         // P7 FIX5 (T2): pendayung y 0,5->1,1 (sama seperti S6a — duduk di
         // thwart, dayung di atas gunwale, terbukti f1156).
         const [kx, kz] = boatAxis(px, pz, 0.5);
-        putSide({ i: 71, o: FOLK[5], okey: "f5" }, rx, 1.1, rz, { mode: "row", pose: ((f - 1308) / 32) % 1, expr: "nervous" }, 1, false); // P7 FIX8 (B1): dayung 40f->32f.
-        putAir({ i: 72, o: FOLK[2], okey: "f2" }, sx, 0.5, sz, { mode: "stand", shield: true, shieldK: 1, expr: "nervous", look: -0.5, headTilt: -0.1 });
-        putAir({ i: 73, o: KID, okey: "kid" }, kx, 0.9, kz, { mode: "stand", shield: true, shieldK: 1, expr: "sad", look: -0.5, headTilt: -0.1 }, 0.72);
+        const turn7 = 8 * Math.sin((2 * Math.PI * (f - 1308)) / 45); // P7 FIX9 (F7): penyintas menoleh ±8° (siklus 45f).
+        const turn7k = 8 * Math.sin((2 * Math.PI * (f - 1308)) / 45 + 1); // P7 FIX9 (F7): anak menoleh ±8° (fase +1 rad, tak sinkron dengan dewasa).
+        const shieldBeat = 1 - 0.4 * (0.5 + 0.5 * Math.sin((2 * Math.PI * (f - 1308)) / 55)); // P7 FIX9 (B1): shield 1->0,6->1 (satu beat per shot — tangan turun sejenak lalu menaungi lagi).
+        putSide({ i: 71, o: FOLK[5], okey: "f5" }, rx, 1.1, rz, { mode: "row", pose: ((f - 1308) / 24) % 1, expr: "nervous" }, 1, false); // P7 FIX9 (B1): dayung 32f->24f.
+        putAir({ i: 72, o: FOLK[2], okey: "f2" }, sx, 0.5, sz, { mode: "stand", shield: true, shieldK: shieldBeat, expr: "nervous", look: -0.5, headTilt: -0.1 + turn7 });
+        putAir({ i: 73, o: KID, okey: "kid" }, kx, 0.9, kz, { mode: "stand", shield: true, shieldK: 1, expr: "sad", look: -0.5, headTilt: -0.1 + turn7k }, 0.72);
       } else if (f < 1418) {
         // S7a2: penyintas menunjuk KAPAL (mirror: menunjuk ke kiri layar)
         const [sx, sz] = boatAxis(px, pz, -1.2);
@@ -488,7 +498,7 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
           expr: pk > 0.5 ? "sad" : "shock",
         }, 1, true);
         const [rx, rz] = boatAxis(px, pz, 0);
-        putSide({ i: 71, o: FOLK[5], okey: "f5" }, rx, 1.1, rz, { mode: "row", pose: ((f - 1363) / 32) % 1, expr: "nervous" }, 1, false); // P7 FIX8 (B1): dayung 40f->32f.
+        putSide({ i: 71, o: FOLK[5], okey: "f5" }, rx, 1.1, rz, { mode: "row", pose: ((f - 1363) / 24) % 1, expr: "nervous" }, 1, false); // P7 FIX9 (B1): dayung 32f->24f (konsisten dengan S7a).
       } else if (f < 1530) {
         // S7b: PATAH — penunjuk foreground + pendayung + tangan ke wajah; debris + flash + shock + smear + splash
         const [rx, rz] = boatAxis(px, pz, 0);
@@ -552,8 +562,9 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
       } else {
         // S7c2: REACTION SHOT — wajah muram CU (sad, ~40% H)
         const [sx, sz] = boatAxis(px, pz, -1.2);
-        const look7c2 = 0.25 * Math.sin(((f - 1586) / 56) * Math.PI); // P7 FIX8 (B1): S7c2 wajah muram STATIS 56f — penyintas MENOLEH mencari (sapuan ±0,25, 1/2 putaran).
-        putAir({ i: 72, o: FOLK[2], okey: "f2" }, sx, 0.5, sz, { mode: "stand", reach: true, reachK: 0.3, headTilt: 0.15 + look7c2, look: look7c2, expr: "sad" });
+        const look7c2 = 0.25 * Math.sin(((f - 1586) / 56) * Math.PI); // P7 FIX8 (B1): S7c2 wajah muram STATIS 56f — penyintas MENOLEH mencari (sapuan ±0,25, 1/2 putaran). (look, normalized — TETAP)
+        const look7c2Deg = 6 * Math.sin(((f - 1586) / 56) * Math.PI); // P7 FIX9 (F7): headTilt DERAJAT — sapuan ±6° (dulu ±0,25° = tak terlihat)
+        putAir({ i: 72, o: FOLK[2], okey: "f2" }, sx, 0.5, sz, { mode: "stand", reach: true, reachK: 0.3, headTilt: 0.15 + look7c2Deg, look: look7c2, expr: "sad" });
       }
       break;
     }
@@ -564,7 +575,7 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
         const sk = smooth((f - 1680) / 35);
         const chk = smooth((f - 1685) / 10) * (1 - smooth((f - 1695) / 10)); // P7 FIX6 (S8a motion 3,2/4%/52%): beat "lirik gelas" — angguk ke bawah (kepala menunduk ke gelas, f1685-1695) lalu kembali (f1695-1705). Satu-satunya gerak baru di tableau yang diam setelah snap liftK; jugK TIDAK disentuh (stream world terpisah — ubah jugK = stream lepas dari mulut ceret, cacat Pompeii S17). Probe: f1680/f1690/f1700 + pair-diff.
         put({ i: 63, o: OFFICER, okey: "off5" }, -11, 0, 3.5, {
-          mode: "stand", prop: "jug", jugK: 3, liftK: lk, headTilt: 0.1 + 0.25 * chk,
+          mode: "stand", prop: "jug", jugK: 3, liftK: lk, headTilt: 0.1 + 8 * chk, // P7 FIX9 (F7): angguk ±8° (dulu ±0,25° = tak terlihat) — beat "lirik gelas" kini terbaca.
           expr: sk > 0.5 ? "shock" : "nervous", // P7 FIX2 (F2-3, revisi probe f1680): "neutral" terbaca BOSAN (mata setengah tertutup + mulut datar) saat menuang. "nervous" = fokus/khawatir, cocok untuk beat tuang; "shock" masuk setelah sk>0,5.
         });
       } else if (f < 1788) {
@@ -572,7 +583,7 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
         // P7 FIX6 (S8a motion, angguk ke-2): "cek gelas terisi" — angguk f1725-1735 lalu kembali f1735-1745; mekanisme sama dengan chk S8a (terbukti pair-diff 12,46/7,97). Tableau tuang kini punya 2 angguk (f1685 + f1725) + orbit 20° + ramp shock.
         const chk2 = smooth((f - 1725) / 10) * (1 - smooth((f - 1735) / 10));
         put({ i: 63, o: OFFICER, okey: "off5" }, -11, 0, 3.5, {
-          mode: "stand", prop: "jug", jugK: 3, liftK: 1, headTilt: 0.1 + 0.2 * chk2, expr: "shock",
+          mode: "stand", prop: "jug", jugK: 3, liftK: 1, headTilt: 0.1 + 8 * chk2, expr: "shock", // P7 FIX9 (F7): angguk ±8° (dulu ±0,2°).
         });
       } else if (f < 1866) {
         // S8b: tangan menunjuk masuk frame ke arah spillover (spillover di
@@ -584,7 +595,7 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
       } else if (f < 1905) {
         // S8b2face: wajah perwira CU (shock -> sad, memahami)
         const sk = smooth((f - 1866) / 39);
-        const turn8 = 0.2 * Math.sin(((f - 1866) / 39) * Math.PI); // P7 FIX8 (B1): S8b2face ramp ekspresi saja — perwira MENOLEH ke gelas lalu kembali.
+        const turn8 = 8 * Math.sin(((f - 1866) / 39) * Math.PI); // P7 FIX9 (F7): menoleh ±8° (1 siklus) — dulu ±0,2° = tak terlihat.
         put({ i: 63, o: OFFICER, okey: "off5" }, -11, 0, 3.5, {
           mode: "stand", headTilt: 0.1 + turn8, expr: sk > 0.5 ? "sad" : "shock",
         });
@@ -603,10 +614,11 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
       if (f < 2076) {
         // S9a: pilot menarik tuas (lever kCurve) + sapuan cahaya; sad -> neutral
         const lk = f < 1960 ? 0 : 0.5 + 0.5 * Math.sin((2 * Math.PI * (f - 1960)) / 30); // P7 FIX8 (B1): S9a SATU gestur tuas 132f — pilot MEMOMPA tuas terus (siklus 30f, 1 Hz) + sapuan kepala.
-        const scan9 = 0.2 * Math.sin(((f - 1944) / 132) * Math.PI * 2);
+        const scan9 = 8 * Math.sin(((f - 1944) / 132) * Math.PI * 2); // P7 FIX9 (F7): sapuan kepala ±8° (dulu ±0,2° = tak terlihat).
+        const rock = (f < 1960 ? 0 : Math.min(1, (f - 1960) / 15)) * 6 * Math.sin((2 * Math.PI * (f - 1960)) / 30); // P7 FIX9 (B1/F1): torso ROCK ±6° (ramp-in 15f) — torso+kepala+lengan+tuas bergoyang tiap pompa; tuas seated STATIC (F1) kini bergerak via tilt. Probe f2000 (harus terlihat bergoyang).
         const sk = smooth((f - 2000) / 40);
         putAir({ i: 91, o: OPERATOR, okey: "pilot" }, 5, -11.5, 12.5, {
-          mode: "sit", prop: ["lever", lk], headTilt: 0.15 + scan9,
+          mode: "sit", prop: ["lever", lk], headTilt: 0.15 + scan9, tilt: rock,
           expr: sk > 0.5 ? "neutral" : "sad",
         });
       }
