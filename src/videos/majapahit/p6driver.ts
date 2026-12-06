@@ -321,9 +321,16 @@ export function drive(whoI: number, shotId: number, f: number, stride = 1): Driv
       break;
     case "pushHeavy":
     case "pull":
-    case "pullRope": // p6: shR 80 dtk = 1.40 rad (S4 pelaut tarik tali)
       fo.reach = true;
       fo.reachK = kFrom(shR, 1.4);
+      break;
+    case "pullRope": // p6: shR 80 dtk = 1.40 rad (S4 pelaut tarik tali)
+      // FIX6 (f780 fix4s): JANGAN isi reach/reachK — cabang reach di toon.ts
+      // dicek PERTAMA dan MEMBAYANGI cabang rope (lengan lebar tanpa genggaman,
+      // bukan tarikan). Tanpa reach, toon jatuh ke cabang Array prop ["rope",
+      // pull] (toon.ts:842): DUA TANGAN di tali vertikal (kanan atas, kiri
+      // bawah menyilang) + irama tarikan dari nilai prop staging pull1/pull2
+      // (0,5+0,4*sin). Lean badan (tilt) tetap dari kit.
       break;
     case "stumble":
       fo.torn = true;

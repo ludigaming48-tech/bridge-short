@@ -114,8 +114,8 @@ export const SHOTS: ShotDef[] = [
   { id: 4, a: SHOT_STARTS_F[3], b: SHOT_STARTS_F[4], light: "day" },            // puncak: DARI GELADAK jong + pelabuhan ramai (Fase 1 #6: dulu aerial)
   { id: 5, a: SHOT_STARTS_F[4], b: SHOT_STARTS_F[5], light: "day" },            // kitab + PETA MENYALA di langit (98 titik)
   { id: 6, a: SHOT_STARTS_F[5], b: SHOT_STARTS_F[6], light: "day" },            // Trowulan: kota bata merah, utusan tiba + serah surat
-  { id: 7, a: SHOT_STARTS_F[6], b: SHOT_STARTS_F[7], light: "day", dim: 0.55 }, // perebutan takhta: istana gelap, dua kubu
-  { id: 8, a: SHOT_STARTS_F[7], b: SHOT_STARTS_F[8], light: "day", dim: 0.8 },  // pelabuhan sepi; kapal pergi; masjid pertama
+  { id: 7, a: SHOT_STARTS_F[6], b: SHOT_STARTS_F[7], light: "day", dim: 0.85 }, // perebutan takhta: istana gelap, dua kubu — FIX6 jreng: 0,55->0,85 (tokoh tidak terbaca di 0,55; tetap lebih gelap dari siang 1,0)
+  { id: 8, a: SHOT_STARTS_F[7], b: SHOT_STARTS_F[8], light: "day", dim: 1.0 },  // pelabuhan sepi; kapal pergi; masjid pertama — FIX6 jreng: 0,8->1,0
   { id: 9, a: SHOT_STARTS_F[8], b: SHOT_STARTS_F[9], light: "golden" },         // twist: istana ditelan hutan/sawah; peta PADAM
   { id: 10, a: SHOT_STARTS_F[9], b: TOTAL, light: "golden" },                   // OUTRO SUNYI (tanpa CTA, pola D9+P12): reruntuhan senja; SURAT TUA di bata merah
 ];
@@ -233,7 +233,13 @@ const S3c = (f: number) => {
 // A4: S4a DIPERDEKAT (~5,2 m, pelaut ~34%) — dulu 9,6 m (~26%), probe-p6: 22,2% LEMAH.
 // FIX probe-p6: kamera lebih dekat ke pelaut-1; layar atas tetap di luar frame (9:16)
 // tapi tiang + layar bawah + geladak terbaca.
-const S4a = (f: number) => dolly([1.5, 3.8, -67.5], [-1, 3.2, -71], pushK(f, 728, 0.0015), { fov: 46 }); // geladak: layar + pelaut menarik tali
+// FIX6 (f780 fix3): kamera LAMA (1,5,3,8,-67,5) 4 m — 3 pelaut (lebar 4 m) TIDAK
+// MUAT (half-width 0,9 m): w41/w42 terpotong tepi kiri, w43 HUGE di kanan,
+// layar 60% frame. Kini (0,4,5,-62) look (0,3,0,-71): 9-11 m, ketiga pelaut
+// dalam frame (~20%H, wide geladak) + layar di belakang mereka.
+// FIX6t (f780 fix4s): w41 MASIH terpotong tepi kiri (2 m di kiri sumbu di 9 m,
+// half-width 2,05 m + pushK). Kamera geser kiri + mundur (-0,5,4,5,-61).
+const S4a = (f: number) => dolly([-0.5, 4.5, -61], [-0.5, 3.0, -71], pushK(f, 728, 0.0015), { fov: 46 }); // geladak: layar + pelaut menarik tali
 const S4a2 = (f: number) => dolly([0, 3.5, -81], [0, 3.5, -70], pushK(f, 822, 0.0015), { fov: 46 }); // dari haluan, menyusuri geladak; armada + pelabuhan di latar
 // A4: S4b DIPERDEKAT + DIPUSATKAN ke pedagang-0 (~5,0 m, ~31%) — dulu 13 m (~18%),
 // probe-p6: 21,9-27,3% LEMAH + pedagang-0 di tepi kiri; probe-p6 ronde 2: 29,9% di
@@ -378,7 +384,13 @@ const S9bClose = (f: number) => {
   // (setengah badan keluar frame — dia 1,25 m di kiri sumbu di 5,6 m,
   // half-width 1,27 m). Kamera geser kiri + mundur: (-1,6,2,2,fz+8,5)
   // look (-1,6,1,5,fz+1) — w92 0,9 m kiri (masuk), w91 1,6 m kanan (masuk).
-  return dolly([-1.6, 2.2, fz + 8.5], [-1.6, 1.5, fz + 1], pushK(f, 1909, 0.001), { fov: 46 });
+  // FIX6s (f1966 fix4r, dibaca firsthand): klaim "w91 masuk" di atas
+  // TERBANTAH frame — w91 SETENGAH KELUAR tepi kanan, kepalanya (bow)
+  // tidak terbaca. Geser kiri -1,6 -> -1,25 MENYEBABKAN ini: sumbu harus
+  // di TENGAH pasangan (w92 -2,5 / w91 0 -> tengah -1,25), bukan di w92.
+  // Kamera (-1,25,2,2,fz+9,5) look (-1,25,1,5,fz+1): pasangan terpusat +
+  // 1 m mundur untuk margin; bow w91 + shadeEyes w92 keduanya dalam frame.
+  return dolly([-1.25, 2.2, fz + 9.5], [-1.25, 1.5, fz + 1], pushK(f, 1909, 0.001), { fov: 46 });
 };
 // --- shot 10: OUTRO SUNYI, surat tua di bata merah -> crane up ---
 const S10a = (f: number) => dolly([13.8, 3.4, 11.5], [12, 2.2, 8], pushK(f, 2014, 0.002), { fov: 42 }); // surat tua close
