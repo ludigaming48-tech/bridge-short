@@ -320,7 +320,7 @@ export class MajapahitWorld {
         l.position.set(x, 0, z); this.market.add(l);
       }
       const bench = kitClone(kit, "stall-bench", 1.4);
-      if (bench) { bench.position.set(17, 0, 17); bench.rotation.y = 0.7; this.market.add(bench); }
+      if (bench) { bench.position.set(20, 0, 18); bench.rotation.y = 0.7; this.market.add(bench); }
       // ---- dagangan di depan los (A5, Fase 1 #6): keranjang + buah + karung ----
       // (primitif sederhana — pedagang S4b beraksi DI ANTARA dagangan ini)
       for (const [bx, bz] of [[13, 15.5], [19, 13.5], [24, 17]] as const) {
@@ -460,7 +460,7 @@ export class MajapahitWorld {
       sheet.castShadow = true; this.oldLetter.add(sheet);
       const seal = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.05, 10), M.seal);
       seal.position.set(0.12, 0.03, 0.1); this.oldLetter.add(seal);
-      this.oldLetter.position.set(12, 2.24, 8);
+      this.oldLetter.position.set(10.5, 0.03, 8.5);
       this.oldLetter.rotation.y = 0.4;
       this.oldLetter.visible = false;
       R.add(this.oldLetter);
@@ -622,7 +622,7 @@ export class MajapahitWorld {
     }
     // ---- masjid pertama (shot 8) + surat tua (shot 10) + meja tulis (shot 5) + panji (shot 7) ----
     this.mosque.visible = id === 8;
-    this.oldLetter.visible = id === 10;
+    this.oldLetter.visible = id === 10 && f < 2074;
     this.desk.visible = id === 5;
     this.banners.visible = id === 7;
     // ---- cast ----

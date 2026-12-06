@@ -171,12 +171,17 @@ export const majapahitStage = (id: number, t: number, cam: CamInfo): Stage => {
       put({ i: 43, o: SAILOR, okey: "sail3" }, 0, deckY, -70, { mode: "stand" });
       // --- pasar: pedagang beraksi di antara dagangan (prop dari staging; driver
       // menambah reachK/liftK/waveK di atasnya) ---
-      put({ i: 44, o: TRADER[0], okey: "t0" }, 16, 0, 14, { mode: "stand", prop: "loaf" });
-      put({ i: 45, o: TRADER[1], okey: "t1" }, 20, 0, 16, { mode: "stand" });
-      put({ i: 46, o: TRADER[2], okey: "t2" }, 13, 0, 18, { mode: "stand", prop: "jug" });
+      // FIX7 (re-maptest f940): pedagang TERSEBAR x=13-22 (9 m) — S4b half-width
+      // ~1,7 m, hanya SATU kepala di atas meja besar. REGROUP ke sekitar look
+      // (16,5,15): t0 (16,14), t1 (18,15), t2 (15,16), t3 (19,14, jalan ke
+      // tengah). propSide=1 loaf/jug (tangan ke arah pelanggan, bukan duplikat).
+      put({ i: 44, o: TRADER[0], okey: "t0" }, 16, 0, 14, { mode: "stand", prop: "loaf", propSide: 1 });
+      put({ i: 45, o: TRADER[1], okey: "t1" }, 18, 0, 15, { mode: "stand" });
+      put({ i: 46, o: TRADER[2], okey: "t2" }, 15, 0, 16, { mode: "stand", prop: "jug", propSide: 1 });
       // Pedagang-3 MEMIKUL karung + BERJALAN melintasi pasar (beat carry+walk
       // 2,2 m @ 0,9 dari t=6,58; arah manual (22,12)->(20,13) dinormalisasi).
-      put({ i: 47, o: TRADER[3], okey: "t3" }, 22, 0, 12, { mode: "stand", prop: "loaf" }, 1, { dx: -0.89, dz: 0.45 });
+      // FIX7: basis (22,12)->(19,14) — jalan 2,2 m ke (17,15), masuk kelompok.
+      put({ i: 47, o: TRADER[3], okey: "t3" }, 19, 0, 14, { mode: "stand", prop: "loaf" }, 1, { dx: -0.89, dz: 0.45 });
       break;
     }
     case 5: { // 1365: juru tulis MENULIS (quill melintasi lontar) lalu MENGANGKAT quill
@@ -273,9 +278,20 @@ export const majapahitStage = (id: number, t: number, cam: CamInfo): Stage => {
       break;
     }
     case 10: { // Outro SUNYI: anak MELAMBAI perpisahan (lengan naik) + warga membungkuk
-      put({ i: 101, o: KID, okey: "kid" }, 3, 0, 14, { mode: "stand" }, 0.72);
-      put({ i: 102, o: FOLK[2], okey: "f2" }, -2, 0, 16, { mode: "stand" });
-      put({ i: 103, o: FOLK[5], okey: "f5" }, 7, 0, 17, { mode: "stand" });
+      // FIX7 (re-maptest f2083/f2100): surat tua di dinding (12,2,24,8) 9 m dari
+      // anak (3,14) + pickUp t=1,5 terpotong wave t=2,2 → anak tangan kosong.
+      // REDESAIN: surat di TANAH (10,5,0,03,8,5, world.ts) + anak pindah ke
+      // (11,3,9,2) 0,9 m dari surat + pickUp t=1,2 (grab f2074, wave f2115) +
+      // warga regroup di sekitar anak (bow perpisahan).
+      // FIX7b (f2074 duplikasi + f2083/f2115 surat hilang): anak pegang SATU
+      // surat (propSide=1) SEJAK grab (t>=69,127 = f2074) s.d. akhir — prop
+      // staging (bukan driver) supaya surat TETAP di tangan saat wave
+      // (driver wave tidak set prop; toon wave arm kini front:true supaya
+      // surat tergambar di tangan yang melambai).
+      const grab = t >= SHOT_STARTS_S[9] + 2.0;
+      put({ i: 101, o: KID, okey: "kid" }, 11.3, 0, 9.2, { mode: "stand", prop: grab ? "letter" : null, propSide: 1 }, 0.72);
+      put({ i: 102, o: FOLK[2], okey: "f2" }, 9, 0, 10.5, { mode: "stand" });
+      put({ i: 103, o: FOLK[5], okey: "f5" }, 13, 0, 10.5, { mode: "stand" });
       break;
     }
     default: break;

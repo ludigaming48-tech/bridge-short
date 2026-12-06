@@ -779,12 +779,16 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       // for the small side-to-side sway.
       // P5v2: waveK 0..1 — lengan NAIK dulu dari gantung ke posisi lambai
       // (tanpa waveK = terangkat, perilaku lama); ayun sin tetap jalan di atasnya.
+      // FIX7 (S10 kid wave + surat): lengan lambai front:true (dulu false) —
+      // supaya prop (surat) tergambar di tangan yang melambai; tanpa ini surat
+      // hilang saat wave (nFront=0). Lengan terangkat di samping kepala, tidak
+      // menumpuk torso — draw order tidak mengubah framing gelombang lain.
       const S = sh(1);
       const wv = wave ?? 0.5;
       const k = waveK ?? 1;
       const hg = hang(1, sw);
       const Hd: P2 = lerp2(hg[2], [tcx + 1.18 * T.a + 16 * u + 12 * u * wv, S[1] - 0.6 * HH], k);
-      arms.push({ pts: [S, lerp2(hg[1], [tcx + 1.1 * T.a + 10 * u + 3 * u * wv, S[1] - 0.22 * HH], k), Hd], front: false });
+      arms.push({ pts: [S, lerp2(hg[1], [tcx + 1.1 * T.a + 10 * u + 3 * u * wv, S[1] - 0.22 * HH], k), Hd], front: true });
     } else if (prop === "palm") {
       // D8b: catching ash needs the hand UP (palm up, under the falling ash), not at
       // the waist — D8's waist palm + 2u ash dots were invisible. Raised arm (wave

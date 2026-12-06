@@ -181,8 +181,11 @@ const S1b = (f: number) => {
   // A3: look naik mengikuti surat yang diangkat utusan — 0,35 (bukan 0,5):
   // look 2,1 mendorong kaki keluar frame di f233 (py 1949, terpotong 29 px);
   // surat terangkat (~2,0 m) tetap di tengah dengan look 1,95.
+  // FIX7 (f233): kamera TURUN 2,4->1,8 saat lift->1 + look NAIK 1,6->2,15 —
+  // frame miring ke atas mengikuti surat terangkat, kaki tetap IN (kamera
+  // rendah + look tinggi = kaki turun di frame, bukan keluar).
   const lift = clamp01((f - 140) / 40);
-  return { pos: [ox, 2.4, zc + 1.5] as V3, look: [0, 1.6 + 0.35 * lift, zc] as V3, fov: 46 };
+  return { pos: [ox, 2.4 - 0.6 * lift, zc + 1.5] as V3, look: [0, 1.6 + 0.55 * lift, zc] as V3, fov: 46 };
 };
 // --- shot 2: 1293 (Fase 1 #6 SWAP: dulu S3). Hutan Tarik + Mongol mundur ---
 // A4: S2a DIPERDEKAT (dulu 22 m, Wijaya ~11%) — kini ~4,9 m, Wijaya ~37%.
@@ -253,7 +256,7 @@ const S4a2 = (f: number) => dolly([0, 3.5, -81], [0, 3.5, -70], pushK(f, 822, 0.
 // probe-p6: 21,9-27,3% LEMAH + pedagang-0 di tepi kiri; probe-p6 ronde 2: 29,9% di
 // awal shot — base didekatkan 0,4 m lagi. Look diarahkan ke pasar (x 16,5) supaya
 // kios ikut masuk frame kanan.
-const S4b = (f: number) => dolly([14.7, 2.5, 18.6], [16.5, 1.6, 13.5], pushK(f, 880, 0.001), { fov: 46 }); // pasar dekat
+const S4b = (f: number) => dolly([14.0, 3.4, 21.5], [16.5, 1.6, 15], pushK(f, 880, 0.001), { fov: 46 }); // pasar dekat (FIX7: mundur+naik, look ke kelompok pedagang)
 // --- shot 5: juru tulis + peta langit ---
 // A3: look S5a mengikuti quill yang bergerak melintasi lontar (x -2 -> -1,7),
 // lalu NAIK saat quill diangkat (u>0,7).
@@ -271,11 +274,14 @@ const S4b = (f: number) => dolly([14.7, 2.5, 18.6], [16.5, 1.6, 13.5], pushK(f, 
 // 0,56 m) tapi DI BAWAH meja 0,75 m. Akar = meja terlalu tinggi untuk
 // juru tulis berlutut (bahu 0,66 m). FIX6h: meja 0,75 -> 0,45 m.
 const S5a = (f: number) => {
-  const u = prog(f, 1020, 1127);
+  const u = prog(f, 1020, 1140);
   const lift = clamp01((u - 0.7) / 0.3);
-  return dolly([0.2, 2.6, 19], [-3.2 + 0.3 * u, 1.5 + 0.3 * lift, 12.3], pushK(f, 1020, 0.002), { fov: 44 });
+  // FIX7b (f1130): kamera (0,2,2,6,19) TERLALU DEKAT — juru tulis + HW
+  // (2,5 m berjauhan) KEDUANYA terpotong tepi; kneel + lengan tak terbaca.
+  // Mundur ke z=22 (10 m, half-width ~2,3 m) — keduanya utuh bermargin.
+  return dolly([0.2, 2.6, 22], [-3.2 + 0.3 * u, 1.5 + 0.3 * lift, 12.3], pushK(f, 1020, 0.002), { fov: 44 });
 };
-const S5b = (f: number) => dolly([0, 8, 58], [0, 24, 0], pushK(f, 1127, 0.0015), { fov: 48 }); // peta menyala di langit (pusat y=34, di atas candi)
+const S5b = (f: number) => dolly([0, 8, 58], [0, 24, 0], pushK(f, 1140, 0.0015), { fov: 48 }); // peta menyala di langit (pusat y=34, di atas candi)
 // --- shot 6: Trowulan ---
 const S6a = (f: number) => dolly([-30, 15, 84], [0, 11, 0], pushK(f, 1232, 0.0015), { fov: 46 });
 // FIX7 (re-maptest f1240 aerial ~2-3%H): wide S6a HANYA establishing kota
@@ -422,14 +428,14 @@ const S9bClose = (f: number) => {
   return dolly([-1.25, 2.2, fz + 9.5], [-1.25, 1.5, fz + 1], pushK(f, 1909, 0.001), { fov: 46 });
 };
 // --- shot 10: OUTRO SUNYI, surat tua di bata merah -> crane up ---
-const S10a = (f: number) => dolly([13.8, 3.4, 11.5], [12, 2.2, 8], pushK(f, 2014, 0.002), { fov: 42 }); // surat tua close
+const S10a = (f: number) => dolly([13.2, 2.6, 11.0], [11, 0.8, 9], pushK(f, 2014, 0.002), { fov: 42 }); // surat tua di tanah + anak (FIX7: kamera dekat 2,6 m, anak ~26%H)
 // A4: S10b DIPERDEKAT (~3,6 m, anak ~36%) — dulu 18 m (~13%), probe-p6: 26,5% LEMAH.
 // A3: look NAIK mengikuti tangan anak yang melambai.
 const S10b = (f: number) => {
   const u = prog(f, 2080, 2145);
-  return dolly([4.5, 2.2, 17], [3, 1.0 + 0.5 * u, 14], pushK(f, 2080, 0.002), { fov: 42 });
+  return dolly([12.8, 2.2, 12.2], [11.3, 1.0 + 0.5 * u, 9.2], pushK(f, 2080, 0.002), { fov: 42 });
 };
-const S10c = (f: number) => dolly([24, 20, 86], [0, 12, 0], pushK(f, 2099, 0.0015), { fov: 46 });
+const S10c = (f: number) => dolly([24, 20, 86], [0, 12, 0], pushK(f, 2125, 0.0015), { fov: 46 });
 
 const CAMS: Record<number, Key[]> = {
   1: [
@@ -453,7 +459,7 @@ const CAMS: Record<number, Key[]> = {
   ],
   5: [
     { f: 1020, s: S5a },
-    { f: 1127, cut: true, s: S5b },
+    { f: 1140, cut: true, s: S5b }, // FIX7: CUT 1127->1140, kneel peak f1115-1130 di S5a
   ],
   6: [
     { f: 1232, s: S6a },
@@ -476,7 +482,7 @@ const CAMS: Record<number, Key[]> = {
   10: [
     { f: 2014, s: S10a },
     { f: 2080, cut: true, s: S10b },
-    { f: 2099, dur: 60, s: S10c },
+    { f: 2125, dur: 60, s: S10c }, // FIX7: CUT 2099->2125, puncak wave f2115 di S10b close-up
   ],
 };
 export const camAt = (id: number, f: number): Cam => run(CAMS[id], f);
