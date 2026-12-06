@@ -467,7 +467,7 @@ export class BandungWorld {
     // "200 ribu" 29,02-29,52 + "keselatan," 30,0-30,42; "12 km," 43,76-44,3;
     // timeline = pembuka S8 (lompatan waktu P24), f1456-1555 (3,31 dtk, berakhir
     // tepat sebelum cut ledakan f1557).
-    flatPlate("plate1946", ["1946"], 8, 2, -14, 0.35, 5, 233, 300); // rev7 (R4: terbaca "946" — "1" terpotong tepi kiri S2a; papan x -18→-14, geser timur 4 m ke dalam framing).
+    flatPlate("plate1946", ["1946"], 8, 2, -14, 0.35, -2, 233, 300); // rev7 (R4: terbaca "946" — "1" terpotong tepi kiri S2a; papan x -18→-14, geser timur 4 m ke dalam framing). rev7.1 (stills uji f250: papan di (-14,5) TERTUTUP rumah (-11,4,12) — sightline S2a hanya clearance 0,2 m di atas atap (borderline, atap kerucut menutup teks). Pindah z 5→-2 (14 m di utara rumah, clearance 3,6 m — lolos) + tetap di rumput (utara jalan), di dalam framing S2a (tengah, half-width 20 m).
     // rev6 (R3 gate: "GARIS BATAS" tak pernah penuh — papan 14 m di (18,5):
     // pusat ~14° off-axis kamera S2c, punch zoom mendorongnya keluar):
     // papan BARU 10x2,5 m di (8,0.35,2) — ~5,7° off-axis, rentang 1,3°..10,1°
