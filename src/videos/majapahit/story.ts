@@ -1,6 +1,7 @@
 // Timeline of the Majapahit short v2: 10 shots timed to the VO lines of
 // NASKAH-06-MAJAPAHIT-V2.md (utusan pembawa surat — tokoh fiksi; sains/sejarah
 // ~70% + punchline callback surat). Format baru hasil 8 studi:
+import { drive } from "./p6driver";
 //   - karakter BESAR + akting (close-up wajah >=20% frame: shot 1 utusan,
 //     shot 5 juru tulis); 2-3 angle per scene, kamera SELALU bergerak
 //     (tracking / aerial / crane / top-down), long take + gerakan kamera.
@@ -52,6 +53,9 @@ const lin = (pts: [number, number][], x: number) => {
 // ---------------- utusan (shot 1 + 6) ----------------
 // Berlari di jalan tanah dari gapura (z=30) ke halaman istana (z=14) selama
 // shot 1: 16 m / 7,60 dtk ~ 2,1 m/dtk (lari pelan bergaya, bukan sprint).
+// LEGACY (Commit 5): runnerAt() = path manual lama 16 m — TIDAK LAGI dipakai
+// kamera (kamera ikut worldX driver: lari 5,9 + walkSlow 1,9 = 7,8 m).
+// runnerAt dipertahankan untuk DOF focus (mati selama blur OFF) + probe lama.
 export const runnerAt = (t: number): { x: number; z: number } => {
   const u = clamp01(t / SHOT_STARTS_S[1]);
   return { x: 0.8 * Math.sin(t * 1.1), z: 30 - 16 * u };
@@ -77,6 +81,23 @@ export const canalAt = (t: number) => 0.5 + 0.5 * Math.sin(t * 0.9);
 // shot 9 (callback visual — kota hilang dari peta).
 export const mapProgressAt = (t: number) => smooth((t - 37.1) / (SHOT_STARTS_S[5] - 37.1));
 export const mapFadeAt = (t: number) => 1 - smooth((t - SHOT_STARTS_S[8]) / (SHOT_STARTS_S[9] - SHOT_STARTS_S[8]));
+
+// ---------------- kamera mengikuti driver (Commit 5) ----------------
+// Kamera HARUS mengikuti posisi dunia driver (worldX), bukan path manual lama
+// (runnerAt 16 m / slz / tz 0,9 m/dtk). Bukti before (probe-p6-commit5):
+// S1 tokoh OUT sejak f120 (lookErr 8,16 m di f233); S7b w72/w74 OUT total
+// (ndc x 8,65/25,06 f1585); S8b drift 0,95 m (lookErr 1,15->2,11 m).
+// drive() dipanggil LANGSUNG (bukan replikasi analitik): kinematika kit
+// (speed lag dt*6 + want=min(maxSpeed, 2.6*dist)) tidak bisa direplikasi
+// persis tanpa menduplikasi update(). Import sirkular story<->p6driver AMAN:
+// tidak ada pemakaian antar-modul saat load — drive() hanya dipanggil di
+// dalam fungsi kamera saat render (sudah terbukti di probe esbuild).
+/** Posisi dunia karakter dari driver: basis (bx,bz) + worldX sepanjang (dx,dz)
+ *  (persis put() cast.ts). */
+const drvXZ = (who: number, shot: number, f: number, bx: number, bz: number, dx: number, dz: number): { x: number; z: number } => {
+  const w = drive(who, shot, f).worldX;
+  return { x: bx + w * dx, z: bz + w * dz };
+};
 
 // ---------------- shots ----------------
 export type Light = "day" | "golden";
@@ -145,17 +166,23 @@ const prog = (f: number, f0: number, f1: number) => clamp01((f - f0) / (f1 - f0)
 // Frame 100 (still-test v2): wajah hanya ~16% + surat di 80% — TERLALU JAUH.
 // Perbaikan: jarak 3,55 m -> ~2,8 m (wajah ~20,5%) + look di dada (y 1,7)
 // supaya wajah di sepertiga atas dan surat di ~77% (di atas garis caption 82%).
+// Commit 5: kamera ikut worldX driver (bukan runnerAt 16 m). Utusan: basis
+// (0,30), dz=-1 — lari 5,9 + walkSlow 1,9 = 7,8 m. Bukti before: f120 kepala
+// OUT (ndc -1,01), f233 lookErr 8,16 m. x karakter = 0 (tanpa sway sinus).
 const S1a = (f: number) => {
-  const r = runnerAt(f / FPS);
+  const zc = drvXZ(11, 1, f, 0, 30, 0, -1).z; // basis (0,30), dz=-1
   // FIX probe-p6: kamera 4 m di belakang + lebih rendah, look ke torso (y=1,0) — dulu
   // 2,45 m + look kepala (y=1,7) sehingga kaki terpotong (OUT) padahal badan 68%.
-  return { pos: [r.x + 1.35, 1.6, r.z - 4] as V3, look: [r.x, 1.0, r.z] as V3, fov: 44 };
+  return { pos: [1.35, 1.6, zc - 4] as V3, look: [0, 1.0, zc] as V3, fov: 44 };
 };
 const S1b = (f: number) => {
-  const r = runnerAt(f / FPS);
+  const zc = drvXZ(11, 1, f, 0, 30, 0, -1).z; // Commit 5: ikut worldX driver
   const ox = 5.2 - 0.8 * smooth((f - 187) / 47); // side tracking, slow push-in
-  const lift = clamp01((f - 140) / 40); // A3: look naik mengikuti surat yang diangkat utusan
-  return { pos: [r.x + ox, 2.4, r.z + 1.5] as V3, look: [r.x, 1.6 + 0.5 * lift, r.z] as V3, fov: 46 };
+  // A3: look naik mengikuti surat yang diangkat utusan — 0,35 (bukan 0,5):
+  // look 2,1 mendorong kaki keluar frame di f233 (py 1949, terpotong 29 px);
+  // surat terangkat (~2,0 m) tetap di tengah dengan look 1,95.
+  const lift = clamp01((f - 140) / 40);
+  return { pos: [ox, 2.4, zc + 1.5] as V3, look: [0, 1.6 + 0.35 * lift, zc] as V3, fov: 46 };
 };
 // --- shot 2: 1293 (Fase 1 #6 SWAP: dulu S3). Hutan Tarik + Mongol mundur ---
 // A4: S2a DIPERDEKAT (dulu 22 m, Wijaya ~11%) — kini ~4,9 m, Wijaya ~37%.
@@ -217,20 +244,33 @@ const S6b = (f: number) => {
 // A4: S7a DIPERDEKAT + DIFOKUSKAN ke Hayam Wuruk yang menunjuk (~5,3 m, ~34%).
 // FIX probe-p6 (KRITIS): look dulu bergeser -2 -> +2 mengikuti arah tunjuk sehingga
 // HW (x=-5) KELUAR frame (ndc x=-1,79). Kamera HARUS tetap di aktor; arah tunjuk
-// dibaca dari lengan yang mengarah ke kanan (Wijaya implied off-frame). Pan kecil
-// (-5 -> -4,2) memberi gerak tanpa kehilangan aktor.
-// A3: look S7a bergeser SEDIKIT mengikuti arah tunjuk (0,8 m, HW tetap di frame).
+// dibaca dari lengan yang mengarah ke kanan (Wijaya implied off-frame).
+// Commit 5: look ikut worldX HW (w71 berjalan +x 1,5 m ke takhta, t=1,4-3,9)
+// + look y 1,8 -> 1,2. Bukti before: f1518 kaki TERPOTONG (py 2070) — HW
+// mendekat (worldX 1,30) + look terlalu tinggi. Kandidat: lookY 1,2 MENANG
+// (f1440 33,8%H + f1518 43,6%H, kaki IN bermargin; 1,5: kaki 1840, mepet tepi).
 const S7a = (f: number) => {
-  const u = prog(f, 1450, 1490);
-  return dolly([-2, 2.0, 8.5], [-5 + 0.8 * u, 1.8, 4], pushK(f, 1407, 0.002), { fov: 44 });
+  const x71 = drvXZ(71, 7, f, -5, 4, 1, 0).x; // HW basis (-5,4), dx=+1 ke takhta
+  return dolly([-2, 2.0, 8.5], [x71, 1.2, 4], pushK(f, 1407, 0.002), { fov: 44 });
 };
-// A4/A3: S7b DIREFRAME — bukan wide 50 m, tapi medium prajurit kiri yang MAJU;
-// kamera MENGIKUTI prajurit ke utara (z = slz + 5) sehingga jarak tetap ~5,1 m.
-// FIX probe-p6 (KRITIS): kamera dulu tetap di [-6,2.5,12] sementara prajurit di x=-8
-// (2 m ke kiri) sehingga prajurit KELUAR frame (ndc x=-1,18).
+// A4/A3: S7b DIREFRAME — two-shot kubu Wijaya (Commit 5, kandidat C3f).
+// w72 (x=5-worldX, z=4) + w74 (8,7): kamera diagonal dari tenggara, look =
+// midpoint + bias 0,5 ke w74 (kompensasi drift: look ikut w72 ke kiri,
+// w74 statis bergeser kanan relatif terhadap look; pushK diperlambat
+// 0,0015 -> 0,0008 supaya framing stabil).
+// Bukti before: w72/w74 OUT total (ndc x 8,65/25,06 f1585; lookErr 11,6 m).
+// Kandidat: C1/C2 GAGAL (w74 OUT f1585+); C3 MENANG tapi pushK 0,0015 merusak
+// (w74 OUT f1626, px 1129); C3f: w72+w74 IN semua frame (f1585: w72 px 184,
+// w74 px 835; f1626: w72 px 126, w74 px 946).
+// Trade-off JUJUR: kedua tokoh 14-25%H (A4 LEMAH — geometri 5,4 m dalam 9:16;
+// two-shot penuh = ~16-18%H, tidak bisa 30% tanpa menggeser tokoh).
+// w73 (prajurit, x=-8) DI LUAR FRAME — kubu kiri terlihat di S7a; prajurit
+// TETAP x=-8 (geser x + geser kamera = pasangan Commit 5, sudah dipenuhi:
+// kamera digeser, prajurit tidak).
 const S7b = (f: number) => {
-  const slz = 7 - 2 * clamp01((f / FPS - SHOT_STARTS_S[6]) / 2); // z prajurit kiri (lihat cast.ts S7)
-  return dolly([-8, 2.5, slz + 5], [-8, 1.5, slz], pushK(f, 1520, 0.0015), { fov: 46 });
+  const x72 = drvXZ(72, 7, f, 5, 4, -1, 0).x; // Wijaya basis (5,4), dx=-1 masuk
+  const midX = (x72 + 8) / 2;
+  return dolly([midX + 4.5, 2.5, 14.0], [midX + 0.5, 1.5, 5.5], pushK(f, 1520, 0.0008), { fov: 46 });
 };
 // --- shot 8: pelabuhan sepi + masjid ---
 // A4: S8a DIPERDEKAT (~5,4 m, kapten ~33%) — dulu 17 m (~14%), probe-p6: 22,2% LEMAH.
@@ -248,8 +288,12 @@ const S8a = (f: number) => {
 // kamera, tinggi -2246%). Probe-p6 ronde 2: 27,8% di awal — offset didekatkan 0,5 m.
 // Masjid di latar kanan tidak tercapai di 9:16 (x=30, 65° ke kanan) — masjid tetap
 // terlihat di S8a/wide, bukan di S8b.
+// Commit 5: tz ikut worldX driver (bukan 0,9 m/dtk manual). Pedagang: basis
+// (-6,-20), dz=+1, walk 4,0 m @ 0,6. Bukti before: lookErr 1,15 -> 2,11 m
+// (f1733->f1827), kepala bergeser kiri (ndc -0,38 -> -0,70). %H ~26-27%
+// (A4 LEMAH, pre-existing — jarak kamera tidak diubah Commit 5).
 const S8b = (f: number) => {
-  const tz = -20 + (f / FPS - SHOT_STARTS_S[7]) * 0.9; // z pedagang (lihat cast.ts S8)
+  const tz = drvXZ(81, 8, f, -6, -20, 0, 1).z; // Commit 5: ikut worldX driver
   return dolly([-8.5, 2.3, tz + 4.5], [-6, 1.5, tz], pushK(f, 1733, 0.002), { fov: 46 });
 };
 // --- shot 9: twist, DARI DALAM SAWAH (§4.3 Fase 1 #6: dulu wide golden kembar S6a) ---

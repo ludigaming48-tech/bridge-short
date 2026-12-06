@@ -6,8 +6,8 @@
 // reach/shield/expr/tilt/headTilt/phase/lift) DIHAPUS — driver memilikinya
 // (manual yang bertahan = cacat: lengan menunjuk saat idle, senyum di beat
 // tragis). Gerak = beat walk (worldX sepanjang dx/dz); posisi dasar = posisi
-// AWAL shot. Kamera yang masih ikut posisi manual lama (S1a runnerAt, S7b slz,
-// S8b tz) HARUS ikut worldX driver di Commit 5 (lihat catatan per case).
+// AWAL shot. Kamera ikut worldX driver SELESAI Commit 5 (story.ts drvXZ:
+// S1a/S1b zc, S7a x71, S7b two-shot Wijaya, S8b tz — bukti probe-p6-commit5).
 // Timing: VO Tigor (SHOT_STARTS_S story.ts, 71,5 dtk, 2145 frame).
 // Flat 2D characters in the 3D Trowulan world, reusing the bridge drawing kit
 // (toon.ts) and sprite pool (bridge cast.ts Pool/Actor/Fx). Characters are
@@ -118,8 +118,7 @@ export const majapahitStage = (id: number, t: number, cam: CamInfo): Stage => {
     case 1: { // HOOK: utusan BERLARI + surat DIANGKAT — driver: carryLetter+run, walkSlow, bowHead, noticeLook, lift
       // Commit 4: posisi dasar (0,0,30) + worldX driver (dz=-1); gerak = beat
       // (lari 5,9 m + walkSlow 1,9 m = 7,8 m, BUKAN 16 m runnerAt lama).
-      // Kamera S1a/S1b masih ikut runnerAt (story.ts) — HARUS ikut worldX driver
-      // di Commit 5, bila tidak kamera mendahului tokoh (catatan p6beats.js).
+      // Commit 5: kamera S1a/S1b ikut worldX driver (story.ts drvXZ) — SELESAI.
       const rp = put({ i: 11, o: UTUSAN, okey: "utusan" }, 0, 0, 30,
         { mode: "stand", prop: "letter" }, 1.15, { dx: 0, dz: -1 });
       dust(out, rp.x, rp.z, t);
@@ -212,9 +211,8 @@ export const majapahitStage = (id: number, t: number, cam: CamInfo): Stage => {
       // bowHead/noticeLook + walk baru: w71 t=1,4 ke takhta, w72 t=4,4 masuk).
       // Staging minimal: posisi + mode. CATATAN: prajurit (73) TETAP x=-8 (bukan
       // -6,5 rencana beat-plan) — geser x + geser kamera S7b adalah PASANGAN
-      // (Commit 5); geser prajurit saja tanpa kamera = prajurit 1,5 m di luar
-      // sumbu look S7b. Kamera S7b slz (gerak 0-2 dtk) juga harus ikut worldX
-      // driver di Commit 5 (prajurit kini bergerak 5,4-7,4 dtk, beat B7b).
+      // (Commit 5 — SELESAI: kamera digeser ke two-shot Wijaya, prajurit tidak).
+      // Kamera S7b ikut worldX driver (story.ts drvXZ w72) + S7a ikut w71.
       put({ i: 71, o: HAYAM_WURUK, okey: "hw" }, -5, 0, 4, { mode: "stand" }, 1, { dx: 1, dz: 0 });
       put({ i: 72, o: WIJAYA, okey: "wijaya" }, 5, 0, 4, { mode: "stand" }, 1, { dx: -1, dz: 0 });
       put({ i: 73, o: SOLDIER, okey: "sold" }, -8, 0, 7, { mode: "stand" }, 1, { dx: 0, dz: -1 });
@@ -227,8 +225,7 @@ export const majapahitStage = (id: number, t: number, cam: CamInfo): Stage => {
       const capZ = -72 - dep * 34;
       put({ i: 82, o: CAPTAIN, okey: "captain" }, 0, shipBobAt(t, 1) + 2.2, capZ, { mode: "stand" });
       // Commit 4: pedagang berjalan 4,0 m @ 0,6 (beat) — BUKAN 0,9 m/dtk manual.
-      // Kamera S8b (tz + 0,9/dtk) HARUS ikut worldX driver di Commit 5 (drift
-      // ~0,95 m selama S8b bila tidak).
+      // Commit 5: kamera S8b ikut worldX driver (story.ts drvXZ) — SELESAI.
       put({ i: 81, o: FOLK[1], okey: "f1" }, -6, 0, -20, { mode: "stand" }, 1, { dx: 0, dz: 1 });
       break;
     }
