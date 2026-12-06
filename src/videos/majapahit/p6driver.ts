@@ -122,13 +122,16 @@ export function drive(whoI: number, shotId: number, f: number, stride = 1): Driv
   fo.headTilt = clamp(ang.head * RAD, active === "coverHead" || active === "cower" ? -12 : -35, active === "coverHead" || active === "cower" ? 12 : 35);
   // TILT_CAP per aksi (backstop anti-domino R5): fall 90, getUp 55,
   // stumble 18, flinch 10, coverHead/cower 8, brushDust 14, digReveal 16,
-  // pourBucket 20, lainnya 12. p6 tidak memakai brushDust/digReveal/pourBucket
-  // (tabel dipertahankan apa adanya dari R5 agar port tetap 1:1).
+  // pourBucket 20, bow/bowDeep 30 (FIX7: kunci bow menuntut lean 0,73-0,75 rad
+  // = 42° — cap 12° mencekiknya jadi anggukan 12°; 30° = backstop di bawah
+  // 42° desain, headTilt 35° tetap yang membawa kepala), lainnya 12.
+  // p6 tidak memakai brushDust/digReveal/pourBucket (tabel dipertahankan
+  // apa adanya dari R5 agar port tetap 1:1).
   const TILT_CAP =
     active === "fall" ? 90 : active === "getUp" ? 55 : active === "stumble" ? 18 :
     active === "flinch" ? 10 : active === "coverHead" || active === "cower" ? 8 :
     active === "brushDust" ? 14 : active === "digReveal" ? 16 :
-    active === "pourBucket" ? 20 : 12;
+    active === "pourBucket" ? 20 : active === "bow" || active === "bowDeep" ? 30 : 12;
   fo.tilt = clamp((ang.lean + ang.chest) * RAD, -TILT_CAP, TILT_CAP);
   // R5fix1: blink HANYA dari kedipan nyata (eye < 0.55).
   fo.blink = face.eye < 0.55 ? clamp01(1 - face.eye) : 0;
@@ -251,6 +254,11 @@ export function drive(whoI: number, shotId: number, f: number, stride = 1): Driv
     case "pickUp": // p6: shR puncak 80 dtk = 1.40 rad (S10a ambil surat)
       fo.reach = true;
       fo.reachK = kFrom(shR, 1.40);
+      // FIX7 (re-maptest f2083): surat muncul di tangan SETELAH grab (event
+      // 0.8 dtk) — sebelum grab tangan kosong (mengambil), sesudah grab surat
+      // di tangan. propSide dari staging cast (kid propSide 1 = tangan kanan).
+      { const pb = beats.find((b: any) => b.action === "pickUp");
+        if (pb && lt - (pb.t ?? 0) >= 0.8) fo.prop = "letter"; }
       break;
     case "lightPoint": // p6: shR puncak 75 dtk = 1.31 rad, quill menyentuh titik peta (S5b)
       fo.reach = true;

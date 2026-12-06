@@ -829,7 +829,17 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       // surat hilang di balik kepala pada liftK 0.6). hi di tcx+1.3*T.a:
       // surat keluar dari tepi kepala sejak liftK ~0.6, terangkat di samping
       // kepala pada liftK ~0.9 (akhir S1).
-      const hi: P2 = [tcx + 1.3 * T.a, S[1] - 0.9 * HH];
+      // FIX7 (re-maptest f1365/f1395, bukti geometri): klaim 1.3*T.a SALAH
+      // untuk build adult — hi.x = tcx+1.3*89 = 416, tepi kepala = tcx+118 =
+      // 418: surat (±31u) seluruhnya di balik kepala pada liftK<1; headTilt
+      // 19° melebarkan kotak kepala ke tcx+148. hi 1.8*T.a (=460): pada
+      // liftK 0.65 Hd.x=420 (surat 389–451, tepi kanan terlihat), pada 0.86
+      // Hd.x=444 (413–475, sebagian besar terlihat) — f1395 LOLOS, f1365
+      // masih LEMAH (hanya selip di balik kepala miring 19°).
+      // FIX7b: hi 2.2*T.a (=496) — pada liftK 0.86 Hd.x=474 (surat 443–505,
+      // kepala miring s.d. 448 → 57u terlihat); pada 0.65 Hd.x=443 (412–474,
+      // 49u terlihat). f661 liftK~0,2 (surat di dada, Hd bergeser 16u) aman.
+      const hi: P2 = [tcx + 2.2 * T.a, S[1] - 0.9 * HH];
       const Hd: P2 = liftK === undefined ? lo : lerp2(lo, hi, liftK);
       const El: P2 = liftK === undefined
         ? [tcx + 1.05 * T.a + 4 * u, S[1] + 0.45 * HH]

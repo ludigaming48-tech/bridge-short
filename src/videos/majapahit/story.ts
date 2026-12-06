@@ -270,12 +270,20 @@ const S5a = (f: number) => {
 const S5b = (f: number) => dolly([0, 8, 58], [0, 24, 0], pushK(f, 1127, 0.0015), { fov: 48 }); // peta menyala di langit (pusat y=34, di atas candi)
 // --- shot 6: Trowulan ---
 const S6a = (f: number) => dolly([-30, 15, 84], [0, 11, 0], pushK(f, 1232, 0.0015), { fov: 46 });
-// A3: look S6b mengikuti surat dari utusan (x 0,2, z 12,2) ke Hayam Wuruk (x -1,5, z 11),
-// lalu NAIK saat surat diangkat. FIX probe-p6: look z dulu tetap 12,5 (1,5 m di selatan
-// HW) sehingga kepala HW di tepi frame — kini z ikut surat 12,2 -> 11.
+// FIX7 (re-maptest f1340): kamera DITARIK ke selatan penuh (0,18,5) — kamera
+// lama (1,8,15,5) di tenggara, SEJAJAR garis HW–utusan: HW 67%H menutupi
+// utusan di belakangnya, surat (tangan utusan) tampak di sisi HW. Dari selatan
+// kedua tokoh berdampingan (jarak 6,5 m, keduanya ~45%H, seperti f625) +
+// kid warga (0,91,13,19) 5,4 m dari kamera (bukan 2,2 m — tidak memenuhi
+// foreground). TEST framing: look TETAP di titik tengah HW–utusan
+// (−0,24,11,96) — look lama mengikuti surat (−0,57,11,68 di f1395) menaruh
+// HW di tepi kanan frame (proyeksi camAt+three.js bilang HW 45% tengah,
+// frame bilang tepi kanan — framing renderer tidak cocok proyeksi;
+// look tengah = uji empiris apakah look mengendalikan centering).
+// FIX7b (f1395): look.x −0,24→+0,06 (geser 0,3 m ke timur) — kepala utusan
+// yang membungkuk terpotong tepi kanan; geser ini memasukkannya penuh.
 const S6b = (f: number) => {
-  const u = prog(f, 1319, 1407);
-  return dolly([1.8, 2.2, 15.5], [0.2 - 1.7 * u, 1.2 + 0.3 * u, 12.2 - 1.2 * u], pushK(f, 1319, 0.002), { fov: 40 });
+  return dolly([0, 2.4, 18.5], [0.06, 1.35, 11.96], pushK(f, 1319, 0.002), { fov: 40 });
 };
 // --- shot 7: perebutan takhta (gelap) ---
 // A4: S7a DIPERDEKAT + DIFOKUSKAN ke Hayam Wuruk yang menunjuk (~5,3 m, ~34%).

@@ -206,9 +206,13 @@ export const majapahitStage = (id: number, t: number, cam: CamInfo): Stage => {
       // + diangkat). Jendela u dipertahankan dari staging lama.
       // Arah jalan utusan: manual (1,5;18)->(0,2;12,2) dinormalisasi (-0,22;-0,98).
       put({ i: 61, o: UTUSAN, okey: "utusan" }, 1.5, 0, 18,
-        { mode: "stand", prop: u6 >= 0.51 && u6 < 0.75 ? "letter" : null }, 1.1, { dx: -0.22, dz: -0.98 });
-      put({ i: 62, o: HAYAM_WURUK, okey: "hw" }, -1.5, 0, 11,
-        { mode: "stand", prop: u6 >= 0.75 ? "letter" : null });
+        { mode: "stand", prop: u6 >= 0.51 && u6 < 0.75 ? "letter" : null, propSide: -1 }, 1.1, { dx: -0.22, dz: -0.98 });
+      // FIX7 (re-maptest f1340): HW (−1,5,11)→(−0,7,11,6) — jarak ke ujung jalan
+      // utusan (0,22,12,32) 2,17 m→1,17 m (tangan bertemu, seperti f625 1,22 m);
+      // propSide utusan −1 (tangan ke arah HW — kamera selatan, HW di kiri
+      // layar; +1 menaruh surat di sisi JAUH), HW +1 (tangan ke arah utusan).
+      put({ i: 62, o: HAYAM_WURUK, okey: "hw" }, -0.7, 0, 11.6,
+        { mode: "stand", prop: u6 >= 0.75 ? "letter" : null, propSide: 1 });
       // Commit 4: warga DINOMORI ULANG 60+i -> 65+i (loop lama TABRAKAN dengan
       // utusan 61 + HW 62 — catatan p6beats.js; drive(60..64) tidak punya beat
       // sehingga warga lama IDLE). Posisi dasar z = 21,5 - (i*3,2 % 12); wrap %12
