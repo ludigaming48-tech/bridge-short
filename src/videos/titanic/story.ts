@@ -420,7 +420,11 @@ const S7c2 = (f: number) => {
   return dolly([px - 0.9, 2.1, pz + 0.9], [px - 1.07, 1.7, pz - 0.54], pushK(f, 1586, 0.0025), { fov: 40 });
 }; // REACTION SHOT #2: wajah muram CU ~40% H (sad) — dist ~1,5 m
 // shot 8 (v3): pour (perwira + ceret) -> CU ceret + aliran -> insert spillover -> wajah CU -> gelas
-const S8a = (f: number) => orbit([-10.7, 1.3, 3.3], 4.3, 1.25, 1.60, 1642, 1710, 2.7, 46)(f); // P7 FIX6 (S8a motion 3,2/4%/52%): radius 5,47→4,3 (perwira ~25% lebih besar di frame) + sweep 10°→20° (1,25→1,60 — orbit makin ke dalam = jauh dari dinding; latar bergeser ~1,2 px/f di width 90). Probe: f1680/f1690/f1700 + pair-diff.
+const S8a = (f: number): Shot => { // P7 FIX7 (S8a motion 3,2/4%/52% — estimasi fix6 ~5-8 vs bar 12): orbit LINIER 55° (1,25→2,21), BUKAN helper orbit() — helper pakai glide() (smootherstep: kecepatan ~0 di ujung → pasang still; di sini ujung = CUT (f1642 dari S7c2, f1710 ke S8a2), jadi start/stop mendadak TAK TERLIHAT). Kecepatan sudut konstan 0,81°/f → lantai gerak naik di SEMUA pasang, bukan cuma tengah. Radius 4,3 (FIX6), look tetap pusat tableau, y 4,0, fov 46. DIPILIH orbit (bukan CUT): CUT hanya 1 spike bigchange dari 23 pasang (mean +~1,7). BUKTI: motion-metrics.py lokal tiap-3f 1680-1750 (bukan estimasi pair-diff). Probe framing ujung: f1642/f1680/f1710 + f1750 (S8a2).
+  const u = Math.min(1, Math.max(0, (f - 1642) / 68));
+  const a = 1.25 + (2.21 - 1.25) * u;
+  return { pos: [-10.7 + 4.3 * Math.cos(a), 1.3 + 2.7, 3.3 + 4.3 * Math.sin(a)], look: [-10.7, 1.3, 3.3], fov: 46 };
+};
 const S8a2 = (f: number) => dolly([-10.2, 3.2, 6.0], [-11.0, 1.2, 3.3], pushK(f, 1715, 0.001), { fov: 46 }); // P7 FIX3 (vonis parent 15:27): REFRAME — f1750 muka perwira TERPOTONG tepi kiri + stream berakhir di udara (gelas tak ada di frame). Look x −10,7→−11,0 (pusat di perwira, muka utuh) + y 1,9→1,2 (gelas di bawah masuk frame) + fov 44→46 + pushK 0,0025→0,001. Target: muka utuh + jug + stream KE gelas, satu frame.
 const S8b = (f: number) => dolly([-4.5, 4.5, 10], [-10.3, 3.5, 1.8], pushK(f, 1788, 0.0025), { fov: 44 }); // P7 FIX1: look LAMA [-10,5,5,2,0] dari atas = hanya topi perwira + spillover datar. Kamera kini dari samping (y 4,5, z 10) + look di tengah vertikal (y 3,5): tangan menunjuk + spillover + perwira satu frame.
 const S8b2face = (f: number) => dolly([-10.2, 2.6, 6], [-10.8, 1.8, 3.5], pushK(f, 1866, 0.0025), { fov: 40 }); // P7 FIX1: look LAMA y=2,9 — 1,1 DI ATAS kepala perwira (y~1,8) = VOID total f1885. Look kini DI WAJAH (y 1,8); kamera turun ke tinggi wajah.
