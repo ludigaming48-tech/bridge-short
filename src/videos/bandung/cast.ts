@@ -148,7 +148,7 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
       // garis sambil MENUNJUK ke selatan (jalur pengungsian, aksi S2b darat);
       // TRI[1] + perwira Inggris BERPATROLI (march/stroll + geser posisi, gerak
       // terbaca di aerial S2a/S2c); hanya RIFLEMAN yang diam (1 dari 4).
-      put({ i: 21, o: TRI[0], okey: "tri0" }, 2, 0, 4, { mode: "stand", expr: "stern", point: true, pointK: 1 });
+      put({ i: 21, o: TRI[0], okey: "tri0" }, 1, 0, 5, { mode: "stand", expr: "stern", point: true, pointK: 1 }); // rev7 (R4: huruf "G" GARIS BATAS ~50% tertutup prajurit patroli di f440 — TRI[0] di (2,4) berdiri tepat di barat-laut "G"; pindah ke (1,5), menjauh diagonal dari huruf).
       // rev6 Tier B: RIFLEMAN (yang tadinya diam 1 dari 4) jadi CROSSER S2b —
       // melintas f330-410 dari (-6,8) ke (6,3): masuk dari luar frame kiri S2b,
       // melintas foreground ~2,5 m dari lensa (f350-390), keluar dekat lensa
@@ -182,6 +182,7 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
       // KOREKSI stills uji f605: keluar LURUS ke timur (z tetap -10,5) —
       // jalur lama (-1,8z, menuju timur-laut) MEMOTONG posisi TRI[2] dan
       // melewati meja; jalur baru menyusuri sisi selatan meja lalu keluar kanan.
+      // rev7 (R4 gate: British selipan di tepi kiri S3b bertahan s.d. f674 — keluar lurus timur ke (-11,0,-10,5) ternyata 11,8° off-axis di S3b (di dalam bingkai, tepi kiri). Keluar kini DIAGONAL tenggara: +4,5x +2,0z → (-9,0,-8,5) di f615 — 25,8° off-axis S3b (di luar bingkai) + sudah keluar kanan S3a (~38° off-axis). Lompatan kontinuitas tertutup: dia keluar kanan S3a lalu TIDAK ADA di S3b.
       const uExit3 = smooth(clamp01s((f - 540) / 75));
       // rev5 (perintah L 05:46): mode flip HARUS di phase-zero crossing
       // (phase 0/0,5 = kedua kaki di tanah — L = lift·0,55/1,25 × sin,
@@ -201,13 +202,15 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
       // Framing f490 (kamera z=-2,5, jarak ~8 m, setengah-lebar ~1,64 m):
       // British Δ+0,7 → ~71%W, Nasution Δ-0,7 → ~29%W; f550 British -13,9
       // (Δ-0,3) → ~37%W, Nasution -14,2 → ~24%W; f605 Nasution -13,83 → ~40%W.
-      put({ i: 31, o: BRITISH, okey: "bri" }, -13.0 - 0.5 * uStep3 + 2.5 * uExit3, 0, -10.5, { mode: f >= 557 ? "march" : f >= 490 ? "stroll" : "stand", phase: phase3, expr: "stern", prop: "letter" });
+      put({ i: 31, o: BRITISH, okey: "bri" }, -13.0 - 0.5 * uStep3 + 4.5 * uExit3, 0, -10.5 + 2.0 * uExit3, { mode: f >= 557 ? "march" : f >= 490 ? "stroll" : "stand", phase: phase3, expr: "stern", prop: "letter" });
       // rev5: Nasution 2 LANGKAH ke arah meja, 0,4 m f560–605 — mode stroll
       // dgn phase=0 di f560 (offset +0,067). rev6: dari posisi BARU
       // (-14,2,-10,5): arah (0,92,-0,37)·0,4 → ujung (-13,83,-10,65),
       // makin dekat ke meja, sightline bersih (ray-vs-piramida LOLOS).
       const uNas3 = smooth(clamp01s((f - 560) / 45));
-      put({ i: 32, o: NASUTION, okey: "nas" }, -14.2 + 0.37 * uNas3, 0, -10.5 - 0.15 * uNas3, { mode: f >= 560 ? "stroll" : "stand", phase: q(((t * 0.8 + 0.067) % 1), 120), expr: "stern", headTilt: 0.1 - 0.1 * uStep3, reach: true, reachK: kCurve(f, 520) });
+      // rev7 (R4: Nasution ABSEN di semua frame S3b f605-674 — posisinya (-13,83,-10,65) = 16,4° off-axis S3b (di luar bingkai kiri). Sesudah serah-terima, dia BERJALAN ke jam (f605-640) ke (-11,8,-11,2) — 9° off-axis S3b (di dalam bingkai, di antara jam + TRI[2], 1,0-1,2 m dari keduanya, tidak menutupi papan). Gerak ini juga memberi S3b (shot paling statis, 4,7/3%) satu crosser.
+      const uNas3b = smooth(clamp01s((f - 605) / 35));
+      put({ i: 32, o: NASUTION, okey: "nas" }, -14.2 + 0.37 * uNas3 + 2.03 * uNas3b, 0, -10.5 - 0.15 * uNas3 - 0.55 * uNas3b, { mode: f >= 560 && f <= 640 ? "stroll" : "stand", phase: q(((t * 0.8 + 0.067) % 1), 120), expr: "stern", headTilt: 0.1 - 0.1 * uStep3, reach: true, reachK: kCurve(f, 520) });
       // P8 QA-P31: TRI[2] berdiri di samping jam dinding sambil MENENGADAH
       // membacanya (headTilt -0,35) — S3b (cut jam, 2,33 dtk) TIDAK jadi shot
       // objek tanpa karakter.
@@ -313,8 +316,9 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
       // (frekuensi 2x stroll, phase t*2,2), bukan jalan santai saat toko terbakar.
       // rev6 Tier B: pelari FOLK[3] BERGERAK ke selatan (z 12→20, f1220-1292)
       // — bukan lari di tempat; kamera S6b2 whip + tracking mengikutinya.
+      // rev7 (R4 gate: pelari S6b2 GAGAL P28 — "meluncur tanpa langkah", pose berdiri statis 10/10 frame. AKAR: FOLK[3] = wanita BERGAUN (townsfolk v ganjil → dress); cabang `o.dress` di bodyFront (toon.ts) menggambar kaki sebagai 2 garis STATIS — phase/mode diabaikan, gaun menutupi kaki. Pelari diganti FOLK[2] (pria, tophat, tanpa gaun) — cabang kaki non-gaun MENGANIMASI lift 1,6x + ayun lengan 1,8x + bob 8% (mode run). Warna jaket hijau #5d7a3a (tetap kontras dengan api oranye). Karakter S7b (FOLK[3], pejalan) TIDAK diubah — dia berjalan pelan di kejauhan (5-7%H), gaun statis tidak terflag gate.
       const zRun6 = 12 + 8 * smooth(clamp01s((f - 1220) / 72));
-      put({ i: 62, o: FOLK[3], okey: "f3" }, -2, 0, zRun6, { mode: "run", phase: q(((t * 2.2) % 1), 120), expr: "shock" });
+      put({ i: 62, o: FOLK[2], okey: "f2" }, -2, 0, zRun6, { mode: "run", phase: q(((t * 2.2) % 1), 120), expr: "shock" });
       put({ i: 63, o: KID, okey: "kid" }, 0, 0, 14, { mode: "run", phase: q(((t * 2.2 + 0.5) % 1), 120), expr: "shock" }, 0.72);
       // P8 restudy P3 (checklist butir 5): keringat Darma — tetes di kepala
       // saat obor menyentuh toko (pola Jagung t=14,6), f>=1060.
@@ -345,7 +349,8 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
       // selatan (tepi bawah bingkai, P19 api + warga pergi). S7a (3,00 dtk,
       // aerial tinggi) tetap hitungan objek — ≤4 dtk, lalu potong ke karakter.
       for (let i = 0; i < 3; i++) {
-        const z7 = 38 + i * 2.5 + (t - SHOT_STARTS_S[6]) * 0.55; // rev5: +4 m ke arah kamera (z 42→38) — pejalan masuk frame S7b, bukan di tepi bawah saja
+        // rev7 (R4 gate: S7b hanya 1 pejalan terlihat (crosser z=28) — 3 pejalan lama di z≈40 ternyata DI LUAR frame S7b (34° off-axis). Pindah ke z≈26-32 (di dalam bingkai tanah S7b z 20-32, terverifikasi hitung) — kini S7b punya 3 pejalan + 1 crosser = 4 figur. Tetap berjalan selatan 0,55 m/dtk (mode stroll).
+        const z7 = 26 + i * 2 + (t - SHOT_STARTS_S[6]) * 0.55;
         put({ i: 70 + i, o: FOLK[i % 6], okey: `f${i % 6}` }, -2 + i * 2, 0, z7,
           { mode: "stroll", phase: q(((t * 0.8 + i * 0.31) % 1), 120), expr: i === 0 ? "sad" : "neutral" });
       }
@@ -359,9 +364,9 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
       // yang masih di frame.
       const uCross7 = smooth(clamp01s((f - 1400) / 30));
       put({ i: 74, o: FOLK[3], okey: "f3" }, -6 + 12 * uCross7, 0, 28, { mode: "stroll", phase: q(((t * 0.8 + 0.5) % 1), 120), expr: "sad" });
-      // rev6 Tier B: fxSmear selama whip-pan 90° S7a (f1330-1342, 12f).
-      if (f >= 1330 && f < 1342) {
-        out.fx.push({ key: `smear7-${f}`, cw: 400, ch: 200, draw: (p: Pen) => fxSmear(p, (f - 1330) / 12, 0, 300), x: 0, y: 3, z: 20, w: 12, h: 3, soft: true });
+      // rev6 Tier B: fxSmear selama whip-pan 90° S7a (f1335-1347, 12f). rev7: whip digeser +5f (R4: palang atap menutupi "KM" di f1330 saat whip mulai).
+      if (f >= 1335 && f < 1347) {
+        out.fx.push({ key: `smear7-${f}`, cw: 400, ch: 200, draw: (p: Pen) => fxSmear(p, (f - 1335) / 12, 0, 300), x: 0, y: 3, z: 20, w: 12, h: 3, soft: true });
       }
       // P8 restudy P3 (checklist butir 5): asap/uap bergelombang dari garis
       // api (fxLines "steam", intensitas 2) — efek menempel sumber (0,3,20).

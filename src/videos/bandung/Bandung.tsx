@@ -38,13 +38,13 @@ export const BANDUNG_FRAMES = TOTAL;
 // (DAY2 1,05→1,12, GOLDEN2 1,12→1,18). Target: lum_mean ≥120 & P5–P95 ≥180
 // di stills uji. Bila stills uji masih gelap → naikkan lagi (bukan asumsi).
 const P8_DAY: GradeParams = {
-  ky: [0, 0.08, 0.26, 0.68, 0.87, 0.96, 1],
+  ky: [0, 0.08, 0.26, 0.74, 0.9, 0.97, 1], // rev7 (R4: lum_mean macet 7/25 — GRADE rev6 menaikkan colorful tapi tidak menyentuh luminansi; mid 0,68→0,74 + high 0,87→0,90 — angkat luminansi mid/high, bukan saturasi).
   sat: [1.0, 1.12, 1.05],
   tintS: [-0.01, 0.002], tintM: [0, 0], tintH: [0, 0],
   vig: [0.12, 0.45],
 };
 const P8_GOLDEN: GradeParams = {
-  ky: [0, 0.07, 0.24, 0.62, 0.84, 0.95, 1],
+  ky: [0, 0.07, 0.24, 0.7, 0.88, 0.96, 1], // rev7: mid 0,62→0,70 + high 0,84→0,88 (dusk/golden juga gelap — f50 76,7, f547 99,2).
   sat: [1.0, 1.18, 1.2],
   tintS: [-0.01, 0.004], tintM: [-0.006, 0.002], tintH: [-0.012, 0.006],
   vig: [0.2, 0.4],

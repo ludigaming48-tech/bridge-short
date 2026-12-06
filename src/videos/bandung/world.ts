@@ -115,6 +115,7 @@ export class BandungWorld {
   private car10: THREE.Group | null = null; // rev6: mobil S10 (melintas jalan)
   private fireGlow = new THREE.Group();
   private fireMat: THREE.MeshBasicMaterial;
+  private fireMatY: THREE.MeshBasicMaterial; // rev7: inti api kuning (variasi warna, pecah bidang oranye datar S7b).
   private smoke = new THREE.Group();
   private smoke6 = new THREE.Group(); // rev5: asap S6 (2 kolom di atas toko)
   private smokeMat!: THREE.MeshBasicMaterial; // rev5: material asap (untuk napas opacity)
@@ -336,8 +337,8 @@ export class BandungWorld {
       face.rotation.x = Math.PI / 2; cg.add(face);
       const minHand = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.75, 0.05), M.dark);
       minHand.position.set(0, 0.32, 0.09); cg.add(minHand);
-      const hourHand = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, 0.05), M.dark);
-      hourHand.position.set(-0.1, 0.2, 0.09); hourHand.rotation.z = 0.35; cg.add(hourHand);
+      const hourHand = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.5, 0.05), M.dark);
+      hourHand.position.set(0, 0.2, 0.09); hourHand.rotation.z = 0; cg.add(hourHand); // rev7 (R4: jam 11:00 statis, bukan tengah malam — jarum pendek rotZ 0,35→0 (di 12) + posisi x -0,1→0 + lebar 0,12→0,14 (terbedakan dari jarum panjang). Kini 00:00: kedua jarum di 12.
       this.tent.add(cg);
     }
     R.add(this.tent);
@@ -410,12 +411,15 @@ export class BandungWorld {
     R.add(this.hills);
 
     // ---- fire glow: additive orange planes over the south houses (scaled by fireAt) ----
+    // rev7 (R4 gate: S7b "bidang api oranye datar ~55% frame" — 14 bidang oranye SERAGAM (4,5×6 m, satu warna) + garis api lebar 3,2 m = wash warna, bukan api berbentuk. Kini: 2 warna (oranye + kuning inti) + 2 ukuran (4,5×6 / 3×4,5) berselang-seling + garis api dipersempit 3,2→2,2 m — api punya variasi warna/tinggi, bidang pecah.
     this.fireMat = new THREE.MeshBasicMaterial({ color: new THREE.Color("#ff7a1a"), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    this.fireMatY = new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffcf5a"), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
     const fireSpots: [number, number][] = [[-28, 14], [-16, 20], [-6, 14], [4, 22], [14, 16], [24, 24], [30, 14], [-22, 30], [8, 32], [20, 32], [-10, 26], [2, 14], [0, 8], [-4, 8]];
-    for (const [x, z] of fireSpots) {
-      const p = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 6), this.fireMat);
+    fireSpots.forEach(([x, z], idx) => {
+      const isCore = idx % 2 === 1;
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(isCore ? 3 : 4.5, isCore ? 4.5 : 6), isCore ? this.fireMatY : this.fireMat);
       p.position.set(x, 3, z); p.rotation.y = (x * 13 + z * 7) % 3; this.fireGlow.add(p);
-    }
+    });
     R.add(this.fireGlow);
 
     // ---- diagram = world: GLOWING boundary line over the railway (shot 2) +
@@ -425,7 +429,7 @@ export class BandungWorld {
     this.boundaryMesh = new THREE.Mesh(bGeo, this.boundaryMat);
     this.boundaryMesh.position.set(0, 0.35, 0); this.boundaryMesh.layers.set(NOINK); R.add(this.boundaryMesh);
     this.fireLineMat = new THREE.MeshBasicMaterial({ color: new THREE.Color("#ff5a1a"), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-    const flGeo = new THREE.PlaneGeometry(110, 3.2); flGeo.rotateX(-Math.PI / 2);
+    const flGeo = new THREE.PlaneGeometry(110, 2.2); flGeo.rotateX(-Math.PI / 2); // rev7: lebar 3,2→2,2 m (R4: garis api lebar = bagian dari wash oranye datar S7b).
     this.fireLineMesh = new THREE.Mesh(flGeo, this.fireLineMat);
     this.fireLineMesh.position.set(0, 1.2, 20); this.fireLineMesh.layers.set(NOINK); R.add(this.fireLineMesh);
 
@@ -442,7 +446,7 @@ export class BandungWorld {
       const plate = makeTextPlate(key, lines, w, h);
       plate.position.set(0, y, 0); g.add(plate);
       const postMat = M.dark;
-      for (const dx of [-w / 2 + 0.3, w / 2 - 0.3]) {
+      for (const dx of [-w / 2 - 0.15, w / 2 + 0.15]) { // rev7 (R4 gate: tiang di DALAM lebar teks menutupi "2"/"T" 24 MARET + "B" BANDUNG — tiang lama ±(w/2-0,3) duduk di dalam rentang teks (teks span ±0,43w). Tiang kini DI LUAR tepi papan (seperti papan jalan di dua tiang) — tak ada huruf yang tertutup, untuk semua papan.
         const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, y, 0.12), postMat);
         post.position.set(dx, y / 2, 0); g.add(post);
       }
@@ -463,7 +467,7 @@ export class BandungWorld {
     // "200 ribu" 29,02-29,52 + "keselatan," 30,0-30,42; "12 km," 43,76-44,3;
     // timeline = pembuka S8 (lompatan waktu P24), f1456-1555 (3,31 dtk, berakhir
     // tepat sebelum cut ledakan f1557).
-    flatPlate("plate1946", ["1946"], 8, 2, -18, 0.35, 5, 233, 300);
+    flatPlate("plate1946", ["1946"], 8, 2, -14, 0.35, 5, 233, 300); // rev7 (R4: terbaca "946" — "1" terpotong tepi kiri S2a; papan x -18→-14, geser timur 4 m ke dalam framing).
     // rev6 (R3 gate: "GARIS BATAS" tak pernah penuh — papan 14 m di (18,5):
     // pusat ~14° off-axis kamera S2c, punch zoom mendorongnya keluar):
     // papan BARU 10x2,5 m di (8,0.35,2) — ~5,7° off-axis, rentang 1,3°..10,1°
@@ -475,9 +479,9 @@ export class BandungWorld {
     // di bawah piringan (y 0,6-1,4), tidak menutupi siapa pun; jendela tetap
     // 545-660 (di S3a 27° off-axis = di luar bingkai, hanya terbaca di S3b).
     standingPlate("plateUltimatum", ["11 KM", "24 MARET"], 1.6, 0.8, -10.8, 1.0, -11.5, 0.83, 545, 660);
-    standingPlate("plateEvac", ["SELATAN", "200.000"], 3.0, 1.5, 4, 1.9, 40, 3.65, 870, 930);
-    flatPlate("plate12km", ["12 KM"], 16, 4, 0, 1.5, 20, 1313, 1370);
-    standingPlate("plateTimeline", ["24 MAR 1946", "→ 10 JUL 1946"], 2.4, 1.2, -20.5, 2.0, 38.0, 1.22, 1456, 1555);
+    standingPlate("plateEvac", ["SELATAN", "200.000"], 3.0, 1.5, -1, 1.9, 40, 3.65, 870, 930); // rev7 (R4: label HILANG total f870-930 — papan x=4 ~0,4 m di luar tepi kanan S5a; pindah ke x=-1, di sumbu pandang S5a (look x≈-1,6 di z=40)).
+    flatPlate("plate12km", ["12 KM"], 16, 4, 0, 1.5, 24, 1313, 1370); // rev7 (R4: papan TIDAK ADA di S7b — z 20→24, ke arah look S7b (0,26); tetap di aerial S7a. + whip S7a digeser +5f (story.ts) agar f1330 bersih dari palang atap.
+    standingPlate("plateTimeline", ["24 MAR 1946", "→ 10 JUL 1946"], 3.0, 1.5, -19, 2.0, 38.0, 1.22, 1456, 1619); // rev7 (R4: timeline TIDAK TERLIHAT di S8a — papan di luar frame kiri tracking sumbu; pindah x -20,5→-19 + besar 2,4→3,0 m + jendela diperpanjang ke f1619 (wide S8b, ~8,6° off-axis, terbaca)).
     // P8 rev4 (R2 gate): papan LAMA (0,2,8,8) 3,0x1,0 m — di S10a terbaca
     // "NDUNG" (tepi kiri terpotong; papan 3 m > lebar pandang horizontal
     // ±11,3° pada jarak 7,6 m). Papan BARU di (1,2,2,8,7,5), 2,4x0,8 m —
@@ -681,10 +685,12 @@ export class BandungWorld {
     // angkat cahaya malam (hemi ×0,45→×0,7, sun ×0,4→×0,6) + S8 ×0,55→×0,75.
     // Mood malam TETAP (bukan siang) — langit tetap gelap, api tetap sumber
     // terang utama; verifikasi di stills uji.
-    if (s.night) { this.hemi.intensity = L.hemiI * 0.7; this.sun.intensity = L.sunI * 0.6; }
+    // rev7 (R4 gate: lum_mean MACET 7/25, sama persis R3 — GRADE menaikkan colorful tapi TIDAK menyentuh luminansi. Angkat lagi: malam hemi ×0,7→×0,9, sun ×0,6→×0,8; S8 ×0,75→×0,9; + dusk (S1/S3/S5) ×1,25 — dusk juga gelap (f50 76,7, f547 99,2, f896 88,7). Mood malam/senja TETAP — langit tetap gelap, api tetap sumber terang utama; target ≥10/25 f-mid lum_mean ≥120.
+    if (s.night) { this.hemi.intensity = L.hemiI * 0.9; this.sun.intensity = L.sunI * 0.8; }
+    if (s.light === "dusk") { this.hemi.intensity = L.hemiI * 1.25; this.sun.intensity = L.sunI * 1.25; }
     // P8 P24: S8 dibuka lebih gelap/dingin dari S7 (palet putus di lompatan
     // Mar 1946 -> 10 Jul 1946); ledakan putih + timeline jadi penandanya.
-    if (id === 8) { this.hemi.intensity *= 0.75; this.sun.intensity *= 0.75; }
+    if (id === 8) { this.hemi.intensity *= 0.9; this.sun.intensity *= 0.9; }
     TONE.uLitCol.value.set(...L.lit); TONE.uShadeCol.value.set(...L.shade); TONE.uShadeLift.value.set(...L.lift);
     TONE.uLambert.value = L.lambert; TONE.uSideK.value = L.sideK; TONE.uTerm.value = L.term; TONE.uBounce.value.set(...LOOK[s.light].bounce); TONE.uSat.value = LOOK[s.light].sat;
     CHAR.uCharTint.value.set(...L.charTint); CHAR.uCharShade.value = L.charShade; CHAR.uGrad.value = L.charGrad;
@@ -718,6 +724,7 @@ export class BandungWorld {
     this.fireGlow.visible = fire > 0.01;
     if (this.fireGlow.visible) {
       this.fireMat.opacity = 0.55 * fire;
+      this.fireMatY.opacity = 0.7 * fire; // rev7: inti kuning lebih terang dari oranye (variasi warna api).
       this.fireGlow.scale.y = 0.4 + fire;
     }
     // rev6: asap juga di S8 (S8b butuh asap ledakan) + drift 0,15→0,6 m/dtk
