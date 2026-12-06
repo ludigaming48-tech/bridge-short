@@ -787,7 +787,7 @@ export class TitanicWorld {
     // ---- icebergs (shots 4b-5): faceted white-blue masses ----
     // P7 F1: berg 0 moved (30,-25)→(26,-14) — v2 position put it ~20° off the
     // S4b camera axis (half-FOV ~13°), so it may never have been in frame.
-    for (const [x, z, s, ry] of [[26, -14, 1.2, 0.4], [-8, -18, 1.6, 1.2], [48, -8, 0.7, 2.1]] as const) { // P7 R3: berg 1 s 1,0→1,6 — R2 (s=1,0) puncak hanya ~0,65 di atas superstruktur (atas 9,85) sehingga tersembunyi di belakang cerobong/lambung di f470 R2. Kini puncak ~16,8 (7 di atas superstruktur), terbaca sebagai gunung es di ladang es S3b. Tetap di sisi jauh (z=-18); tepinya mungkin masuk tepi kiri frame S4b (~10° di luar sumbu) — memperkuat ladang es, jauh dari haluan tabrakan (x=28)
+    for (const [x, z, s, ry] of [[26, -14, 1.2, 0.4], [-8, -18, 1.6, 1.2], [48, -8, 0.7, 2.1], [33, -12, 2.0, 0.8]] as const) { // P7 R3: berg 1 s 1,0→1,6 — R2 (s=1,0) puncak hanya ~0,65 di atas superstruktur (atas 9,85) sehingga tersembunyi di belakang cerobong/lambung di f470 R2. Kini puncak ~16,8 (7 di atas superstruktur), terbaca sebagai gunung es di ladang es S3b. Tetap di sisi jauh (z=-18); tepinya mungkin masuk tepi kiri frame S4b (~10° di luar sumbu) — memperkuat ladang es, jauh dari haluan tabrakan (x=28). P7 FIX6 (gunung es di POV S3b): berg ke-4 (33,-12,s=2,0) — puncak (y~21, hampir setinggi kamera S3b y 22,5) masuk CU penjaga di ~65%W/71%H (probe f605); di S3b2/S4 ikut ladang es (7 m di kanan berg 0, jauh dari haluan).
       const g = new THREE.Group();
       const main = new THREE.Mesh(new THREE.IcosahedronGeometry(7 * s, 0), M.ice);
       main.position.y = 2.5 * s; main.castShadow = true; g.add(main);
@@ -1077,9 +1077,25 @@ export class TitanicWorld {
     // + kabut + awan + bulan. Target: lum malam 35-81 → 70-110 (mendekati
     // 120; malam murni tidak akan 120 tanpa jadi siang — bar 10/25 dipikul
     // bersama shot siang/indoor/fajar).
+    // P7 FIX6 (jreng, staging-08: lum 5/25 + colorful 14/25): grade lift
+    // HANYA day/indoor/storm (preset frame target f325/f410/f940/f1493/f1715,
+    // semua 5-16 poin di bawah 120) — shade +25% + lift +50% + charShade +0,08
+    // + hemi +15% + sun +10%, DIHITUNG dari base LIGHTS[light] (titanic-only,
+    // LIGHTS bersama TIDAK disentuh). lit TIDAK diubah (D2: day P95 237).
+    // night + golden TIDAK disentuh (kontrol f71 malam + f500/f2270 golden).
+    // BUKTI: probe f325/f410/f940/f1493/f1715 + kontrol f500/f71, ukur jreng.py.
     const L: LightPreset = light === "night"
       ? { ...LIGHTS.night, hemiI: 1.4, sunI: 6.0, lit: [0.95, 1.0, 1.15], lift: [0.12, 0.13, 0.17], shade: [0.34, 0.38, 0.50] }
-      : LIGHTS[light];
+      : (light === "day" || light === "indoor" || light === "storm")
+        ? {
+            ...LIGHTS[light],
+            hemiI: LIGHTS[light].hemiI * 1.15, sunI: LIGHTS[light].sunI * 1.10,
+            // lit TIDAK diubah (D2 lights.ts: day P95 237 — menaikkan lit = clip highlight).
+            shade: [LIGHTS[light].shade[0] * 1.25, LIGHTS[light].shade[1] * 1.25, LIGHTS[light].shade[2] * 1.25],
+            lift: [Math.min(0.6, LIGHTS[light].lift[0] * 1.5), Math.min(0.6, LIGHTS[light].lift[1] * 1.5), Math.min(0.6, LIGHTS[light].lift[2] * 1.5)],
+            charShade: Math.min(1, LIGHTS[light].charShade + 0.08),
+          }
+        : LIGHTS[light];
     const night = s.night;
     // ---- camera ----
     const c = camAt(id, f);
@@ -1337,7 +1353,7 @@ export class TitanicWorld {
       g.visible = iceVisible;
       if (iceVisible) {
         const drift = iceDriftAt(t);
-        g.position.x = [26, -22, 48][i] - drift * (i === 0 ? 1 : 0.4);
+        g.position.x = [26, -22, 48, 33][i] - drift * (i === 0 ? 1 : 0.4); // P7 FIX6: berg ke-4 x=33 (POV S3b)
         g.position.y = 0.15 * Math.sin(t * 0.9 + i * 2.1);
         g.rotation.z = 0.02 * Math.sin(t * 0.7 + i);
       }

@@ -526,6 +526,12 @@ export type FrontOpts = {
    *  melambai (wave = fase ayun). */
   pointK?: number; shieldK?: number; coverK?: number; tornK?: number; reachK?: number;
   liftK?: number; waveK?: number; sweepK?: number;
+  /** P7 FIX6 (f605): pointDx = geser horizontal lengan menunjuk (satuan T.a,
+   *  + = ke kanan layar, default 0 = perilaku lama persis). S3b: tangan
+   *  menunjuk masuk ke tiang hitam (tangan di balik tiang, jari tak terbaca)
+   *  — pointDx -0,5 menggeser tangan ~19u ke kiri, ke atas lonceng kuning
+   *  (tangan gelap di atas kuning = terbaca). Hanya S3b yang mengisi. */
+  pointDx?: number;
   /** P7 FIX2 (F2-3): jugK = skala ceret (jug) — 1 = ukuran lama (14u, ~5 cm,
    * tak terlihat di S8a; stream 0,12 m = 3–4× lebih lebar dari ceret).
    * Titanic S8a/S8a2 memakai jugK 3 (~15 cm, sebanding dengan stream).
@@ -547,7 +553,7 @@ const footStroke = (p: Pen, a: P2, b: P2, w: number, col: string) => {
 export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   const { phase = 0, expr = "neutral", mode = "march", look = 0, blink = false, lift = 60, prop = null, tilt = 0, headTilt = 0, wave,
     reach = false, cup = false, point = false, drink = false, touch = false, shield = false, cover = false, torn = false, carry = false,
-    pointK, shieldK, coverK, tornK, reachK, liftK, jugK, waveK, sweepK = 0, mouth,
+    pointK, shieldK, coverK, tornK, reachK, liftK, jugK, waveK, sweepK = 0, pointDx = 0, mouth,
     light = DEF_LIGHT, facing = 0, seed = 1 } = opts;
   const Bd = BUILD[o.build ?? "adult"], skin = o.skin ?? SKIN, two = Math.PI * 2, lid = lidOf(blink);
   const H = headBlob(seed, Bd.a, facing), W = 2 * H.a, HH = 2 * H.b, u = W / 100;
@@ -732,8 +738,9 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       const k = pointK ?? 1;
       const S = sh(1);
       const hg = hang(1, sw);
-      const Hd: P2 = lerp2(hg[2], [S[0] + 1.6 * T.a, S[1] - 0.9 * HH], k);
-      arms.push({ pts: [S, lerp2(hg[1], [tcx + 1.2 * T.a, S[1] - 0.45 * HH], k), Hd], front: true });
+      const dx = pointDx * T.a; // P7 FIX6 (f605): geser horizontal lengan menunjuk (siku + tangan sama-sama geser → lengan tetap lurus)
+      const Hd: P2 = lerp2(hg[2], [S[0] + 1.6 * T.a + dx, S[1] - 0.9 * HH], k);
+      arms.push({ pts: [S, lerp2(hg[1], [tcx + 1.2 * T.a + dx, S[1] - 0.45 * HH], k), Hd], front: true });
       pointHand = Hd;
     } else if (wave !== undefined || waveK !== undefined) {
       // D8: wave goodbye — raised right arm, palm open; `wave` is a D8c phase 0..1

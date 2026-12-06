@@ -285,7 +285,7 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
           const pk = kCurve(f - 595, 4, 5, 3);
           const expr3 = pk > 0.5 ? "shock" : "neutral";
           putAir({ i: 51, o: LOOKOUT, okey: "look" }, nx, ny, nz, {
-            mode: "stand", point: true, pointK: pk,
+            mode: "stand", point: true, pointK: pk, pointDx: -0.5, // P7 FIX6 (f605): tangan menunjuk masuk ke tiang hitam (jari di balik tiang) — geser -0,5 T.a (~19u, ~95 px) ke kiri, ke atas lonceng kuning. Pull-back 0,75 m (fix5) terbukti tak bisa memisahkan tangan dari tiang (keduanya mengecil bersama); geser sudut lengan = jalan yang tersisa. Probe: f605.
             headTilt: -0.15 + scan, expr: expr3, look: 0.3 + scan,
             mouth: mouthFor(t, f, expr3),
           });
@@ -548,14 +548,17 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
         // S8a: perwira mengangkat ceret (liftK kCurve) lalu menuang
         const lk = kCurve(f - 1650, 4, 5, 3);
         const sk = smooth((f - 1680) / 35);
+        const chk = smooth((f - 1685) / 10) * (1 - smooth((f - 1695) / 10)); // P7 FIX6 (S8a motion 3,2/4%/52%): beat "lirik gelas" — angguk ke bawah (kepala menunduk ke gelas, f1685-1695) lalu kembali (f1695-1705). Satu-satunya gerak baru di tableau yang diam setelah snap liftK; jugK TIDAK disentuh (stream world terpisah — ubah jugK = stream lepas dari mulut ceret, cacat Pompeii S17). Probe: f1680/f1690/f1700 + pair-diff.
         put({ i: 63, o: OFFICER, okey: "off5" }, -11, 0, 3.5, {
-          mode: "stand", prop: "jug", jugK: 3, liftK: lk, headTilt: 0.1,
+          mode: "stand", prop: "jug", jugK: 3, liftK: lk, headTilt: 0.1 + 0.25 * chk,
           expr: sk > 0.5 ? "shock" : "nervous", // P7 FIX2 (F2-3, revisi probe f1680): "neutral" terbaca BOSAN (mata setengah tertutup + mulut datar) saat menuang. "nervous" = fokus/khawatir, cocok untuk beat tuang; "shock" masuk setelah sk>0,5.
         });
       } else if (f < 1788) {
         // S8a2: CU ceret + aliran (ceret terangkat, menuang)
+        // P7 FIX6 (S8a motion, angguk ke-2): "cek gelas terisi" — angguk f1725-1735 lalu kembali f1735-1745; mekanisme sama dengan chk S8a (terbukti pair-diff 12,46/7,97). Tableau tuang kini punya 2 angguk (f1685 + f1725) + orbit 20° + ramp shock.
+        const chk2 = smooth((f - 1725) / 10) * (1 - smooth((f - 1735) / 10));
         put({ i: 63, o: OFFICER, okey: "off5" }, -11, 0, 3.5, {
-          mode: "stand", prop: "jug", jugK: 3, liftK: 1, headTilt: 0.1, expr: "shock",
+          mode: "stand", prop: "jug", jugK: 3, liftK: 1, headTilt: 0.1 + 0.2 * chk2, expr: "shock",
         });
       } else if (f < 1866) {
         // S8b: tangan menunjuk masuk frame ke arah spillover (spillover di
