@@ -249,6 +249,13 @@ export class MajapahitWorld {
       crate.position.set(2.5, 2.15, -0.7); crate.castShadow = true; ship.add(crate);
       const coil = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.12, 8, 16), M.woodDark);
       coil.position.set(1.5, 1.82, 0.8); coil.rotation.x = Math.PI / 2; ship.add(coil);
+      // FIX8 #6 (B2 colorful, S4 deck f774/f860): karung dagangan BERWARNA di
+      // geladak — merah/hijau/emas kontras layar krem + dek cokelat (muatan
+      // kapal dagang, diegetik). Di semua kapal (loop shipDefs).
+      for (const [sx, sz, mat] of [[-1.5, -0.8, M.red], [0.5, 0.9, M.mosqueGreen], [3.0, 0.5, M.gold]] as const) {
+        const sack = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.5, 0.7), mat);
+        sack.position.set(sx, 2.0, sz); sack.castShadow = true; ship.add(sack);
+      }
       ship.position.set(sd.x, 0, sd.z); ship.scale.setScalar(sd.s);
       this.ships.push(ship); this.shipBase.push({ x: sd.x, z: sd.z, s: sd.s });
       R.add(ship);
@@ -368,8 +375,18 @@ export class MajapahitWorld {
         if (!o) continue;
         o.position.set(x, 0, z); this.forest.add(o);
       }
+      // FIX8 #6 (B2 colorful 12/25->21): semak HIJAU di kaki candi — hijau
+      // kontras bata, masuk frame S2a/S3a/S7a (kamera menatap candi, FOV 44).
+      // x=±6/±3, z=1-3 (di depan alas candi, tidak menutupi tokoh).
+      for (const [x, z] of [[-6, 1], [6, 1], [-3, 3], [3, 3]] as const) {
+        const o = kitClone(kit, "plant_bushDetailed", 1.8);
+        if (!o) continue;
+        o.position.set(x, 0, z); this.forest.add(o);
+      }
       // banners along the processional way (shots 3/6)
-      for (const [x, z] of [[-6, 26], [6, 26], [-6, 18], [6, 18]] as const) {
+      // FIX8 #6 (B2): +4 panji di jalan prosesi dekat candi (z=8-14, mengapit
+      // jalan) — merah/hijau masuk frame S2a/S3a/S6a, bukan hanya z=18-26.
+      for (const [x, z] of [[-6, 26], [6, 26], [-6, 18], [6, 18], [1, 8], [8, 8], [-6, 14], [5, 14], [-6, 10], [5, 10]] as const) {
         const b = kitClone(kit, (x + z) % 2 ? "banner-green" : "banner-red", 2.4);
         if (!b) continue;
         b.position.set(x, 0, z); this.forest.add(b);
