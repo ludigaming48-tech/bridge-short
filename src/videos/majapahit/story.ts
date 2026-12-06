@@ -200,16 +200,29 @@ const S2b = (f: number) => {
 // --- shot 3: sumpah di halaman istana (Fase 1 #6 SWAP: dulu S2) ---
 // S3a: medium-wide halaman istana + Gajah Mada (~15%, bukan speck 6%).
 // FIX probe-p6: dulu [11,6.5,30] (GM 6,1% — terlalu kecil untuk dibaca sebagai tokoh).
-const S3a = (f: number) => dolly([5, 3.5, 14], [0, 2, 4], pushK(f, 474, 0.0015), { fov: 44 });
+// FIX6b (f550 LEMAH): S3a LAMA (5,3.5,20) terlalu ke kanan + terlalu dekat —
+// utusan HUGE + terpotong kanan-bawah, HW + Wijaya keluar frame. Kini
+// TENGAH + MUNDUR (0,4,26): keempat tokoh masuk frame, candi jadi latar.
+// FIX6d (f550 fix4c GAGAL): (2,3.2,22) masih terlalu jauh — GM ~15%H,
+// dinding 55% + paving kosong 35%. Kini (2,3.0,19) look (0,5,1,6,11):
+// GM 9 m ~22%H, look di dada GM (pusat vertikal frame, paving tidak kosong).
+const S3a = (f: number) => dolly([2, 3.0, 19], [0.5, 1.6, 11], pushK(f, 474, 0.0015), { fov: 44 });
 // A3: look S3b NAIK mengikuti lengan Gajah Mada yang terangkat bersumpah.
+// FIX6: kamera z 8,2 -> 18, look z 4,4 -> 12 (tokoh di z=12).
+// FIX6c (f625 fix4b): S3b LAMA (0,2.6,20) look (0,5,2,12,5) — utusan di
+// (2,24,13,69) 1,74 m di kanan sumbu, di luar half-width 1,43 m (6,3 m):
+// serah surat TIDAK terbaca (GM menjangkau ke NOBODY). Kini kamera
+// (1,2.8,21) look (1,2,12): GM 11 m + utusan 7,3 m, keduanya dalam frame
+// (GM ~19%H, utusan ~28%H) — titik serah di tengah frame.
 const S3b = (f: number) => {
   const u = prog(f, 530, 570);
-  return dolly([1.6, 2.4, 8.2], [0, 2.0 + 0.5 * u, 4.4], pushK(f, 591, 0.002), { fov: 46 });
+  return dolly([1, 2.8, 21], [1, 2.0 + 0.5 * u, 12], pushK(f, 591, 0.002), { fov: 46 });
 };
 // A3: look S3c BERGESER dari Gajah Mada ke utusan mengikuti surat yang berpindah tangan.
+// FIX6: kamera z 10,5 -> 18, look z 5,2 -> 12 (tokoh di z=12-14).
 const S3c = (f: number) => {
   const u = prog(f, 662, 728);
-  return dolly([4.6, 2.6, 10.5], [1.2 - 1.0 * u, 1.6, 5.2], pushK(f, 662, 0.002), { fov: 46 });
+  return dolly([4.6, 2.6, 18], [1.2 - 1.0 * u, 1.6, 12], pushK(f, 662, 0.002), { fov: 46 });
 };
 // --- shot 4: puncak, DARI ATAS GELADAK JONG (§4.3 Fase 1 #6: dulu aerial kembar S3b) + pasar ---
 // A4: S4a DIPERDEKAT (~5,2 m, pelaut ~34%) — dulu 9,6 m (~26%), probe-p6: 22,2% LEMAH.
@@ -225,10 +238,23 @@ const S4b = (f: number) => dolly([14.7, 2.5, 18.6], [16.5, 1.6, 13.5], pushK(f, 
 // --- shot 5: juru tulis + peta langit ---
 // A3: look S5a mengikuti quill yang bergerak melintasi lontar (x -2 -> -1,7),
 // lalu NAIK saat quill diangkat (u>0,7).
+// FIX6e (f1040/f1080 fix4d): (0.2,2.2,16) TERLALU DEKAT + RENDAH — hanya
+// kepala juru tulis (di pita subtitle, P29) + meja, lengan/quill tidak
+// terlihat, HW di luar frame. Kini (0.2,2.6,19) look (-3,2,1,5,12,3):
+// 7 m, menunduk ke meja — badan + lengan + quill + meja terbaca, juru
+// tulis + HW sama-sama dalam frame.
+// FIX6f: close-up diagnostik (-2,1.6,15) MEMBUKTIKAN lengan TIDAK ADA
+// (bukan framing) — akar = hy reach mode sit di bawah meja. Kamera
+// DIKEMBALIKAN ke FIX6e; perbaikan di toon.ts (hy sit) + world.ts (meja
+// rendah 0,45 m, FIX6h).
+// FIX6g (f1080 fix4f-s5b): lengan MASIH tidak terlihat setelah hy sit —
+// probe-scribe-arms MEMBUKTIKAN lengan DIGAMBAR (tangan kanvas 748,8 =
+// 0,56 m) tapi DI BAWAH meja 0,75 m. Akar = meja terlalu tinggi untuk
+// juru tulis berlutut (bahu 0,66 m). FIX6h: meja 0,75 -> 0,45 m.
 const S5a = (f: number) => {
   const u = prog(f, 1020, 1127);
   const lift = clamp01((u - 0.7) / 0.3);
-  return dolly([0.2, 2.2, 11.0], [-2 + 0.3 * u, 1.9 + 0.3 * lift, 8], pushK(f, 1020, 0.002), { fov: 44 });
+  return dolly([0.2, 2.6, 19], [-3.2 + 0.3 * u, 1.5 + 0.3 * lift, 12.3], pushK(f, 1020, 0.002), { fov: 44 });
 };
 const S5b = (f: number) => dolly([0, 8, 58], [0, 24, 0], pushK(f, 1127, 0.0015), { fov: 48 }); // peta menyala di langit (pusat y=34, di atas candi)
 // --- shot 6: Trowulan ---

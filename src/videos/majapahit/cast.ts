@@ -139,17 +139,22 @@ export const majapahitStage = (id: number, t: number, cam: CamInfo): Stage => {
       break;
     }
     case 3: { // Sumpah Palapa: Gajah Mada BERSUMPAH lalu SERAH SURAT
+      // FIX6 (maptest f550/f625 VOID): staging LAMA di DALAM tapak candi
+      // (z 2-6,4, muka candi z=8) — kamera menatap dinding bata/kayu.
+      // Staging PINDAH KE SELATAN muka candi (z 11-14, halaman terbuka),
+      // candi jadi latar belakang (bukan penghalang). Kamera ikut ke selatan
+      // (story.ts S3a/S3b/S3c). Narasi sama (sumpah di halaman istana).
       // Surat: GM memegangnya u 0,55-0,75 (diulurkan), utusan u>=0,75 (diterima +
       // diangkat). Jendela u dipertahankan dari staging lama (koreografi prop);
       // driver menambah reachK/liftK di atasnya.
       const u = clamp01((t - SHOT_STARTS_S[2]) / (SHOT_STARTS_S[3] - SHOT_STARTS_S[2]));
-      put({ i: 31, o: GAJAH_MADA, okey: "gm" }, 0, 0, 4,
-        { mode: "stand", prop: u >= 0.55 && u < 0.75 ? "letter" : null }, 1, { dx: 0, dz: -1 });
-      put({ i: 32, o: HAYAM_WURUK, okey: "hw" }, -4, 0, 2, { mode: "stand" });
-      put({ i: 33, o: WIJAYA, okey: "wijaya" }, 4.5, 0, 2, { mode: "stand" });
+      put({ i: 31, o: GAJAH_MADA, okey: "gm" }, 0, 0, 12,
+        { mode: "stand", prop: u >= 0.55 && u < 0.75 ? "letter" : null, propSide: 1 }, 1, { dx: 0, dz: -1 });
+      put({ i: 32, o: HAYAM_WURUK, okey: "hw" }, -4, 0, 11, { mode: "stand" });
+      put({ i: 33, o: WIJAYA, okey: "wijaya" }, 4.5, 0, 11, { mode: "stand" });
       // Utusan: MELANGKAH MAJU + meraih surat -> MENERIMA + mengangkat surat.
-      put({ i: 34, o: UTUSAN, okey: "utusan" }, 2.6, 0, 6.4,
-        { mode: "stand", prop: u >= 0.75 ? "letter" : null }, 1.1, { dx: -0.76, dz: -0.65 });
+      put({ i: 34, o: UTUSAN, okey: "utusan" }, 2.6, 0, 14,
+        { mode: "stand", prop: u >= 0.75 ? "letter" : null, propSide: 1 }, 1.1, { dx: -0.76, dz: -0.65 });
       break;
     }
     case 4: { // Puncak: pelaut MENARIK TALI (tangan bergerak berirama) + pedagang BERDAGANG
@@ -180,8 +185,16 @@ export const majapahitStage = (id: number, t: number, cam: CamInfo): Stage => {
       // M-SPREAD-B (f1040, w52 noticeLook): TIDAK ADA nilai manual K di sini —
       // menoleh tidak butuh lengan; lengan netral = perilaku benar. Lihat
       // p6v2-mapping-proof.md.
-      put({ i: 51, o: SCRIBE, okey: "scribe" }, -2, 0, 8, { mode: "sit", prop: "quill" }, 1.15);
-      put({ i: 52, o: HAYAM_WURUK, okey: "hw" }, -6, 0, 10, { mode: "stand" });
+      // FIX6e (f1040 fix4d): HW LAMA (-6,13) 4 m di kiri sumbu — TIDAK PERNAH
+      // dalam frame S5a (juga di staging lama). HW PINDAH ke (-4,5,12,5),
+      // 2,5 m di kiri juru tulis — raja mengawasi dari dekat, keduanya dalam
+      // satu frame S5a. M-SPREAD-B (w52 noticeLook) baru bisa dibuktikan.
+      // FIX6i (f1040 fix4h): juru tulis readScroll memegang DUA SURAT (satu
+      // di tiap tangan — prop digambar di kedua tangan depan tanpa propSide;
+      // pola sama seperti GM fix4). propSide=1: surat/quill hanya di tangan
+      // kanan (tulis dengan kanan, kiri menahan lontar).
+      put({ i: 51, o: SCRIBE, okey: "scribe" }, -2, 0, 12, { mode: "sit", prop: "quill", propSide: 1 }, 1.15);
+      put({ i: 52, o: HAYAM_WURUK, okey: "hw" }, -4.5, 0, 12.5, { mode: "stand" });
       break;
     }
     case 6: { // Trowulan: utusan TIBA (berjalan) + SERAH SURAT (surat berpindah) + MEMBUNGKUK

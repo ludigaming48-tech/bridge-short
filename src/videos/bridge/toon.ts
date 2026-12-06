@@ -694,7 +694,13 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     const k = reachK ?? 1;
     for (const side of [-1, 1]) {
       const S = sh(side);
-      const hy = touch ? sole - 0.22 * HH : S[1] + 0.55 * HH;
+      // FIX6f (f1080 close-up): juru tulis DUDUK (mode sit = berlutut) — torso
+      // terkompresi (torsoBot = sole - 0,2*HH) sehingga hy lama (S[1]+0,55*HH)
+      // jatuh ke ~0,2 m — DI BAWAH meja (0,75 m), lengan TERSEMBUNYI di balik
+      // meja. Duduk + tanpa touch = meraih ke depan (meja/lontar): tangan di
+      // bahu (S[1]+0,1*HH, ~0,88 m), TERLIHAT di atas meja. Touch (lutut
+      // menyentuh tanah / brush / lightPoint) TIDAK berubah.
+      const hy = touch ? sole - 0.22 * HH : mode === "sit" ? S[1] + 0.1 * HH : S[1] + 0.55 * HH;
       const hg = hang(side, side > 0 ? sw : -sw);
       const gE: P2 = [tcx + side * 1.35 * T.a, S[1] + 0.25 * HH];
       const gH: P2 = [tcx + side * 1.7 * T.a + sweepK * T.a, hy];

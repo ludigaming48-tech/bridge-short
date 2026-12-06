@@ -469,18 +469,22 @@ export class MajapahitWorld {
     // ---- meja tulis juru tulis + lontar (shot 5, set dressing) ----
     // Posisi SEMENTARA (di depan juru tulis [-2,0,8]) — posisi/tinggi final
     // mengikuti STANDAR AKSI baru (L 15:50: juru tulis MENULIS, bukan pegang lontar statis).
+    // FIX6h (probe-scribe-arms): juru tulis BERLUTUT — bahu 0,66 m, tangan
+    // 0,56 m. Meja 0,75 m MENYEMBUNYIKAN bahu+lengan di balik papan depan.
+    // Meja RENDAH lantai (0,45 m, ala meja tulis lantai): bahu + tangan di
+    // atas meja, lontar (0,50 m) di bawah tangan — menulis TERBACA.
     {
       const top = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.08, 0.8), M.wood);
-      top.position.y = 0.75; top.castShadow = true; this.desk.add(top);
+      top.position.y = 0.45; top.castShadow = true; this.desk.add(top);
       for (const [lx, lz] of [[-0.55, -0.3], [0.55, -0.3], [-0.55, 0.3], [0.55, 0.3]] as const) {
-        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.75, 0.09), M.woodDark);
-        leg.position.set(lx, 0.375, lz); this.desk.add(leg);
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.45, 0.09), M.woodDark);
+        leg.position.set(lx, 0.225, lz); this.desk.add(leg);
       }
       const lontar = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.02, 0.45), M.paper);
-      lontar.position.set(-0.1, 0.8, 0.05); lontar.rotation.y = 0.15; this.desk.add(lontar);
+      lontar.position.set(-0.1, 0.5, 0.05); lontar.rotation.y = 0.15; this.desk.add(lontar);
       const ink = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.12, 10), M.dark);
-      ink.position.set(0.45, 0.85, -0.2); this.desk.add(ink);
-      this.desk.position.set(-2, 0, 8.6);
+      ink.position.set(0.45, 0.55, -0.2); this.desk.add(ink);
+      this.desk.position.set(-2, 0, 12.6); // FIX6: dulu z=8,6 (di muka candi) — kini z=12,6 (di depan juru tulis z=12)
       this.desk.visible = false;
       R.add(this.desk);
     }
