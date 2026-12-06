@@ -24,7 +24,7 @@
 import * as THREE from "three";
 import { Pen, bodyFront, townsfolk, soldier, RIFLEMAN, OFFICER, KID, PARENT, fxContact, fxPuff, fxBurst, kCurve, fx, fxSmear, Outfit, Expr, FrontOpts, type MouthK } from "../bridge/toon";
 import { Pool, Actor, Fx, type Place, type FxPlace, type Stage, type CamInfo } from "../bridge/cast";
-import { FPS, SHOTS, SHOT_STARTS_S, DARMA_SHOP_POS, DARMA_HILL_POS, DARMA_EVAC_X, darmaEvacZ, evacSlot, blastAt, snap, smooth, clamp01 as clamp01s } from "./story";
+import { FPS, SHOTS, SHOT_STARTS_S, DARMA_SHOP_POS, DARMA_HILL_POS, DARMA_EVAC_X, darmaEvacZ, evacSlot, blastAt, fuseSpark, snap, smooth, clamp01 as clamp01s } from "./story";
 import { WORDS_BANDUNG_V2 } from "./words-bandung-v2";
 
 export { Pool, Actor, Fx };
@@ -134,6 +134,12 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
       }
       // one neighbour far behind on the street + thin smoke in the distance
       put({ i: 12, o: FOLK[3], okey: "f3" }, -4, 0, 10, { mode: "stroll", phase: q(((t * 0.7) % 1), 120), expr: "neutral" });
+      // rev6 Tier B: tetangga ke-2 melintas foreground S1b2 (jendela f190-220) —
+      // jalur kontinu (5,8,4,4)→(-0,8,0) f150-260: masuk dari luar frame kanan,
+      // melintas ~2-3 m dari lensa S1b2 (~f195-212), keluar kiri; tanpa pop-in
+      // (di luar frame S1a/S1b — di belakang/kanan kamera).
+      const uCross1 = smooth(clamp01s((f - 150) / 110));
+      put({ i: 13, o: FOLK[4], okey: "f4" }, 5.8 - 6.6 * uCross1, 0, 4.4 - 4.4 * uCross1, { mode: "stroll", phase: q(((t * 0.8) % 1), 120), expr: "neutral" });
       out.fx.push({ key: `puff-far`, cw: 300, ch: 300, draw: (p: Pen) => fxPuff(p, 0.4), x: 0, y: 8, z: -20, w: 6, h: 6, soft: true });
       break;
     }
@@ -143,9 +149,15 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
       // TRI[1] + perwira Inggris BERPATROLI (march/stroll + geser posisi, gerak
       // terbaca di aerial S2a/S2c); hanya RIFLEMAN yang diam (1 dari 4).
       put({ i: 21, o: TRI[0], okey: "tri0" }, 2, 0, 4, { mode: "stand", expr: "stern", point: true, pointK: 1 });
+      // rev6 Tier B: RIFLEMAN (yang tadinya diam 1 dari 4) jadi CROSSER S2b —
+      // melintas f330-410 dari (-6,8) ke (6,3): masuk dari luar frame kiri S2b,
+      // melintas foreground ~2,5 m dari lensa (f350-390), keluar dekat lensa
+      // di cut ke S2c. Sebelum f330 dia march di tempat (-6,8); sesudah f410
+      // dia stand di (6,3) (terlihat di aerial S2c sebagai prajurit berdiri).
+      const uRif2 = smooth(clamp01s((f - 330) / 80));
+      put({ i: 24, o: RIFLEMAN, okey: "rif" }, -6 + 12 * uRif2, 0, 8 - 5 * uRif2, { mode: f >= 330 && f <= 410 ? "march" : "stand", phase: q(((t * 0.9) % 1), 120), expr: "neutral" });
       put({ i: 22, o: TRI[1], okey: "tri1" }, -3 - 1.2 * Math.sin(t * 0.4 + 1), 0, 6, { mode: "march", phase: q(((t * 0.9) % 1), 120), expr: "stern" });
       put({ i: 23, o: BRITISH, okey: "bri" }, -6 + 0.8 * Math.sin(t * 0.3), 0, -4, { mode: "stroll", phase: q(((t * 0.7) % 1), 120), expr: "stern" });
-      put({ i: 24, o: RIFLEMAN, okey: "rif" }, -10, 0, -10, { mode: "stand", expr: "neutral" });
       break;
     }
     case 3: { // ultimatum post: British officer hands the letter to the TRI officer
@@ -156,9 +168,14 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
       const uStep3 = smooth(clamp01s((f - 490) / 60));
       // P8 rev4 (R2 gate, Aturan 26): S3 motion 2,2 / still 47% — dua pria
       // BERDIRI sepanjang shot. Sesudah serah-terima (f540+), perwira
-      // Inggris BERJALAN KELUAR ke timur-laut (mode march, 2,9 m dalam
-      // 60 frame) — S3a tidak lagi mematung di paruh kedua.
-      const uExit3 = smooth(clamp01s((f - 540) / 60));
+      // Inggris BERJALAN KELUAR ke timur-laut (mode march) — S3a tidak lagi
+      // mematung di paruh kedua.
+      // rev6 (R3 gate: S3 VOID — rumah grid(-12,-12) menutup kedua pria):
+      // rumah dibersihkan (world.ts) + staging dirapatkan ke tengah frame
+      // S3a baru (kamera (-13,2,6,-2,5), look TETAP (-13,6,1,4,-10,5)):
+      // British start (-12,6)→(-13,0), keluar diperpanjang f540-615 (bukan
+      // f540-600) + jarak +2,0→+2,5 (x akhir -11,4 — jelas keluar frame kanan).
+      const uExit3 = smooth(clamp01s((f - 540) / 75));
       // rev5 (perintah L 05:46): mode flip HARUS di phase-zero crossing
       // (phase 0/0,5 = kedua kaki di tanah — L = lift·0,55/1,25 × sin,
       // sin=0 di crossing → kaki tidak teleport 0→L dalam 1 frame).
@@ -171,23 +188,30 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
       // terlihat. Percobaan-1 (Nasution (-14,5,-12,5), kamera lama) GAGAL:
       // frame portrait terlalu sempit → kedua kepala LUAR FRAME + kaki
       // terpotong rok tenda (alas tenda 4,5 m lebar, z=-11,74). Kini kedua
-      // pria di SELATAN meja: British (-12,6,-10,5), Nasution (-14,5,-10,5)
+      // pria di SELATAN meja: British (-13,0,-10,5), Nasution (-14,2,-10,5)
       // — serah-terima di depan meja, tenda jadi latar; kamera ditarik ke
-      // (-13,2,6,-4) (story.ts). British melangkah ke arahnya: (-0,9, 0).
-      put({ i: 31, o: BRITISH, okey: "bri" }, -12.6 - 0.9 * uStep3 + 2.0 * uExit3, 0, -10.5 + 0 * uStep3 - 1.8 * uExit3, { mode: f >= 557 ? "march" : f >= 490 ? "stroll" : "stand", phase: phase3, expr: "stern", prop: "letter" });
-      // rev5: Nasution 2 LANGKAH ke arah meja (-13,-11), 0,4 m f560–605 —
-      // mode stroll dgn phase=0 di f560 (offset +0,067). Dari posisi BARU
-      // (-14,5,-10,5): arah (0,95,-0,32)·0,4 → ujung (-14,12,-10,63),
+      // (-13,2,6,-2,5) (story.ts rev6). British melangkah ke arahnya: (-0,9, 0).
+      // Framing f490 (kamera z=-2,5, jarak ~8 m, setengah-lebar ~1,64 m):
+      // British Δ+0,7 → ~71%W, Nasution Δ-0,7 → ~29%W; f550 British -13,9
+      // (Δ-0,3) → ~37%W, Nasution -14,2 → ~24%W; f605 Nasution -13,83 → ~40%W.
+      put({ i: 31, o: BRITISH, okey: "bri" }, -13.0 - 0.9 * uStep3 + 2.5 * uExit3, 0, -10.5 + 0 * uStep3 - 1.8 * uExit3, { mode: f >= 557 ? "march" : f >= 490 ? "stroll" : "stand", phase: phase3, expr: "stern", prop: "letter" });
+      // rev5: Nasution 2 LANGKAH ke arah meja, 0,4 m f560–605 — mode stroll
+      // dgn phase=0 di f560 (offset +0,067). rev6: dari posisi BARU
+      // (-14,2,-10,5): arah (0,92,-0,37)·0,4 → ujung (-13,83,-10,65),
       // makin dekat ke meja, sightline bersih (ray-vs-piramida LOLOS).
       const uNas3 = smooth(clamp01s((f - 560) / 45));
-      put({ i: 32, o: NASUTION, okey: "nas" }, -14.5 + 0.38 * uNas3, 0, -10.5 - 0.13 * uNas3, { mode: f >= 560 ? "stroll" : "stand", phase: q(((t * 0.8 + 0.067) % 1), 120), expr: "stern", headTilt: 0.1 - 0.1 * uStep3, reach: true, reachK: kCurve(f, 520) });
+      put({ i: 32, o: NASUTION, okey: "nas" }, -14.2 + 0.37 * uNas3, 0, -10.5 - 0.15 * uNas3, { mode: f >= 560 ? "stroll" : "stand", phase: q(((t * 0.8 + 0.067) % 1), 120), expr: "stern", headTilt: 0.1 - 0.1 * uStep3, reach: true, reachK: kCurve(f, 520) });
       // P8 QA-P31: TRI[2] berdiri di samping jam dinding sambil MENENGADAH
       // membacanya (headTilt -0,35) — S3b (cut jam, 2,33 dtk) TIDAK jadi shot
       // objek tanpa karakter.
       // rev5: MENOLEH f650–675 — kepala naik + mata ke kamera + torso ikut
       // (3 joint group: headTilt + look + tilt — K4, bukan head-only).
+      // rev6: posisi (-9,8,-12,8)→(-11,2,-12,6) (di samping jam, ~2° off-axis
+      // S3b, ~23%H — bukan lagi di tepi frame) + Tier B: MELANGKAH 1 m ke kiri
+      // (barat) f640-670, di depan jam (crosser foreground S3b).
       const uLook3 = smooth(clamp01s((f - 650) / 25));
-      put({ i: 33, o: TRI[2], okey: "tri2" }, -9.8, 0, -12.8, { mode: "stand", expr: "nervous", headTilt: -0.35 + 0.35 * uLook3, look: -0.4 * uLook3, tilt: 1.5 * uLook3 });
+      const uStepTri3 = smooth(clamp01s((f - 640) / 30));
+      put({ i: 33, o: TRI[2], okey: "tri2" }, -11.2 - 1.0 * uStepTri3, 0, -12.6, { mode: f >= 640 && f <= 670 ? "stroll" : "stand", phase: q(((t * 0.8) % 1), 120), expr: "nervous", headTilt: -0.35 + 0.35 * uLook3, look: -0.4 * uLook3, tilt: 1.5 * uLook3 });
       break;
     }
     case 4: { // MP3 council in the pavilion: seated circle, Nasution standing to decide
@@ -198,8 +222,20 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
       const decided = f >= 763;
       for (let i = 0; i < 4; i++) {
         const a = (i / 4) * Math.PI * 2 + 0.4;
+        const seatX = 14 + Math.sin(a) * 2.2, seatZ = 18 + Math.cos(a) * 2.2;
+        if (i === 1) {
+          // rev6 Tier B: anggota-1 (TRI[1]) DATANG TERLAMBAT — crosser S4b.
+          // Sebelum f770 dia menunggu di (5,8): di belakang KEDUA kamera S4a
+          // (7,3,7) & S4b (11,5,2,2,13,5) = tak terlihat (dot view < 0).
+          // f770-820 dia march ke kursinya (16,02,17,14), melintas ~2 m dari
+          // lensa S4b; f>820 dia berdiri di lingkaran (decided).
+          const uIn4 = smooth(clamp01s((f - 770) / 50));
+          put({ i: 41, o: TRI[1], okey: "tri1" }, 5 + (seatX - 5) * uIn4, 0, 8 + (seatZ - 8) * uIn4,
+            { mode: f >= 770 && f <= 820 ? "march" : "stand", phase: q(((t * 0.9) % 1), 120), expr: "stern" });
+          continue;
+        }
         put({ i: 40 + i, o: i % 2 ? FOLK[i] : TRI[i], okey: i % 2 ? `f${i}` : `tri${i}` },
-          14 + Math.sin(a) * 2.2, 0, 18 + Math.cos(a) * 2.2,
+          seatX, 0, seatZ,
           { mode: decided ? "stand" : "sit", expr: decided || i !== 1 ? "stern" : "nervous" });
       }
       put({ i: 45, o: NASUTION, okey: "nas" }, 14, 0, 14.5, { mode: "stand", expr: "stern", point: true, pointK: decided ? 0.7 + (kCurve(f, 773) - 0.7) * smooth(clamp01s((f - 763) / 12)) : 0.7 }); // rev5 (perintah L 05:46): pointK LAMA teleport 0,7→0 dalam 1 frame di f762→f763 (kCurve(f,773)=0 di f763) — BLEND 12f: kontinu di f763, wind-up lalu snap ke 1,1 + settle 1,0 (anticipation → action → settle, tanpa loncat)
@@ -241,6 +277,11 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
         { mode: "stroll", phase: q(((t * 0.8) % 1), 120), expr: "sad", headTilt: -0.3, look: -0.6, mouth: mouthFor(t, f, "sad"), point: true, pointK: 0.5 * smooth(clamp01s((f - 980) / 30)) }, 1.5); // rev5: Darma MENUNJUK kota f980–1010 ("Pak Dharma tinggal sampai akhir") — pointK naik pelan 0→0,5 dalam 30f; di pointK=0 tangan = hang+swing stroll (takeover aman, tanpa teleport)
       // one TRI rifleman at the rear, urging the column on
       put({ i: 56, o: TRI[3], okey: "tri3" }, 3.5, 0, 24 + ((t - SHOT_STARTS_S[4]) * 1.1) % 34, { mode: "march", phase: q(((t * 0.9) % 1), 120), expr: "stern" });
+      // rev6 Tier B: TRI pengawal ke-2 di LATAR S5b — 10 m di depan Darma
+      // (di belakang kolom dari kamera S5b yang menatap ke selatan), march
+      // mengikuti kolom sepanjang S5 (bukan hanya f1000-1030 — muncul/hilang
+      // mendadak = pop-in; dia figur kolom yang sah).
+      put({ i: 57, o: TRI[2], okey: "tri2" }, -1.5, 0, darmaEvacZ(t) + 10, { mode: "march", phase: q(((t * 0.9 + 0.4) % 1), 120), expr: "stern" });
       break;
     }
     case 6: { // first torch: Darma touches the torch to his wooden shop, 21.00
@@ -253,7 +294,10 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
       put({ i: 11, o: DARMA, okey: "darma" }, ...DARMA_SHOP_POS, { mode: "stand", expr: "shock", headTilt: -0.2, prop: "torch", liftK: lift6, mouth: mouthFor(t, f, "shock") }, 1.5);
       // P8 restudy P2c.5 (checklist butir 10): warga LARI — mode "run"
       // (frekuensi 2x stroll, phase t*2,2), bukan jalan santai saat toko terbakar.
-      put({ i: 62, o: FOLK[3], okey: "f3" }, -2, 0, 12, { mode: "run", phase: q(((t * 2.2) % 1), 120), expr: "shock" });
+      // rev6 Tier B: pelari FOLK[3] BERGERAK ke selatan (z 12→20, f1220-1292)
+      // — bukan lari di tempat; kamera S6b2 whip + tracking mengikutinya.
+      const zRun6 = 12 + 8 * smooth(clamp01s((f - 1220) / 72));
+      put({ i: 62, o: FOLK[3], okey: "f3" }, -2, 0, zRun6, { mode: "run", phase: q(((t * 2.2) % 1), 120), expr: "shock" });
       put({ i: 63, o: KID, okey: "kid" }, 0, 0, 14, { mode: "run", phase: q(((t * 2.2 + 0.5) % 1), 120), expr: "shock" }, 0.72);
       // P8 restudy P3 (checklist butir 5): keringat Darma — tetes di kepala
       // saat obor menyentuh toko (pola Jagung t=14,6), f>=1060.
@@ -264,6 +308,10 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
       // S6a->S6b1 (f1153-1165, 12f) — streak gerak kamera, bukan gerak normal.
       if (f >= 1153 && f < 1165) {
         out.fx.push({ key: `smear${f}`, cw: 400, ch: 200, draw: (p: Pen) => fxSmear(p, (f - 1153) / 12, 0, 300), x: 0, y: 3, z: 8, w: 12, h: 3, soft: true });
+      }
+      // rev6 Tier B: fxSmear selama whip-pan ke-2 S6b2 (f1250-1262, 12f).
+      if (f >= 1250 && f < 1262) {
+        out.fx.push({ key: `smear2-${f}`, cw: 400, ch: 200, draw: (p: Pen) => fxSmear(p, (f - 1250) / 12, 0, 300), x: -1, y: 2.5, z: 14, w: 12, h: 3, soft: true });
       }
       for (let n = 0; n < 2; n++) {
         const u = q(((t * 0.4 + n * 0.5) % 1), 30);
@@ -283,6 +331,20 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
         const z7 = 38 + i * 2.5 + (t - SHOT_STARTS_S[6]) * 0.55; // rev5: +4 m ke arah kamera (z 42→38) — pejalan masuk frame S7b, bukan di tepi bawah saja
         put({ i: 70 + i, o: FOLK[i % 6], okey: `f${i % 6}` }, -2 + i * 2, 0, z7,
           { mode: "stroll", phase: q(((t * 0.8 + i * 0.31) % 1), 120), expr: i === 0 ? "sad" : "neutral" });
+      }
+      // rev6 Tier B: pejalan ke-4 melintas S7b (f1400-1430) — (-6,0,28)→
+      // (6,0,28): melintas frame S7b dari kiri ke kanan. KOREKSI rev5:
+      // 3 pejalan lama (z≈40) ternyata DI LUAR frame S7b (34° off-axis —
+      // kamera (18,14,44) menatap (0,2,26): bingkai tanah hanya z≈20-32);
+      // crosser ini di z=28 (di dalam bingkai, terverifikasi hitung) sehingga
+      // S7b BENAR-BENAR punya karakter (QA-P32). "Dekat lensa" tak mungkin
+      // harfiah — kamera 14 m di atas tanah; z=28 = posisi tanah terdekat
+      // yang masih di frame.
+      const uCross7 = smooth(clamp01s((f - 1400) / 30));
+      put({ i: 74, o: FOLK[3], okey: "f3" }, -6 + 12 * uCross7, 0, 28, { mode: "stroll", phase: q(((t * 0.8 + 0.5) % 1), 120), expr: "sad" });
+      // rev6 Tier B: fxSmear selama whip-pan 90° S7a (f1330-1342, 12f).
+      if (f >= 1330 && f < 1342) {
+        out.fx.push({ key: `smear7-${f}`, cw: 400, ch: 200, draw: (p: Pen) => fxSmear(p, (f - 1330) / 12, 0, 300), x: 0, y: 3, z: 20, w: 12, h: 3, soft: true });
       }
       // P8 restudy P3 (checklist butir 5): asap/uap bergelombang dari garis
       // api (fxLines "steam", intensitas 2) — efek menempel sumber (0,3,20).
@@ -306,9 +368,12 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
         put({ i: 81, o: TRI[0], okey: "tri0" }, -16.5 - 1.0 * uIn, 0, 38.5 - 1.3 * uIn, { mode: "stroll", phase: q(((t * 0.8 + 0.173 + 0.5) % 1), 120), expr: "nervous" });
         put({ i: 82, o: TRI[1], okey: "tri1" }, -19.5 + 1.0 * uIn, 0, 38.8 - 1.6 * uIn, { mode: "stroll", phase: q(((t * 0.8 + 0.173) % 1), 120), expr: "nervous", point: true, pointK: kCurve(f, 1520) });
       }
-      // fuse spark at the doorway, f1520-1557 (just before the S8b blast cut)
-      if (f >= 1520 && f < 1557) {
-        out.fx.push({ key: `spark${q(clamp01s((f - 1520) / 37), 12)}`, cw: 256, ch: 256, draw: (p: Pen) => fxBurst(p, q(clamp01s((f - 1520) / 37), 12), "#ffe9a8", 6, 18, 90), x: -18.2, y: 0.6, z: 39.2, w: 2.2, h: 2.2, soft: true });
+      // rev6: percikan sumbu MENGIKUTI fuseSpark(f) (story.ts) — nyala penuh
+      // f1456-1557 (101f, 0,15 m/f). Dulu: billboard statis di titik nyala
+      // (-18,2,39,2) f1520-1557 — percikan sudah berjalan 4,4 m darinya.
+      if (f >= 1456 && f < 1557) {
+        const sp = fuseSpark(f);
+        out.fx.push({ key: `spark${q(clamp01s((f - 1456) / 101), 12)}`, cw: 256, ch: 256, draw: (p: Pen) => fxBurst(p, q(clamp01s((f - 1456) / 101), 12), "#ffe9a8", 6, 18, 90), x: sp[0], y: 0.6, z: sp[2], w: 2.2, h: 2.2, soft: true });
       }
       const b = blastAt(t);
       if (b > 0.02) {
@@ -328,13 +393,16 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
       // Darma CALLBACK: same outfit/seed/scale/framing as shot 1, now calm.
       put({ i: 11, o: DARMA, okey: "darma" }, ...DARMA_HILL_POS, { mode: "stand", expr: "relief", headTilt: -0.15, mouth: mouthFor(t, f, "relief") }, 1.5);
       put({ i: 92, o: FOLK[4], okey: "f4" }, 2, 5, 66, { mode: "stand", expr: "relief_open", headTilt: -0.15 });
-      put({ i: 93, o: KID, okey: "kid" }, 0, 5, 62, { mode: "stand", expr: "smile", wave: 0.5 + 0.5 * Math.sin(t * 6) }, 0.72);
+      put({ i: 93, o: KID, okey: "kid" }, 0, 5, 62, { mode: "stand", expr: "smile", wave: 0.5 + 0.75 * Math.sin(t * 6) }, 0.72); // rev6 Tier B: amplitudo wave ×1,5
       put({ i: 94, o: PARENT, okey: "par" }, 4, 5, 64, { mode: "stand", expr: "smile", headTilt: -0.15 });
       // a youth humming the song (expr "whistle" = the closest the kit has)
       put({ i: 95, o: FOLK[1], okey: "f1" }, -2, 5, 64, { mode: "stand", expr: "whistle", headTilt: -0.15 });
       // P8 restudy P3 (checklist butir 5): kilau pagi (fxSparkle, intensitas 1)
       // — cahaya pagi menembus asap di bukit (0,7,64).
+      // rev6 Tier B: sparkle 1→3 titik kilau pagi (fase offset agar tidak serentak).
       out.fx.push({ key: `sparkle${q(((t * 0.2) % 1), 30)}`, cw: 300, ch: 300, draw: (p: Pen) => fx(p, "sparkle", q(((t * 0.2) % 1), 30), 1), x: 0, y: 7, z: 64, w: 6, h: 4, soft: true });
+      out.fx.push({ key: `sparkle2-${q(((t * 0.2 + 0.33) % 1), 30)}`, cw: 300, ch: 300, draw: (p: Pen) => fx(p, "sparkle", q(((t * 0.2 + 0.33) % 1), 30), 1), x: -3, y: 7, z: 62, w: 5, h: 3, soft: true });
+      out.fx.push({ key: `sparkle3-${q(((t * 0.2 + 0.66) % 1), 30)}`, cw: 300, ch: 300, draw: (p: Pen) => fx(p, "sparkle", q(((t * 0.2 + 0.66) % 1), 30), 1), x: 3, y: 7, z: 66, w: 5, h: 3, soft: true });
       break;
     }
     case 10: { // Bandung today: modern street, a waving kid + strolling visitors (CTA, no text)
@@ -346,7 +414,13 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
       const uOld10 = smooth(clamp01s((f - 1830) / 40));
       put({ i: 100, o: DARMA, okey: "darma" }, -1, 0, 13, { mode: "stand", expr: "smile", headTilt: -0.1 + 0.15 * uOld10, look: -0.3 * uOld10, tilt: 1.2 * uOld10 }, 1.5);
       put({ i: 101, o: KID, okey: "kid" }, 3, 0, 10, { mode: "stand", expr: "laugh", wave: 0.5 + 0.5 * Math.sin(t * 8) }, 0.72);
-      put({ i: 102, o: FOLK[2], okey: "f2" }, -2, 0, 12, { mode: "stroll", phase: q(((t * 0.7) % 1), 120), expr: "smile" });
+      // rev6 Tier B: FOLK[2] BERJALAN (bukan stroll di tempat) — (2,0,12)→
+      // (-2,0,12) sepanjang S10a (4 m / 110f = 1,1 m/dtk, cocok fase stroll
+      // 0,7 Hz — tanpa foot-slide): masuk dari luar frame kanan, melintas di
+      // belakang Darma tua (z=12 vs Darma z=13 — tidak menutupi wajah),
+      // di tengah frame ~f1840-1870, lalu terus ke barat (cut ke S10b).
+      const uWalk10 = smooth(clamp01s((f - 1783) / 110));
+      put({ i: 102, o: FOLK[2], okey: "f2" }, 2 - 4 * uWalk10, 0, 12, { mode: "stroll", phase: q(((t * 0.7) % 1), 120), expr: "smile" });
       put({ i: 103, o: FOLK[5], okey: "f5" }, 7, 0, 8, { mode: "stand", expr: "grin" });
       put({ i: 104, o: PARENT, okey: "par" }, -5, 0, 9, { mode: "stand", expr: "smile" });
       break;

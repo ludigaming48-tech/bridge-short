@@ -24,7 +24,7 @@ import { LIGHTS, LOOK, LightPreset } from "../bridge/lights";
 import { TONE, CHAR, untone } from "../bridge/shade";
 import { NOINK, noInkFallback } from "../bridge/ink";
 import { Pool, Actor, Fx, bandungStage } from "./cast";
-import { FPS, SHOTS, SHOT_STARTS_S, SHOP_POS, camAt, fireAt, blastAt, smooth, clamp01, evacSlot, V3, ShotDef } from "./story";
+import { FPS, SHOTS, SHOT_STARTS_S, SHOP_POS, camAt, fireAt, blastAt, fuseSpark, smooth, clamp01, evacSlot, V3, ShotDef } from "./story";
 
 const KENNEY = ["tree_oak", "tree_default", "tree_detailed", "tree_cone", "tree_fat", "plant_bushDetailed", "plant_bush", "lantern", "cart", "stall-green", "stall-red"];
 let kitP: Promise<Kit> | null = null;
@@ -110,6 +110,9 @@ export class BandungWorld {
   private torchLight: THREE.PointLight;
   private debris: THREE.Mesh[] = [];
   private cart: THREE.Object3D | null = null;
+  private fuseCord: THREE.Mesh | null = null; // rev6: sumbu S8 (depot → jalan)
+  private fuseSparkMesh: THREE.Mesh | null = null; // rev6: percikan berjalan di sumbu
+  private car10: THREE.Group | null = null; // rev6: mobil S10 (melintas jalan)
   private fireGlow = new THREE.Group();
   private fireMat: THREE.MeshBasicMaterial;
   private smoke = new THREE.Group();
@@ -232,6 +235,11 @@ export class BandungWorld {
     for (let gx = -44; gx <= 44; gx += 8) {
       for (const gz of [-36, -28, -20, -12, 12, 20, 28, 36]) {
         if (Math.abs(gx) < 5 && gz > 10) continue; // evacuation road gap
+        // rev6 (R3 gate: S3 VOID — rumah grid(-12,-12) menutup kedua pria
+        // dengan PINTU gelapnya (0,07 m di depan bidang British), rumah
+        // grid(-4,-12) menutup jam S3b): dua grid ini DIHAPUS dari loop.
+        // hi++ tetap jalan agar hash rumah-rumah lain TIDAK bergeser.
+        if ((gx === -12 && gz === -12) || (gx === -4 && gz === -12)) { hi++; continue; }
         if (hh(gx * 3 + gz, 1) < 0.25) continue;
         const w = 4 + hh(hi, 2) * 2.5, h = 3 + hh(hi, 3) * 1.5, d = w * 0.8;
         const x = gx + (hh(hi, 4) - 0.5) * 3, z = gz + (hh(hi, 5) - 0.5) * 2;
@@ -338,6 +346,10 @@ export class BandungWorld {
       }
       const roof = new THREE.Mesh(new THREE.ConeGeometry(5.2, 2.2, 4), M.roof);
       roof.position.set(14, 4.7, 18); roof.rotation.y = Math.PI / 4; roof.castShadow = true; this.pavilion.add(roof);
+      // rev6 Tier B: tiang foreground S4a — (11,9,0,10): tepi kanan-bawah
+      // bingkai S4a (kamera (7,3,7)→(14,1,5,18)), 0,4× jarak fokus.
+      const fgPost = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 4, 8), M.wood);
+      fgPost.position.set(11.9, 2, 10); fgPost.castShadow = true; this.pavilion.add(fgPost);
       const table = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.25, 16), M.wood);
       table.position.set(14, 0.85, 18); table.castShadow = true; this.pavilion.add(table);
       const tleg = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 0.85, 8), M.dark);
@@ -368,6 +380,18 @@ export class BandungWorld {
         const c = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), M.crate);
         c.position.set(x, y, z); c.rotation.y = (x * 7) % 1; c.castShadow = true; this.depot.add(c);
       }
+      // rev6 (R3 gate: S8fuse f1533 = dinding biru gelap, TIDAK ADA sumbu —
+      // "fuse" hanya billboard statis + insertCU; percikan sudah 4,4 m dari
+      // titik bingkai): sumbu DIBANGUN — silinder r=0,05, 15,4 m dari pintu
+      // (-18,0,5,37,5) ke (-9,0,5,25), kuning terang #ffd76a (basic, tak
+      // kena cahaya malam) + percikan bola r=0,12 yang berjalan di
+      // sepanjangnya (fuseSpark, story.ts — single source of truth).
+      const fuseDir = new THREE.Vector3(9, 0, -12.5).normalize();
+      const fuse = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 15.4, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffd76a") }));
+      fuse.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), fuseDir);
+      fuse.position.set(-13.5, 0.5, 31.25); this.depot.add(fuse); this.fuseCord = fuse;
+      const spark = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffe9a8") }));
+      spark.position.set(-18, 0.5, 37.5); this.depot.add(spark); this.fuseSparkMesh = spark;
     }
     R.add(this.depot);
 
@@ -433,8 +457,17 @@ export class BandungWorld {
     // timeline = pembuka S8 (lompatan waktu P24), f1456-1555 (3,31 dtk, berakhir
     // tepat sebelum cut ledakan f1557).
     flatPlate("plate1946", ["1946"], 8, 2, -18, 0.35, 5, 233, 300);
-    flatPlate("plateBoundary", ["GARIS BATAS"], 14, 3.5, 18, 0.35, 5, 440, 490);
-    standingPlate("plateUltimatum", ["11 KM", "24 MARET"], 2.0, 1.0, -16.5, 1.6, -16, 0.83, 545, 625);
+    // rev6 (R3 gate: "GARIS BATAS" tak pernah penuh — papan 14 m di (18,5):
+    // pusat ~14° off-axis kamera S2c, punch zoom mendorongnya keluar):
+    // papan BARU 10x2,5 m di (8,0.35,2) — ~5,7° off-axis, rentang 1,3°..10,1°
+    // (setengah-h ~13,4°) — muat penuh di frame S2c.
+    flatPlate("plateBoundary", ["GARIS BATAS"], 10, 2.5, 8, 0.35, 2, 440, 490);
+    // rev6 (R3 gate: papan "11 KM"/"24 MARET" di (-16,5,-16) hanya terbaca
+    // "11 K"/"24 MA" — terpotong tepi kiri S3a): papan BARU 1,6x0,8 m di
+    // (-9,6,1,8,-12,3) — di samping jam (kanan jam di S3b), jendela 545-660
+    // (115f = 3,83 dtk ≤ P21 4 dtk); 27° off-axis di S3a = di luar frame
+    // (tidak mengganggu dua pria), penuh di S3b (rentang -0,8°..+12,2°).
+    standingPlate("plateUltimatum", ["11 KM", "24 MARET"], 1.6, 0.8, -9.6, 1.8, -12.3, 0.83, 545, 660);
     standingPlate("plateEvac", ["SELATAN", "200.000"], 3.0, 1.5, 4, 1.9, 40, 3.65, 870, 930);
     flatPlate("plate12km", ["12 KM"], 16, 4, 0, 1.5, 20, 1313, 1370);
     standingPlate("plateTimeline", ["24 MAR 1946", "→ 10 JUL 1946"], 2.4, 1.2, -20.5, 2.0, 38.0, 1.22, 1456, 1555);
@@ -457,26 +490,35 @@ export class BandungWorld {
     this.shockRing = new THREE.Mesh(shGeo, this.shockMat);
     this.shockRing.position.set(-18, 0.5, 34); this.shockRing.layers.set(NOINK); R.add(this.shockRing);
 
-    // ---- P8 H7: ember streaks (S6 shop wall + S8 depot door) — 24 line
+    // ---- P8 H7: ember streaks (S6 shop wall + S8 depot door) — 36 line
     // streaks each, positions recomputed per frame in update() (pure function
     // of f: burst ~0,5 dtk berulang dari titik kontak, pola referensi §3.5).
     // rev5: 12→24 streak (desain Tier A).
+    // rev6 (R3 gate: ~1 streak S6a, ~6-10 S7a/S8b — asal di BIDANG dinding
+    // (z=6,5 / z=37) + streak TERBANG keluar frame (jarak asal→segmen 2,5-6,5 m
+    // vs bingkai CU ~2,6 m)): 24→36 streak, warna #ffcf5a→#ffe066 (lebih
+    // terang/kontras), opacity 1,0, emberPose di-rewrite (kipas di bidang
+    // menghadap kamera + asal di DEPAN permukaan + sp per ukuran bingkai).
     const emberGeo = (n: number) => {
       const g = new THREE.BufferGeometry();
       g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 2 * 3), 3));
       return g;
     };
-    const emberMat = new THREE.LineBasicMaterial({ color: new THREE.Color("#ffcf5a"), transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending });
-    this.embers6 = new THREE.LineSegments(emberGeo(24), emberMat);
+    const emberMat = new THREE.LineBasicMaterial({ color: new THREE.Color("#ffe066"), transparent: true, opacity: 1.0, blending: THREE.AdditiveBlending });
+    this.embers6 = new THREE.LineSegments(emberGeo(36), emberMat);
     this.embers6.frustumCulled = false; R.add(this.embers6);
-    this.embers7 = new THREE.LineSegments(emberGeo(24), emberMat);
+    this.embers7 = new THREE.LineSegments(emberGeo(36), emberMat);
     this.embers7.frustumCulled = false; R.add(this.embers7);
-    this.embers8 = new THREE.LineSegments(emberGeo(24), emberMat);
+    this.embers8 = new THREE.LineSegments(emberGeo(36), emberMat);
     this.embers8.frustumCulled = false; R.add(this.embers8);
-    // P8 P25: debris/serpihan ledakan S8 (14 bongkah gelap, balistik dari pintu)
-    const debrisMat = new THREE.MeshBasicMaterial({ color: new THREE.Color("#2a2018") });
+    // P8 P25: debris/serpihan ledakan S8 (14 bongkah, balistik dari pintu)
+    // rev6 (R3 gate: ~3-4 terlihat, gelap #2a2018 + 0,28 m + setengah terbang
+    // ke utara masuk depot lalu hilang): 0,45 m, #6a4a2a (coklat terang —
+    // kontras di dinding biru-abu), arah dz = 37+|sin a|·sp·0,7·age (keluar
+    // SEMUA ke selatan/tenggara/barat-daya — 14/14 tetap terlihat).
+    const debrisMat = new THREE.MeshBasicMaterial({ color: new THREE.Color("#6a4a2a") });
     for (let i = 0; i < 14; i++) {
-      const d = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.28), debrisMat);
+      const d = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.45), debrisMat);
       d.frustumCulled = false; d.castShadow = true; R.add(d); this.debris.push(d);
     }
 
@@ -502,14 +544,18 @@ export class BandungWorld {
     // rev5: smokeMat di-hoist ke field (napas opacity di update) + grup
     // smoke6 terpisah utk S6 (2 kolom di atas toko); userData.bx = x dasar
     // utk drift per-shot di update().
+    // rev6 (R3 gate: "12 KM" tertutup 4 kolom asap hitam S7a — kolom (5,26)
+    // & (-8,32) berdiri TEPAT di atas papan (x -8..8)): kolom digeser ke
+    // (12,26) & (-14,32) (siluet ±2 m di LUAR rentang x papan, z tetap —
+    // masih di area api); smoke6 2→4 kolom (napas asap S6a lebih hidup).
     this.smokeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color("#5a5650"), transparent: true, opacity: 0.32, depthWrite: false });
     const smokeMat = this.smokeMat;
-    for (const [x, z, r] of [[-20, 20, 1.6], [5, 26, 2.0], [18, 16, 1.4], [-8, 32, 1.8]] as const) {
+    for (const [x, z, r] of [[-20, 20, 1.6], [12, 26, 2.0], [18, 16, 1.4], [-14, 32, 1.8]] as const) {
       const col = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.7, r, 20, 10), smokeMat);
       col.position.set(x, 10, z); col.userData.bx = x; this.smoke.add(col);
     }
     R.add(this.smoke);
-    for (const [x, z, r] of [[-6, 15, 1.6], [8, 15, 1.8]] as const) {
+    for (const [x, z, r] of [[-6, 15, 1.6], [8, 15, 1.8], [-3, 11, 1.5], [4, 11, 1.7]] as const) {
       const col = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.7, r, 20, 10), smokeMat);
       col.position.set(x, 10, z); col.userData.bx = x; this.smoke6.add(col);
     }
@@ -561,7 +607,8 @@ export class BandungWorld {
         wheel.rotation.x = Math.PI / 2; wheel.position.set(wx, 0.34, wz); car.add(wheel);
       }
       car.position.set(-3.5, 0, 5); car.rotation.y = 0.15;
-      this.modern.add(car);
+      this.modern.add(car); this.car10 = car; // rev6 Tier B: mobil MELINTAS
+      // jalan S10b f1910-1940 (x -10→+10) — animasi di update().
     }
   }
 
@@ -602,10 +649,14 @@ export class BandungWorld {
     sc.left = -Rr; sc.right = Rr; sc.top = Rr; sc.bottom = -Rr; sc.near = 20; sc.far = 480; sc.updateProjectionMatrix();
     this.sun.shadow.bias = L.bias; this.sun.shadow.normalBias = L.normalBias * (Rr / 12);
     this.fill.intensity = 0;
-    if (s.night) { this.hemi.intensity = L.hemiI * 0.45; this.sun.intensity = L.sunI * 0.4; }
+    // rev6 (R3 gate: jreng mode GELAP — lum_mean <120 di 18/25, f1533 43,9):
+    // angkat cahaya malam (hemi ×0,45→×0,7, sun ×0,4→×0,6) + S8 ×0,55→×0,75.
+    // Mood malam TETAP (bukan siang) — langit tetap gelap, api tetap sumber
+    // terang utama; verifikasi di stills uji.
+    if (s.night) { this.hemi.intensity = L.hemiI * 0.7; this.sun.intensity = L.sunI * 0.6; }
     // P8 P24: S8 dibuka lebih gelap/dingin dari S7 (palet putus di lompatan
     // Mar 1946 -> 10 Jul 1946); ledakan putih + timeline jadi penandanya.
-    if (id === 8) { this.hemi.intensity *= 0.55; this.sun.intensity *= 0.55; }
+    if (id === 8) { this.hemi.intensity *= 0.75; this.sun.intensity *= 0.75; }
     TONE.uLitCol.value.set(...L.lit); TONE.uShadeCol.value.set(...L.shade); TONE.uShadeLift.value.set(...L.lift);
     TONE.uLambert.value = L.lambert; TONE.uSideK.value = L.sideK; TONE.uTerm.value = L.term; TONE.uBounce.value.set(...LOOK[s.light].bounce); TONE.uSat.value = LOOK[s.light].sat;
     CHAR.uCharTint.value.set(...L.charTint); CHAR.uCharShade.value = L.charShade; CHAR.uGrad.value = L.charGrad;
@@ -641,15 +692,18 @@ export class BandungWorld {
       this.fireMat.opacity = 0.55 * fire;
       this.fireGlow.scale.y = 0.4 + fire;
     }
-    this.smoke.visible = id === 7 || id === 9;
+    // rev6: asap juga di S8 (S8b butuh asap ledakan) + drift 0,15→0,6 m/dtk
+    // (R3 gate: drift 0,15 m/dtk ≈ 1-2 px dari aerial — TIDAK TERBUKTI) +
+    // napas opacity 0,32±0,15 (dulu ±0,08 — terlalu halus).
+    this.smoke.visible = id === 7 || id === 9 || id === 8;
     this.smoke6.visible = id === 6;
     // rev5: asap hanyut +x 0,15 m/dtk + opacity bernapas (0,32±0,08).
     // Drift dari shot-start agar kolom tidak "melompat" saat cut masuk.
     if (this.smoke.visible || this.smoke6.visible) {
       const dt = t - SHOT_STARTS_S[id - 1];
-      for (const col of this.smoke.children) col.position.x = (col.userData.bx as number) + 0.15 * dt;
-      for (const col of this.smoke6.children) col.position.x = (col.userData.bx as number) + 0.15 * dt;
-      this.smokeMat.opacity = 0.32 + 0.08 * Math.sin(t * 0.8);
+      for (const col of this.smoke.children) col.position.x = (col.userData.bx as number) + 0.6 * dt;
+      for (const col of this.smoke6.children) col.position.x = (col.userData.bx as number) + 0.6 * dt;
+      this.smokeMat.opacity = 0.32 + 0.15 * Math.sin(t * 0.8);
     }
     this.boundaryMesh.visible = id === 2;
     if (this.boundaryMesh.visible) this.boundaryMat.opacity = 0.5 + 0.2 * Math.sin(t * 3);
@@ -657,9 +711,11 @@ export class BandungWorld {
     // rev5: garis api BERNAPAS — opacity 0,75·fire·(0,9+0,1·sin(t·5)) +
     // lebar glow ±8% via scale.z (geometri di-rotateX(−π/2): lebar 3,2 m
     // memetakan ke sumbu Z dunia — scale.y SALAH di sini).
+    // rev6 (R3 gate: napas api ±2% kuning — TIDAK TERBUKTI, butuh ±10%):
+    // opacity (0,85+0,15·sin) + lebar ±15%.
     if (this.fireLineMesh.visible) {
-      this.fireLineMat.opacity = 0.75 * fire * (0.9 + 0.1 * Math.sin(t * 5));
-      this.fireLineMesh.scale.z = 1 + 0.08 * Math.sin(t * 5);
+      this.fireLineMat.opacity = 0.75 * fire * (0.85 + 0.15 * Math.sin(t * 5));
+      this.fireLineMesh.scale.z = 1 + 0.15 * Math.sin(t * 5);
     }
     this.blastMat.opacity = blast;
     this.blastSprite.scale.setScalar(4 + blast * 34);
@@ -670,7 +726,11 @@ export class BandungWorld {
     if (routeOn) this.routeMat.opacity = 0.45 + 0.2 * Math.sin(t * 3);
     this.shockRing.visible = blast > 0.02;
     if (this.shockRing.visible) {
-      this.shockRing.scale.setScalar(4 + blast * 34);
+      // rev6 Tier B: pulsa KEDUA (Gaussian di blast u≈0,5, +10) — gelombang
+      // kejut berdenyut, bukan sekali mengembang lalu mati.
+      const bu = blast > 0 ? Math.min(1, (t - (SHOT_STARTS_S[7] + 101 / FPS)) / 3.5) : 0;
+      const pulse2 = 10 * Math.exp(-(((bu - 0.5) / 0.15) ** 2));
+      this.shockRing.scale.setScalar(4 + blast * 34 + pulse2);
       this.shockMat.opacity = Math.min(1, blast * 1.4);
     }
     // P8 P25: debris — bongkah balistik dari pintu gudang selama ledakan S8b
@@ -680,27 +740,57 @@ export class BandungWorld {
       d.visible = id === 8 && blast > 0.02;
       if (!d.visible) continue;
       const a = i * 2.399, sp = 6 + (i % 3) * 3, vy = 5 + (i % 4) * 2;
-      const dx = -18 + Math.cos(a) * sp * blastAge, dz = 37 + Math.sin(a) * sp * 0.7 * blastAge;
+      // rev6: dz = 37+|sin a|·sp·0,7·age — keluar SEMUA ke selatan (dulu sin a
+      // negatif → setengah bongkah terbang ke utara masuk depot lalu hilang).
+      const dx = -18 + Math.cos(a) * sp * blastAge, dz = 37 + Math.abs(Math.sin(a)) * sp * 0.7 * blastAge;
       d.position.set(dx, Math.max(0.2, 2.5 + vy * blastAge - 4.9 * blastAge * blastAge), dz);
       d.rotation.set(blastAge * (i + 1), blastAge * (i + 2), 0);
     }
-    const emberPose = (lines: THREE.LineSegments, ox: number, oy: number, oz: number, on: boolean, dyMax = 2.2, spMod = 0) => {
+    // rev6: emberPose di-rewrite — streak TIDAK lagi terbang radial menjauhi
+    // asal (dulu segmen duduk 2,5-6,5 m dari asal = di luar bingkai CU) tapi
+    // mengipasi di BIDANG MENGHADAP KAMERA ("face": dx=cos θ, dy=sin θ·0,9,
+    // dz=dzK·r — S6/S8) atau DATAR ("flat": dx=cos θ, dz=sin θ, dy kecil —
+    // S7 aerial). Jarak asal→segmen = sp·age (sp per ukuran bingkai: S6
+    // 1,2-2,4 (CU ~2,6 m), S7 3,5-7,0 (aerial ~43 m), S8 2,5-5,5
+    // (wide ~22 m)); panjang segmen 0,6×jarak + 0,15. S6 kipas 280°
+    // (fanStart -20° — kerucut lurus-bawah tersembunyi di balik tubuh Darma).
+    // dzK: -0,35 (S6 — kamera di utara dinding toko) / +0,35 (S8 — kamera di
+    // selatan pintu gudang). sp tersebar golden-ratio (deterministik).
+    const emberPose = (lines: THREE.LineSegments, ox: number, oy: number, oz: number, on: boolean, mode: "face" | "flat", spMin: number, spMax: number, fanStart = 0, fanSpan = Math.PI * 2, dyMax = 2.2, dzK = -0.35) => {
       lines.visible = on;
       if (!on) return;
       const pos = (lines.geometry.getAttribute("position") as THREE.BufferAttribute).array as Float32Array;
-      const n = pos.length / 6; // jumlah streak = geometri (24, rev5)
+      const n = pos.length / 6; // jumlah streak = geometri (36, rev6)
       for (let i = 0; i < n; i++) {
-        const a = (i / n) * Math.PI * 2 + 0.7, sp = 2.5 + (i % 4) + spMod;
+        const th = fanStart + (i / n) * fanSpan;
+        const sp = spMin + ((i * 0.6180339887) % 1) * (spMax - spMin);
         const age = ((t * 2 + i * 0.13) % 0.5) / 0.5; // burst ~0,5 dtk berulang
-        const dx = Math.cos(a) * sp * age, dy = dyMax * age - 1.1 * age * age, dz = Math.sin(a) * sp * age;
+        const r = sp * age;
+        const dx = Math.cos(th) * r;
+        const dy = mode === "face" ? Math.sin(th) * 0.9 * r : (dyMax * age - 1.1 * age * age) * 0.4;
+        const dz = mode === "face" ? dzK * r : Math.sin(th) * r;
+        const m = Math.hypot(dx, dy, dz) || 1;
+        const len = 0.6 * r + 0.15;
         pos[i * 6] = ox + dx; pos[i * 6 + 1] = oy + dy; pos[i * 6 + 2] = oz + dz;
-        pos[i * 6 + 3] = ox + dx * 1.25; pos[i * 6 + 4] = oy + dy * 1.25 + 0.12; pos[i * 6 + 5] = oz + dz * 1.25;
+        pos[i * 6 + 3] = ox + dx + (dx / m) * len; pos[i * 6 + 4] = oy + dy + (dy / m) * len; pos[i * 6 + 5] = oz + dz + (dz / m) * len;
       }
       (lines.geometry.getAttribute("position") as THREE.BufferAttribute).needsUpdate = true;
     };
-    emberPose(this.embers6, 0.5, 2.2, 6.5, id === 6 && fire > 0.05);
-    emberPose(this.embers7, 0, 1.5, 20, id === 7 && fire > 0.05, 3.0, 1); // rev5 S7: dy 3,0 + sp 3,5–6,5 (laut api — bara menyebar lebih jauh)
-    emberPose(this.embers8, -18, 2.5, 37, id === 8 && blast > 0.02);
+    emberPose(this.embers6, 0.5, 2.2, 5.9, id === 6 && fire > 0.05, "face", 1.2, 2.4, -Math.PI / 9, (Math.PI * 14) / 9);
+    emberPose(this.embers7, 0, 1.5, 20, id === 7 && fire > 0.05, "flat", 3.5, 7.0);
+    emberPose(this.embers8, -18, 2.5, 37.8, id === 8 && blast > 0.02, "face", 2.5, 5.5, 0, Math.PI * 2, 2.2, 0.35);
+    // rev6: sumbu S8 — tali terlihat selama S8 sebelum ledakan (f<1557),
+    // percikan berjalan di sepanjangnya f1456-1557 (fuseSpark, story.ts).
+    if (this.fuseCord) this.fuseCord.visible = id === 8 && f < 1557;
+    if (this.fuseSparkMesh) {
+      this.fuseSparkMesh.visible = id === 8 && f >= 1456 && f < 1557;
+      if (this.fuseSparkMesh.visible) { const sp = fuseSpark(f); this.fuseSparkMesh.position.set(sp[0], 0.5, sp[2]); }
+    }
+    // rev6 Tier B: mobil S10b melintas jalan f1910-1940 (x -10→+10, z=5).
+    if (this.car10) {
+      this.car10.visible = id === 10;
+      if (this.car10.visible) this.car10.position.x = -10 + 20 * smooth(clamp01((f - 1910) / 30));
+    }
     // fire light: shop (S6) / city centre (S7) / depot (S8); flicker pola obor
     const flick = 0.8 + 0.2 * Math.sin(t * 9) + 0.1 * Math.sin(t * 23);
     if (id === 6) { this.fireLight.position.set(0.5, 3, 7); this.fireLight.intensity = 60 * fire * flick; }

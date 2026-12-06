@@ -24,11 +24,40 @@ import { BlendFunction, BloomEffect, ToneMappingEffect, ToneMappingMode } from "
 import { BandungWorld, loadKit } from "./world";
 import { InkPass, noInkFallback } from "../bridge/ink";
 import { LensBlur, GrainEffect } from "../bridge/lensblur";
-import { GradeEffect, GRADES, GRADE_STRENGTH, gradeFor } from "../bridge/grade";
+import { GradeEffect, gradeOf, type GradeParams, type GradeLight } from "../bridge/grade";
 import { Kit } from "../bridge/build";
 import { TOTAL, SHOTS, layersAt, dofAt } from "./story";
 
 export const BANDUNG_FRAMES = TOTAL;
+
+// ---- rev6 GRADE re-fit (LOKAL #8 — shared grade.ts/lights.ts TIDAK disentuh).
+// R3 gate: jreng mode GELAP + KONTRAS RENDAH (lum_mean ≥120: 7/25,
+// P5–P95 ≥180: 6/25). GRADE_DAY ~0,65 di brief = nilai KOMENTAR lama
+// (GRADE_STRENGTH kini 1) — re-fit NYATA: angkat mid-curve (DAY2 0,60→0,68,
+// GOLDEN2 0,54→0,62 — bayangan tetap ditekan, tengah naik) + sat tengah
+// (DAY2 1,05→1,12, GOLDEN2 1,12→1,18). Target: lum_mean ≥120 & P5–P95 ≥180
+// di stills uji. Bila stills uji masih gelap → naikkan lagi (bukan asumsi).
+const P8_DAY: GradeParams = {
+  ky: [0, 0.08, 0.26, 0.68, 0.87, 0.96, 1],
+  sat: [1.0, 1.12, 1.05],
+  tintS: [-0.01, 0.002], tintM: [0, 0], tintH: [0, 0],
+  vig: [0.12, 0.45],
+};
+const P8_GOLDEN: GradeParams = {
+  ky: [0, 0.07, 0.24, 0.62, 0.84, 0.95, 1],
+  sat: [1.0, 1.18, 1.2],
+  tintS: [-0.01, 0.004], tintM: [-0.006, 0.002], tintH: [-0.012, 0.006],
+  vig: [0.2, 0.4],
+};
+const P8_GRADES: Record<"day" | "golden", GradeParams> = { day: P8_DAY, golden: P8_GOLDEN };
+/** Lokal #8 — pemetaan light→preset sama seperti gradeOf bersama
+ *  (dusk/indoor → golden, night/storm → day), preset + amount lokal. */
+const gradeForP8 = (fx: GradeEffect, light: GradeLight) => {
+  const g = gradeOf(light);
+  const tag = fx as unknown as { _light?: string };
+  if (tag._light !== g) { fx.set(P8_GRADES[g]); tag._light = g; }
+  fx.amount = 1;
+};
 
 type PostToggles = { ink: boolean; lens: boolean; pre: boolean; bloom: boolean; grade: boolean; grain: boolean };
 const toggles = (): PostToggles => ({ ink: true, lens: true, pre: true, bloom: true, grade: true, grain: false, ...((getInputProps() as { post?: Partial<PostToggles> }).post ?? {}) });
@@ -61,7 +90,7 @@ const Inner: React.FC<{ id: number; kit: Kit }> = ({ id, kit }) => {
     lens: new LensBlur({ maxCoC: 24, nearScale: 1.2 }),
     bloom: makeBloom(),
     tone: new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL }),
-    grade: new GradeEffect(GRADES.day, GRADE_STRENGTH.day),
+    grade: new GradeEffect(P8_DAY, 1),
     grain: new GrainEffect({ amount: 0.025, cellPx: 1.5 }),
   }), [camera, scene]);
   const post = useMemo(() => {
@@ -83,7 +112,7 @@ const Inner: React.FC<{ id: number; kit: Kit }> = ({ id, kit }) => {
   if (d.focus) fpt.set(...d.focus(f)); else fpt.copy(target);
   fx.lens.focus = Math.max(0.3, fpt.sub(cam.position).dot(fwd));
   fx.lens.cInf = d.cInf;
-  gradeFor(fx.grade, SHOTS[id - 1].light);
+  gradeForP8(fx.grade, SHOTS[id - 1].light);
   fx.grain.seed = f;
   return (
     <>
