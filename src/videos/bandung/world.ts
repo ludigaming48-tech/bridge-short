@@ -322,17 +322,21 @@ export class BandungWorld {
       }
       // wall clock on a post beside the table — hands just before midnight
       // (the ultimatum deadline, shot 3 second angle)
-      const clockPost = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 3.2, 6), M.wood);
-      clockPost.position.set(-10.8, 1.6, -11.8); this.tent.add(clockPost);
+      // rev6 (stills uji f605: tiang 3,2 m menembus PUSAT piringan — jarum
+      // tersembunyi di balik tiang; jarum 7 cm terlalu tipis): tiang DIPENDEK
+      // jadi 2,2 m (ujung di tepi bawah piringan y=2,2 — menopang jam dari
+      // bawah, tidak menutupi muka) + jarum DILEBARKAN (0,07/0,08→0,12).
+      const clockPost = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 2.2, 6), M.wood);
+      clockPost.position.set(-10.8, 1.1, -11.8); this.tent.add(clockPost);
       const cg = new THREE.Group();
       cg.position.set(-10.8, 3.2, -11.8); cg.rotation.y = Math.PI / 4;
       const rim = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.1, 24), M.dark);
       rim.rotation.x = Math.PI / 2; rim.position.z = -0.03; cg.add(rim);
       const face = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.92, 0.12, 24), M.clockFace);
       face.rotation.x = Math.PI / 2; cg.add(face);
-      const minHand = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.75, 0.05), M.dark);
+      const minHand = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.75, 0.05), M.dark);
       minHand.position.set(0, 0.32, 0.09); cg.add(minHand);
-      const hourHand = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.5, 0.05), M.dark);
+      const hourHand = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, 0.05), M.dark);
       hourHand.position.set(-0.1, 0.2, 0.09); hourHand.rotation.z = 0.35; cg.add(hourHand);
       this.tent.add(cg);
     }
@@ -382,16 +386,19 @@ export class BandungWorld {
       }
       // rev6 (R3 gate: S8fuse f1533 = dinding biru gelap, TIDAK ADA sumbu —
       // "fuse" hanya billboard statis + insertCU; percikan sudah 4,4 m dari
-      // titik bingkai): sumbu DIBANGUN — silinder r=0,05, 15,4 m dari pintu
-      // (-18,0,5,37,5) ke (-9,0,5,25), kuning terang #ffd76a (basic, tak
-      // kena cahaya malam) + percikan bola r=0,12 yang berjalan di
-      // sepanjangnya (fuseSpark, story.ts — single source of truth).
-      const fuseDir = new THREE.Vector3(9, 0, -12.5).normalize();
-      const fuse = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 15.4, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffd76a") }));
+      // titik bingkai): sumbu DIBANGUN — silinder r=0,05, 12,5 m dari
+      // (-18,0,5,50) ke pintu gudang (-18,0,5,37,5), kuning terang #ffd76a
+      // (basic, tak kena cahaya malam) + percikan bola r=0,12 yang berjalan
+      // di sepanjangnya (fuseSpark, story.ts — single source of truth).
+      // KOREKSI stills uji f1533: rute LURUS ke utara (dulu diagonal —
+      // kamera tracking menabrak rumah (−8,28)); arah DIBALIK (dulu menjauhi
+      // gudang — percikan HARUS tiba di pintu f1557 lalu ledakan).
+      const fuseDir = new THREE.Vector3(0, 0, -1);
+      const fuse = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 12.5, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffd76a") }));
       fuse.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), fuseDir);
-      fuse.position.set(-13.5, 0.5, 31.25); this.depot.add(fuse); this.fuseCord = fuse;
+      fuse.position.set(-18, 0.5, 43.75); this.depot.add(fuse); this.fuseCord = fuse;
       const spark = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffe9a8") }));
-      spark.position.set(-18, 0.5, 37.5); this.depot.add(spark); this.fuseSparkMesh = spark;
+      spark.position.set(-18, 0.5, 50); this.depot.add(spark); this.fuseSparkMesh = spark;
     }
     R.add(this.depot);
 
@@ -462,12 +469,12 @@ export class BandungWorld {
     // papan BARU 10x2,5 m di (8,0.35,2) — ~5,7° off-axis, rentang 1,3°..10,1°
     // (setengah-h ~13,4°) — muat penuh di frame S2c.
     flatPlate("plateBoundary", ["GARIS BATAS"], 10, 2.5, 8, 0.35, 2, 440, 490);
-    // rev6 (R3 gate: papan "11 KM"/"24 MARET" di (-16,5,-16) hanya terbaca
-    // "11 K"/"24 MA" — terpotong tepi kiri S3a): papan BARU 1,6x0,8 m di
-    // (-9,6,1,8,-12,3) — di samping jam (kanan jam di S3b), jendela 545-660
-    // (115f = 3,83 dtk ≤ P21 4 dtk); 27° off-axis di S3a = di luar frame
-    // (tidak mengganggu dua pria), penuh di S3b (rentang -0,8°..+12,2°).
-    standingPlate("plateUltimatum", ["11 KM", "24 MARET"], 1.6, 0.8, -9.6, 1.8, -12.3, 0.83, 545, 660);
+    // rev6 (stills uji f605: papan di (-9,6,-12,3) menutupi British + TRI[2]
+    // — papan 1,6 m di 7 m dari kamera S3b = 13° dari 27° lebar bingkai):
+    // papan PINDAH ke BAWAH jam (-10,8,1,0,-11,5) — di sumbu pandang S3b,
+    // di bawah piringan (y 0,6-1,4), tidak menutupi siapa pun; jendela tetap
+    // 545-660 (di S3a 27° off-axis = di luar bingkai, hanya terbaca di S3b).
+    standingPlate("plateUltimatum", ["11 KM", "24 MARET"], 1.6, 0.8, -10.8, 1.0, -11.5, 0.83, 545, 660);
     standingPlate("plateEvac", ["SELATAN", "200.000"], 3.0, 1.5, 4, 1.9, 40, 3.65, 870, 930);
     flatPlate("plate12km", ["12 KM"], 16, 4, 0, 1.5, 20, 1313, 1370);
     standingPlate("plateTimeline", ["24 MAR 1946", "→ 10 JUL 1946"], 2.4, 1.2, -20.5, 2.0, 38.0, 1.22, 1456, 1555);
@@ -505,20 +512,31 @@ export class BandungWorld {
       return g;
     };
     const emberMat = new THREE.LineBasicMaterial({ color: new THREE.Color("#ffe066"), transparent: true, opacity: 1.0, blending: THREE.AdditiveBlending });
+    // KOREKSI stills uji f1415: bara S7 ~5 terhitung (target ≥24) — 1px kuning
+    // pucat di atas oranye terang dari udara = tak kontras; busur naik hanya
+    // 0,44 m. embers7: material near-white #fff3b0 (percikan terpanas = putih)
+    // + 48 streak + busur naik s.d. ~1,2 m (dyMax 4,0) agar terbaca dari udara.
+    const emberMat7 = new THREE.LineBasicMaterial({ color: new THREE.Color("#fff3b0"), transparent: true, opacity: 1.0, blending: THREE.AdditiveBlending });
     this.embers6 = new THREE.LineSegments(emberGeo(36), emberMat);
     this.embers6.frustumCulled = false; R.add(this.embers6);
-    this.embers7 = new THREE.LineSegments(emberGeo(36), emberMat);
+    this.embers7 = new THREE.LineSegments(emberGeo(48), emberMat7);
     this.embers7.frustumCulled = false; R.add(this.embers7);
-    this.embers8 = new THREE.LineSegments(emberGeo(36), emberMat);
+    // KOREKSI stills uji f1580: bara S8 ~15 terhitung (target ≥24) — sepertiga
+    // tercuci kilat ledakan (kuning pucat di atas kuning terang = tak kontras).
+    // embers8 36→48 streak (lebih banyak di area gelap: dinding biru + rumput).
+    this.embers8 = new THREE.LineSegments(emberGeo(48), emberMat);
     this.embers8.frustumCulled = false; R.add(this.embers8);
-    // P8 P25: debris/serpihan ledakan S8 (14 bongkah, balistik dari pintu)
+    // P8 P25: debris/serpihan ledakan S8 (20 bongkah, balistik dari pintu)
     // rev6 (R3 gate: ~3-4 terlihat, gelap #2a2018 + 0,28 m + setengah terbang
     // ke utara masuk depot lalu hilang): 0,45 m, #6a4a2a (coklat terang —
     // kontras di dinding biru-abu), arah dz = 37+|sin a|·sp·0,7·age (keluar
     // SEMUA ke selatan/tenggara/barat-daya — 14/14 tetap terlihat).
+    // KOREKSI stills uji f1580: hanya ~6 kubus kecil yang jelas terhitung
+    // (3 kubus besar di tengah = peti gudang, BUKAN debris; sisanya tersebar/
+    // tertutup): jumlah 14→20 + ukuran 0,45→0,55 m agar ≥10 terhitung.
     const debrisMat = new THREE.MeshBasicMaterial({ color: new THREE.Color("#6a4a2a") });
-    for (let i = 0; i < 14; i++) {
-      const d = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.45), debrisMat);
+    for (let i = 0; i < 20; i++) {
+      const d = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), debrisMat);
       d.frustumCulled = false; d.castShadow = true; R.add(d); this.debris.push(d);
     }
 
@@ -550,14 +568,19 @@ export class BandungWorld {
     // masih di area api); smoke6 2→4 kolom (napas asap S6a lebih hidup).
     this.smokeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color("#5a5650"), transparent: true, opacity: 0.32, depthWrite: false });
     const smokeMat = this.smokeMat;
+    // rev6 (stills uji f1330: 4 garis asap MASIH menutup papan "12 KM" —
+    // silinder 20 m dari aerial 80 m memproyeksikan garis ~13 m ke utara,
+    // menjangkau papan walau alas sudah digeser): tinggi kolom 20→10 m
+    // (proyeksi utara ~6,5 m — garis tak lagi menjangkau papan) + alas
+    // tetap di area api. Berlaku kedua grup (smoke + smoke6).
     for (const [x, z, r] of [[-20, 20, 1.6], [12, 26, 2.0], [18, 16, 1.4], [-14, 32, 1.8]] as const) {
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.7, r, 20, 10), smokeMat);
-      col.position.set(x, 10, z); col.userData.bx = x; this.smoke.add(col);
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.7, r, 10, 10), smokeMat);
+      col.position.set(x, 5, z); col.userData.bx = x; this.smoke.add(col);
     }
     R.add(this.smoke);
     for (const [x, z, r] of [[-6, 15, 1.6], [8, 15, 1.8], [-3, 11, 1.5], [4, 11, 1.7]] as const) {
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.7, r, 20, 10), smokeMat);
-      col.position.set(x, 10, z); col.userData.bx = x; this.smoke6.add(col);
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.7, r, 10, 10), smokeMat);
+      col.position.set(x, 5, z); col.userData.bx = x; this.smoke6.add(col);
     }
     R.add(this.smoke6);
 
@@ -751,12 +774,17 @@ export class BandungWorld {
     // mengipasi di BIDANG MENGHADAP KAMERA ("face": dx=cos θ, dy=sin θ·0,9,
     // dz=dzK·r — S6/S8) atau DATAR ("flat": dx=cos θ, dz=sin θ, dy kecil —
     // S7 aerial). Jarak asal→segmen = sp·age (sp per ukuran bingkai: S6
-    // 1,2-2,4 (CU ~2,6 m), S7 3,5-7,0 (aerial ~43 m), S8 2,5-5,5
-    // (wide ~22 m)); panjang segmen 0,6×jarak + 0,15. S6 kipas 280°
-    // (fanStart -20° — kerucut lurus-bawah tersembunyi di balik tubuh Darma).
+    // 0,6-1,4 (CU portrait ~1,5 m lebar — kipas ELIPS dxK 0,55/dyK 0,7 agar
+    // muat), S7 3,5-7,0 (aerial ~43 m), S8 2,5-5,5 (wide ~22 m)); panjang
+    // segmen 0,6×jarak + 0,15. S6 kipas 280° (fanStart -20° — kerucut
+    // lurus-bawah tersembunyi di balik tubuh Darma).
+    // KOREKSI stills uji f1100: ~12 streak terlihat (target ≥24) — kipas
+    // lingkaran r s.d. 2,4 m di bingkai CU 1,5 m lebar: streak kiri/kanan
+    // keluar frame. Elips (dxK 0,55, dyK 0,7) + sp 1,2-2,4→0,6-1,4 + asal
+    // y 2,2→2,0 (pusat kipas lebih ke tengah bingkai).
     // dzK: -0,35 (S6 — kamera di utara dinding toko) / +0,35 (S8 — kamera di
     // selatan pintu gudang). sp tersebar golden-ratio (deterministik).
-    const emberPose = (lines: THREE.LineSegments, ox: number, oy: number, oz: number, on: boolean, mode: "face" | "flat", spMin: number, spMax: number, fanStart = 0, fanSpan = Math.PI * 2, dyMax = 2.2, dzK = -0.35) => {
+    const emberPose = (lines: THREE.LineSegments, ox: number, oy: number, oz: number, on: boolean, mode: "face" | "flat", spMin: number, spMax: number, fanStart = 0, fanSpan = Math.PI * 2, dyMax = 2.2, dzK = -0.35, dxK = 1, dyK = 0.9) => {
       lines.visible = on;
       if (!on) return;
       const pos = (lines.geometry.getAttribute("position") as THREE.BufferAttribute).array as Float32Array;
@@ -766,8 +794,8 @@ export class BandungWorld {
         const sp = spMin + ((i * 0.6180339887) % 1) * (spMax - spMin);
         const age = ((t * 2 + i * 0.13) % 0.5) / 0.5; // burst ~0,5 dtk berulang
         const r = sp * age;
-        const dx = Math.cos(th) * r;
-        const dy = mode === "face" ? Math.sin(th) * 0.9 * r : (dyMax * age - 1.1 * age * age) * 0.4;
+        const dx = Math.cos(th) * r * (mode === "face" ? dxK : 1);
+        const dy = mode === "face" ? Math.sin(th) * dyK * r : (dyMax * age - 1.1 * age * age) * 0.4;
         const dz = mode === "face" ? dzK * r : Math.sin(th) * r;
         const m = Math.hypot(dx, dy, dz) || 1;
         const len = 0.6 * r + 0.15;
@@ -776,8 +804,8 @@ export class BandungWorld {
       }
       (lines.geometry.getAttribute("position") as THREE.BufferAttribute).needsUpdate = true;
     };
-    emberPose(this.embers6, 0.5, 2.2, 5.9, id === 6 && fire > 0.05, "face", 1.2, 2.4, -Math.PI / 9, (Math.PI * 14) / 9);
-    emberPose(this.embers7, 0, 1.5, 20, id === 7 && fire > 0.05, "flat", 3.5, 7.0);
+    emberPose(this.embers6, 0.5, 2.0, 5.9, id === 6 && fire > 0.05, "face", 0.6, 1.4, -Math.PI / 9, (Math.PI * 14) / 9, 2.2, -0.35, 0.55, 0.7);
+    emberPose(this.embers7, 0, 1.5, 20, id === 7 && fire > 0.05, "flat", 3.5, 7.0, 0, Math.PI * 2, 4.0);
     emberPose(this.embers8, -18, 2.5, 37.8, id === 8 && blast > 0.02, "face", 2.5, 5.5, 0, Math.PI * 2, 2.2, 0.35);
     // rev6: sumbu S8 — tali terlihat selama S8 sebelum ledakan (f<1557),
     // percikan berjalan di sepanjangnya f1456-1557 (fuseSpark, story.ts).

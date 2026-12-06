@@ -174,7 +174,14 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
       // rumah dibersihkan (world.ts) + staging dirapatkan ke tengah frame
       // S3a baru (kamera (-13,2,6,-2,5), look TETAP (-13,6,1,4,-10,5)):
       // British start (-12,6)→(-13,0), keluar diperpanjang f540-615 (bukan
-      // f540-600) + jarak +2,0→+2,5 (x akhir -11,4 — jelas keluar frame kanan).
+      // f540-600) + jarak +2,0→+2,5 (x akhir -11,0 — jelas keluar frame kanan).
+      // KOREKSI stills uji f550: langkah -0,9 → -0,5 — langkah -0,9 membuat
+      // jarak British–Nasution tinggal 0,43 m (topi + wajah BERTUMPUK,
+      // terbaca satu figur); -0,5 → jarak 0,7 m (serah-terima lengan-jarak,
+      // kepala tetap terpisah).
+      // KOREKSI stills uji f605: keluar LURUS ke timur (z tetap -10,5) —
+      // jalur lama (-1,8z, menuju timur-laut) MEMOTONG posisi TRI[2] dan
+      // melewati meja; jalur baru menyusuri sisi selatan meja lalu keluar kanan.
       const uExit3 = smooth(clamp01s((f - 540) / 75));
       // rev5 (perintah L 05:46): mode flip HARUS di phase-zero crossing
       // (phase 0/0,5 = kedua kaki di tanah — L = lift·0,55/1,25 × sin,
@@ -190,11 +197,11 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
       // terpotong rok tenda (alas tenda 4,5 m lebar, z=-11,74). Kini kedua
       // pria di SELATAN meja: British (-13,0,-10,5), Nasution (-14,2,-10,5)
       // — serah-terima di depan meja, tenda jadi latar; kamera ditarik ke
-      // (-13,2,6,-2,5) (story.ts rev6). British melangkah ke arahnya: (-0,9, 0).
+      // (-13,2,6,-2,5) (story.ts rev6). British melangkah ke arahnya: (-0,5, 0).
       // Framing f490 (kamera z=-2,5, jarak ~8 m, setengah-lebar ~1,64 m):
       // British Δ+0,7 → ~71%W, Nasution Δ-0,7 → ~29%W; f550 British -13,9
       // (Δ-0,3) → ~37%W, Nasution -14,2 → ~24%W; f605 Nasution -13,83 → ~40%W.
-      put({ i: 31, o: BRITISH, okey: "bri" }, -13.0 - 0.9 * uStep3 + 2.5 * uExit3, 0, -10.5 + 0 * uStep3 - 1.8 * uExit3, { mode: f >= 557 ? "march" : f >= 490 ? "stroll" : "stand", phase: phase3, expr: "stern", prop: "letter" });
+      put({ i: 31, o: BRITISH, okey: "bri" }, -13.0 - 0.5 * uStep3 + 2.5 * uExit3, 0, -10.5, { mode: f >= 557 ? "march" : f >= 490 ? "stroll" : "stand", phase: phase3, expr: "stern", prop: "letter" });
       // rev5: Nasution 2 LANGKAH ke arah meja, 0,4 m f560–605 — mode stroll
       // dgn phase=0 di f560 (offset +0,067). rev6: dari posisi BARU
       // (-14,2,-10,5): arah (0,92,-0,37)·0,4 → ujung (-13,83,-10,65),
@@ -206,12 +213,16 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
       // objek tanpa karakter.
       // rev5: MENOLEH f650–675 — kepala naik + mata ke kamera + torso ikut
       // (3 joint group: headTilt + look + tilt — K4, bukan head-only).
-      // rev6: posisi (-9,8,-12,8)→(-11,2,-12,6) (di samping jam, ~2° off-axis
-      // S3b, ~23%H — bukan lagi di tepi frame) + Tier B: MELANGKAH 1 m ke kiri
+      // rev6: posisi (-9,8,-12,8)→(-12,5,-12,0) (di BARAT jam, 2 m darinya —
+      // bukan lagi di jalur keluar British) + Tier B: MELANGKAH 1 m ke kiri
       // (barat) f640-670, di depan jam (crosser foreground S3b).
+      // KOREKSI stills uji f605: posisi lama (-11,2,-12,6) BERTUMPUK dengan
+      // British yang keluar (-11,17,-12,17 — jarak 0,43 m); posisi baru
+      // (-12,5,-12,0) 2,1 m dari jalur keluar British (kini lurus ke timur,
+      // z tetap -10,5 — tidak lagi menuju jam).
       const uLook3 = smooth(clamp01s((f - 650) / 25));
       const uStepTri3 = smooth(clamp01s((f - 640) / 30));
-      put({ i: 33, o: TRI[2], okey: "tri2" }, -11.2 - 1.0 * uStepTri3, 0, -12.6, { mode: f >= 640 && f <= 670 ? "stroll" : "stand", phase: q(((t * 0.8) % 1), 120), expr: "nervous", headTilt: -0.35 + 0.35 * uLook3, look: -0.4 * uLook3, tilt: 1.5 * uLook3 });
+      put({ i: 33, o: TRI[2], okey: "tri2" }, -12.5 - 1.0 * uStepTri3, 0, -12.0, { mode: f >= 640 && f <= 670 ? "stroll" : "stand", phase: q(((t * 0.8) % 1), 120), expr: "nervous", headTilt: -0.35 + 0.35 * uLook3, look: -0.4 * uLook3, tilt: 1.5 * uLook3 });
       break;
     }
     case 4: { // MP3 council in the pavilion: seated circle, Nasution standing to decide
@@ -225,13 +236,19 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
         const seatX = 14 + Math.sin(a) * 2.2, seatZ = 18 + Math.cos(a) * 2.2;
         if (i === 1) {
           // rev6 Tier B: anggota-1 (TRI[1]) DATANG TERLAMBAT — crosser S4b.
-          // Sebelum f770 dia menunggu di (5,8): di belakang KEDUA kamera S4a
-          // (7,3,7) & S4b (11,5,2,2,13,5) = tak terlihat (dot view < 0).
-          // f770-820 dia march ke kursinya (16,02,17,14), melintas ~2 m dari
-          // lensa S4b; f>820 dia berdiri di lingkaran (decided).
-          const uIn4 = smooth(clamp01s((f - 770) / 50));
-          put({ i: 41, o: TRI[1], okey: "tri1" }, 5 + (seatX - 5) * uIn4, 0, 8 + (seatZ - 8) * uIn4,
-            { mode: f >= 770 && f <= 820 ? "march" : "stand", phase: q(((t * 0.9) % 1), 120), expr: "stern" });
+          // KOREKSI stills uji f805: rute lama (5,8)→kursi MELEWATI PERSIS
+          // kamera S4b (11,5,13,5) — jarak terdekat 0,11 m → close-up raksasa
+          // ~1,4 m yang menutupi peta+Nasution; DAN 14,3 m/50f = 8,6 m/dtk =
+          // GLIDE (P28). Rute BARU: menunggu di (16,22) — utara kursi, di
+          // sumbu pandang S4a = penjaga latar (kecil, jauh, tak menghalangi);
+          // f740–820 march ke kursi (16,02,17,14): 4,86 m/80f = 1,8 m/dtk
+          // (brisk march). Di S4b dia masuk frame ~6° off-axis (f763) lalu
+          // melintas lateral ke tepi kanan (16° off-axis, f820) — jarak
+          // terdekat ke lensa 5,8 m (figur 28–40%H, crosser bukan blocker).
+          // Tak menghalangi Nasution (14,14,5) / peta (14,17) — dia di x≈16.
+          const uIn4 = smooth(clamp01s((f - 740) / 80));
+          put({ i: 41, o: TRI[1], okey: "tri1" }, 16 + (seatX - 16) * uIn4, 0, 22 + (seatZ - 22) * uIn4,
+            { mode: f >= 740 && f <= 820 ? "march" : "stand", phase: q(((t * 0.9) % 1), 120), expr: "stern" });
           continue;
         }
         put({ i: 40 + i, o: i % 2 ? FOLK[i] : TRI[i], okey: i % 2 ? `f${i}` : `tri${i}` },

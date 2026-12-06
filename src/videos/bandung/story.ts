@@ -274,7 +274,7 @@ const S1b2 = (f: number) => dolly([3.5, 1.2, 0.5], [0.5, 2.0, 5.0], pushK(f, K(1
 // (TRI menunjuk ke selatan, perwira Inggris di seberang — karakter penggerak)
 // -> aerial oblique kembali. Segmen peta tanpa karakter TIDAK PERNAH >4 dtk.
 const S2a = (f: number) => dolly([0, 55, 72], [0, 0, 0], pushK(f, SHOT_STARTS_F[1], 0.0025, 0.006), { fov: 46 }); // rev5 punch f233 = shot start ("Bandung" f305 di dalam burst; "1946." f244-271)
-const S2b = (f: number) => dolly([6, 2.4, 7], whipPan(f, 360, 12, [0, 1.6, 2.5], [8, 0.35, 2]), pushK(f, K(2, 97), 0.0025), { fov: 40, roll: rollWin(f, 340, 364, 386, 410) }); // rev5 roll 4° f340-410; rev6 Tier B: whip-pan ganda f360-372 (look TRI→papan GARIS BATAS baru (8,0.35,2)→TRI, out-and-back whipEase)
+const S2b = (f: number) => dolly([6, 2.4, 7], whipPan(f, 360, 12, [0, 1.6, 2.5], [8, 1.2, 2]), pushK(f, K(2, 97), 0.0025), { fov: 40, roll: rollWin(f, 340, 364, 386, 410) }); // rev5 roll 4° f340-410; rev6 Tier B: whip-pan ganda f360-372 (look TRI→papan GARIS BATAS baru (8,1,2,2)→TRI, out-and-back whipEase). KOREKSI stills uji f365: target lama y=0,35 (papan datar di tanah) menukikkan kamera ke tanah kosong 75% frame — y=1,2 agar frame tetap tunjukkan jalan + papan + latar. RIFLEMAN melintasi sumbu pandang di f387 (bukan f365 — probe f387).
 const S2c = (f: number) => dolly([30, 30, 55], [0, 0, 0], pushK(f, K(2, 177), 0.0025, 0.006, 35, punchAtFor("garis")), { fov: 46 }); // rev5 punchAt f440 = "garis" f447 − 7 (ramp = anticipation; burst f440-475 menutup "garis batas." f447-462)
 // shot 3: ultimatum post close-up (British tent at [-14, -14]) — the letter
 // handover, then a cut to the wall clock near midnight
@@ -316,10 +316,17 @@ const S8a = (f: number) => dolly([-15, 2.4, 40], [-17.5, 2, 38], pushK(f, SHOT_S
 /** Posisi percikan sumbu gudang (sumber tunggal — dipakai story.ts kamera/DOF,
  *  world.ts bola percikan, cast.ts fxBurst). */
 export const fuseSpark = (f: number): V3 => {
+  // rev6 (stills uji f1533: kamera tracking diagonal MENABRAK rumah (−8,28)
+  // + arah TERBALIK — percikan harus berjalan MENUJU gudang, tiba di pintu
+  // f1557 lalu ledakan; rute lama menjauhi gudang): sumbu LURUS ke utara
+  // x=−18, z 50→37,5 (12,5 m, tanah lapang — grid rumah hanya s.d. gz=36).
+  // f1456 (u=0): (−18,50) — jauh di selatan gudang; f1557 (u=1): (−18,37,5)
+  // — pintu gudang. Kamera tracking (offset +2,8/+2,0/+3,2) menempuh
+  // (−15,2,53,2)→(−15,2,40,7) — juga tanah lapang, tanpa rumah.
   const u = clamp01((f - 1456) / 101);
-  return [-18 + 9 * u, 0.5, 37.5 - 12.5 * u];
+  return [-18, 0.5, 50 - 12.5 * u];
 };
-const S8fuse = (f: number) => { const s = fuseSpark(f); return dolly([s[0] + 2.8, 2.5, s[2] + 3.2], [s[0], 0.5, s[2]], pushK(f, K(8, 54), 0.0035), { fov: 40 }); }; // rev6: tracking percikan dari tenggara (sumbu diagonal melintas frame, pintu gudang jadi latar — bukan isi frame); kamera bergerak 7 m/47f mengikuti percikan = diff kontinu (S8fuse lama = dinding statis → still S8 22%)
+const S8fuse = (f: number) => { const s = fuseSpark(f); return dolly([s[0] + 2.8, 2.5, s[2] + 3.2], [s[0], 0.5, s[2]], pushK(f, K(8, 54), 0.0035), { fov: 40 }); }; // rev6: tracking percikan dari tenggara (sumbu lurus utara-selatan di tanah lapang, pintu gudang jadi latar — bukan isi frame); kamera bergerak 12,5 m/47f mengikuti percikan = diff kontinu (S8fuse lama = dinding statis → still S8 22%)
 const S8b = (f: number) => dolly([-2, 6, 52], [-18, 4, 34], pushK(f, K(8, 101), 0.0025), { fov: 50, roll: shakeK(f, K(8, 101), K(8, 101) + 40, 0.02 * blastAt(f / 30), 1.2) }); // rev5: shakeK 63f→40f (f1557-1597) + amp 0,02·blastAt (decay dgn blast, bukan wobble konstan)
 // shot 9: dawn hill — from behind-above the survivors toward the smoking city,
 // then the CALLBACK close-up: same framing as S1a, Darma calm (relief)
