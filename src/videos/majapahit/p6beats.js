@@ -152,7 +152,7 @@ const P6SHOT = {
   // S10 OUTRO SUNYI (f2014-2145; 67,127-71,5 dtk) — tanpa VO, tanpa CTA
   10: { start: 2014, tone: 'neutral', opp: 'surat tua', chars: {
     101: [{ t: 1.2, action: 'pickUp', emotion: 'sad' }, // B10a: tangan anak masuk frame, ambil surat (cast Commit 4: anak ada di S10a)
-      { t: 2.2, action: 'wave', emotion: 'happy', speed: 0.5 }], // B10b: anak waveSlow + senyum LEMBUT (SATU-SATUNYA senyum di video)
+      { t: 2.2, action: 'wave', emotion: 'happy', speed: 1.0 }], // B10b: anak wave + senyum LEMBUT (SATU-SATUNYA senyum di video) — FIX8 #6 (B1 S10 motion 10,6->12): speed 0,5->1,0 (lambaian normal, bukan slow; gerak lengan 2x lebih cepat = motion naik)
     102: [{ t: 2.2, action: 'bow', emotion: 'neutral' }], // B10b: warga bow perpisahan
     103: [{ t: 2.2, action: 'bow', emotion: 'neutral' }], // B10b: warga bow perpisahan
   } },

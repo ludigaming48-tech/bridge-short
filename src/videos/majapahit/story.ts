@@ -428,7 +428,7 @@ const S9bClose = (f: number) => {
   return dolly([-1.25, 2.2, fz + 9.5], [-1.25, 1.5, fz + 1], pushK(f, 1909, 0.001), { fov: 46 });
 };
 // --- shot 10: OUTRO SUNYI, surat tua di bata merah -> crane up ---
-const S10a = (f: number) => dolly([13.2, 2.6, 11.0], [11, 0.8, 9], pushK(f, 2014, 0.002), { fov: 42 }); // surat tua di tanah + anak (FIX7: kamera dekat 2,6 m, anak ~26%H)
+const S10a = (f: number) => dolly([13.2, 2.6, 11.0], [11, 0.8, 9], pushK(f, 2014, 0.003), { fov: 42 }); // surat tua di tanah + anak (FIX7: kamera dekat 2,6 m, anak ~26%H) — FIX8 #6 (B1 S10 motion 10,6->12): pushK 0,002->0,003 (dolly-in lebih kuat = motion naik)
 // A4: S10b DIPERDEKAT (~3,6 m, anak ~36%) — dulu 18 m (~13%), probe-p6: 26,5% LEMAH.
 // A3: look NAIK mengikuti tangan anak yang melambai.
 const S10b = (f: number) => {
