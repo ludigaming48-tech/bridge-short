@@ -131,7 +131,7 @@ export function drive(whoI: number, shotId: number, f: number, stride = 1): Driv
     active === "fall" ? 90 : active === "getUp" ? 55 : active === "stumble" ? 18 :
     active === "flinch" ? 10 : active === "coverHead" || active === "cower" ? 8 :
     active === "brushDust" ? 14 : active === "digReveal" ? 16 :
-    active === "pourBucket" ? 20 : active === "bow" || active === "bowDeep" ? 30 : 12;
+    active === "pourBucket" ? 20 : active === "bow" || active === "bowDeep" || active === "bowHead" ? 30 : 12;
   fo.tilt = clamp((ang.lean + ang.chest) * RAD, -TILT_CAP, TILT_CAP);
   // R5fix1: blink HANYA dari kedipan nyata (eye < 0.55).
   fo.blink = face.eye < 0.55 ? clamp01(1 - face.eye) : 0;
@@ -235,6 +235,8 @@ export function drive(whoI: number, shotId: number, f: number, stride = 1): Driv
       // FIX8 #6 (f550 sumpah): pointUp/sumpah = lengan TEGAK (toon pointUp);
       // pointFar/pointDown/fistRaise tetap diagonal.
       if (active === "pointUp" || active === "sumpah") fo.pointUp = true;
+      // FIX8 #6 (f1585 w72 shakeFist): KEPALAN padat (toon fist), bukan jari.
+      if (active === "fistRaise" || active === "shakeFist") fo.fist = true;
       so.pointK = fo.pointK;
       break;
     case "handOver": // sh puncak 1.54
@@ -306,8 +308,11 @@ export function drive(whoI: number, shotId: number, f: number, stride = 1): Driv
       // atas kepala — salah. Surat tetap di dada via cabang letter tanpa liftK.)
       fo.prop = "letter";
       break;
-    case "handToHilt": // p6: tangan di pinggang/gagang (S7b) — liftK TETAP 0.2 (toon tanpa cabang pinggang; HARUS dibuktikan still Tahap 0.5)
-      fo.liftK = 0.2;
+    case "handToHilt": // FIX8 #6 (f1585 w74): tangan ke GAGANG — toon cabang
+      // hilt (tangan kanan menyilang ke pinggang kiri, tempat sword digambar).
+      // liftK 0.2 lama DICABUT (tidak ada cabang yang memakainya; hilt yang
+      // membawa tangan ke gagang).
+      fo.hilt = true;
       break;
     case "pour":
       fo.liftK = Math.min(kFrom(shR, 1.5), 0.8);

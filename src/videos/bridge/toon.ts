@@ -564,6 +564,11 @@ export type FrontOpts = {
    *  (satuan HH) — dipakai write (tangan ke lontar di meja); tanpa itu
    *  perilaku lama persis. */
   pointUp?: boolean; reachDrop?: number;
+  /** FIX8 #6 (f1585 kepalan + gagang; f1680 telapak): fist = KEPALAN padat
+   *  (bukan jari menunjuk) — dipakai shakeFist/fistRaise; hilt = tangan ke
+   *  gagang pedang di pinggang kiri — dipakai handToHilt. Tanpa keduanya
+   *  perilaku lama persis. */
+  fist?: boolean; hilt?: boolean;
   /** FIX6 (maptest f1518/f60): swingK = amplitudo ayun lengan saat jalan/lari
    *  (0.5 jalan, 1.0 lari — amplitudo gait kit). Tanpa swingK = ayun lama
    *  (±6u/±9u, hampir tak terlihat, perilaku R5). Mengali `sw` march agar
@@ -602,7 +607,7 @@ const footStroke = (p: Pen, a: P2, b: P2, w: number, col: string) => {
 export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   const { phase = 0, expr = "neutral", mode = "march", look = 0, blink = false, lift = 60, prop = null, propSide, tilt = 0, headTilt = 0, wave,
     reach = false, cup = false, point = false, drink = false, touch = false, shield = false, cover = false, torn = false,
-    pointK, shieldK, coverK, tornK, reachK, liftK, waveK, sweepK = 0, swingK, mouthK, mouthShape, browLift, hatLag, pointUp, reachDrop,
+    pointK, shieldK, coverK, tornK, reachK, liftK, waveK, sweepK = 0, swingK, mouthK, mouthShape, browLift, hatLag, pointUp, reachDrop, fist, hilt,
     light = DEF_LIGHT, facing = 0, seed = 1 } = opts;
   const Bd = BUILD[o.build ?? "adult"], skin = o.skin ?? SKIN, two = Math.PI * 2, lid = lidOf(blink);
   const H = headBlob(seed, Bd.a, facing), W = 2 * H.a, HH = 2 * H.b, u = W / 100;
@@ -684,6 +689,9 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   /** P5: the shielding hand at the forehead, captured so a flat palm can be drawn
    *  at it after the head (D9 cup pattern) — the palm must read against the sky. */
   let shieldHand: P2 | null = null;
+  /** FIX8 #6 (f1680 wave): waveHand ditangkap supaya telapak TERBUKA digambar
+   *  sesudah kepala (pola shieldHand) — bukan bola gelap kecil. */
+  let waveHand: P2 | null = null;
   // D9: `reach` is checked FIRST so a kneel (mode "sit" + reach, S9b) uses the
   // reaching arms instead of the seated arms — the kneel is what puts the hand
   // on the ground. No existing caller sets sit+reach or fall+reach, so the
@@ -804,6 +812,7 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       const hg = hang(1, sw);
       const Hd: P2 = lerp2(hg[2], [tcx + 1.18 * T.a + 16 * u + 12 * u * wv, S[1] - 0.6 * HH], k);
       arms.push({ pts: [S, lerp2(hg[1], [tcx + 1.1 * T.a + 10 * u + 3 * u * wv, S[1] - 0.22 * HH], k), Hd], front: true });
+      waveHand = Hd;
     } else if (prop === "palm") {
       // D8b: catching ash needs the hand UP (palm up, under the falling ash), not at
       // the waist — D8's waist palm + 2u ash dots were invisible. Raised arm (wave
@@ -882,6 +891,13 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
         const SL = sh(-1);
         arms.push({ pts: [SL, [tcx + 0.7 * T.a, S[1] - 0.2 * HH], [tcx + 0.95 * T.a, S[1] - 0.38 * HH]], front: true });
       }
+    } else if (hilt) {
+      // FIX8 #6 (f1585 w74 handToHilt): tangan kanan MENYILANG ke gagang
+      // pedang di pinggang kiri (sword digambar di toon baris ~893) — bukan
+      // menggantung di sisi badan.
+      const S = sh(1);
+      const hg = hang(1, sw);
+      arms.push({ pts: [S, lerp2(hg[1], [tcx + 0.4 * T.a, S[1] + 0.35 * HH], 1), [tcx - 0.75 * T.a, torsoBot - 0.2 * HH]], front: true });
     } else arms.push({ pts: hang(1, sw), front: false });
   }
   const drawArm = (a: Arm) => { p.stroke(curve(a.pts[0], a.pts[1], a.pts[2]), 5.2 * u, armCol); p.dot(a.pts[2][0], a.pts[2][1], 5.5 * u); };
@@ -1039,9 +1055,11 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       p.dot(hx, hy, 5.5 * u);
     } else if (Array.isArray(prop)) {
       if (prop[0] === "rope") {
-        // D8: the bell rope — a short segment from the gripping hand up toward the bell
-        // (the 3D rope in world.ts carries the rest of the line); knot at the hand.
-        p.band([[hx, hy + 8 * u], [hx + 7 * u, hy - 55 * u]], "#a08055", 3.5 * u, 1.2 * u, "round");
+        // FIX8 #6 (f780/f800 S4 pull): tali PANJANG 160u (dulu 55u — hanya
+        // stub, tarikan tak terbaca); tali naik dari tangan ke rigging/layar
+        // supaya genggaman + arah tarikan terbaca. (Bell rope Pompeii ikut
+        // memanjang — lebih benar: tali lonceng memang menggantung panjang.)
+        p.band([[hx, hy + 8 * u], [hx + 15 * u, hy - 160 * u]], "#a08055", 3.5 * u, 1.2 * u, "round");
         p.dot(hx + 2 * u, hy - 4 * u, 4 * u, "#8a6a45");
         p.dot(hx, hy, 5.5 * u);
       } else if (prop[0] === "lever") {
@@ -1100,7 +1118,13 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   // the head and the head covered the cup disc / point finger.
   p.rot = A ? [rad(A), 300, hipY] : null;
   if (pointHand) {
-    p.band([pointHand, [pointHand[0] + 18 * u, pointHand[1] - 24 * u]], skin, 3.5 * u, 1.2 * u, "round");
+    if (fist) {
+      // FIX8 #6 (f1585 w72 shakeFist): KEPALAN — cakram padat (bukan jari
+      // menunjuk); kepalan menantang terbaca sebagai gumpalan tangan.
+      p.ell(pointHand[0], pointHand[1], 11 * u, 12 * u, skin, 2 * u);
+    } else {
+      p.band([pointHand, [pointHand[0] + 18 * u, pointHand[1] - 24 * u]], skin, 3.5 * u, 1.2 * u, "round");
+    }
   }
   if (cupHand) {
     p.ell(cupHand[0], cupHand[1], 12 * u, 14 * u, skin, 2 * u);
@@ -1113,6 +1137,14 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     p.band([[shieldHand[0] - 14 * u, shieldHand[1] - 2 * u], [shieldHand[0] - 6 * u, shieldHand[1] - 6 * u]], skin, 2.5 * u, 1 * u, "round");
     p.band([[shieldHand[0] - 4 * u, shieldHand[1] - 4 * u], [shieldHand[0] + 4 * u, shieldHand[1] - 8 * u]], skin, 2.5 * u, 1 * u, "round");
     p.band([[shieldHand[0] + 6 * u, shieldHand[1] - 3 * u], [shieldHand[0] + 14 * u, shieldHand[1] - 6 * u]], skin, 2.5 * u, 1 * u, "round");
+  }
+  if (waveHand) {
+    // FIX8 #6 (f1680 kapten wave): TELAPAK TERBUKA — elips datar + 3 jari
+    // (pola shieldHand) supaya lambaian perpisahan terbaca, bukan bola gelap.
+    p.ell(waveHand[0], waveHand[1], 16 * u, 8 * u, skin, 2 * u);
+    p.band([[waveHand[0] - 10 * u, waveHand[1] - 4 * u], [waveHand[0] - 3 * u, waveHand[1] - 9 * u]], skin, 2.5 * u, 1 * u, "round");
+    p.band([[waveHand[0] - 2 * u, waveHand[1] - 5 * u], [waveHand[0] + 5 * u, waveHand[1] - 10 * u]], skin, 2.5 * u, 1 * u, "round");
+    p.band([[waveHand[0] + 5 * u, waveHand[1] - 4 * u], [waveHand[0] + 11 * u, waveHand[1] - 8 * u]], skin, 2.5 * u, 1 * u, "round");
   }
   p.rot = null;
 };

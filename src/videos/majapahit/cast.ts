@@ -39,7 +39,7 @@ const WIJAYA: Outfit = { ...townsfolk(1), hat: "cap", cap: "#c8352a", jacket: "#
 const GAJAH_MADA: Outfit = { ...townsfolk(0), hat: "cap", cap: "#d9a441", jacket: "#5d2f1e", sash: "#d9a441", moustache: "#2a201a", build: "stout", dress: undefined };
 const HAYAM_WURUK: Outfit = { ...townsfolk(3), hat: "cap", cap: "#d9a441", jacket: "#7a1f2b", sash: "#e8c45a", dress: undefined };
 const SCRIBE: Outfit = { ...townsfolk(4), hat: "hair", hair: "#2a201a", jacket: "#2f5f6a", dress: undefined };
-const SOLDIER: Outfit = { ...townsfolk(2), hat: "cap", cap: "#3f6fb5", jacket: "#3d4440", dress: undefined };
+const SOLDIER: Outfit = { ...townsfolk(2), hat: "cap", cap: "#3f6fb5", jacket: "#3d4440", dress: undefined, sword: true }; // FIX8 #6 (f1585): prajurit BERPEDANG — gagang terlihat di pinggang (toon gambar sword bila o.sword); handToHilt kini ada yang dipegang.
 // Utusan: ikat kepala merah + jaket biru + selempang emas — langsung dikenali di semua shot.
 const UTUSAN: Outfit = { ...townsfolk(5), hat: "cap", cap: "#c8352a", jacket: "#3f6fb5", sash: "#d9a441", dress: undefined };
 // Prajurit Mongol (shot 3): topi cokelat gelap + jaket abu — beda dari prajurit Majapahit.

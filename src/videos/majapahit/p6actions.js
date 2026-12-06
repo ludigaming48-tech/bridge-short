@@ -300,11 +300,14 @@ defineAction({ name: 'handToHilt', kind: 'deliberate', dur: 1.0, hold: true, key
 // "lenyap dari peta". Kepala menunduk 25 dtk + bahu turun. BUKAN bow
 // (membungkuk badan — terlalu besar) atau slump (lunglai — terlalu kolaps).
 // Driver: tanpa kasus K (headTilt 25 dtk + lean, dalam cap 35/12).
+// FIX8 #6 (f1966): DIPERDALAM head .44->.6 (34 dtk) + lean .10->.25 (14 dtk);
+// TILT_CAP bowHead 12->30 (driver) supaya lean .25 tidak dijepit 12 dtk.
+// Tanpa ini kepala tegak di ~20%H (f1966 LEMAH).
 defineAction({ name: 'bowHead', kind: 'deliberate', dur: 1.2, hold: true, keys: [
   K(0.00, {}),
   K(0.20, { head: -.05 }),
-  K(0.50, { head: .44, lean: .10 }),
-  K(1.20, { head: .44, lean: .10 }) ] });
+  K(0.50, { head: .6, lean: .25 }),
+  K(1.20, { head: .6, lean: .25 }) ] });
 
 if (require.main === module) {
   const { ACTIONS } = require('./character_kit');
