@@ -188,9 +188,14 @@ const S1b = (f: number) => {
 // A4: S2a DIPERDEKAT (dulu 22 m, Wijaya ~11%) — kini ~4,9 m, Wijaya ~37%.
 // FIX probe-p6: dulu [7,2.8,15.5] (6,3 m, 26,5% LEMAH) — kini [6.2,2.6,14.2].
 // A3: look NAIK mengikuti lengan Wijaya yang menunjuk (naik di sekitar f=318).
+// FIX6 (f352 fix-baseline): kaki Wijaya TERPOTONG di tepi bawah (pushK 0,002
+// mendorong masuk selama shot + look y 1,6-2,1 terlalu tinggi mengikuti lengan).
+// Kini kamera mundur sedikit (6,5,2,7,15) + look turun (1,4+0,3u) + pushK 0,001
+// — kaki IN, lengan menunjuk tetap terbaca. Armada Mongol TIDAK terlihat dari
+// sini (di balik candi) — itu tugas S2b aerial, bukan S2a (CU menunjuk).
 const S2a = (f: number) => {
   const u = prog(f, 300, 340);
-  return dolly([6.2, 2.6, 14.2], [4, 1.6 + 0.5 * u, 10], pushK(f, 234, 0.002), { fov: 44 });
+  return dolly([6.5, 2.7, 15], [4, 1.4 + 0.3 * u, 10], pushK(f, 234, 0.001), { fov: 44 });
 };
 // A3: look S2b mengikuti armada yang mundur ke utara (look z -55 -> -80).
 const S2b = (f: number) => {
@@ -294,18 +299,31 @@ const S7a = (f: number) => {
 // TETAP x=-8 (geser x + geser kamera = pasangan Commit 5, sudah dipenuhi:
 // kamera digeser, prajurit tidak).
 const S7b = (f: number) => {
-  const x72 = drvXZ(72, 7, f, 5, 4, -1, 0).x; // Wijaya basis (5,4), dx=-1 masuk
+  const x72 = drvXZ(72, 7, f, 5, 11, -1, 0).x; // Wijaya basis (5,11), dx=-1 masuk
   const midX = (x72 + 8) / 2;
-  return dolly([midX + 4.5, 2.5, 14.0], [midX + 0.5, 1.5, 5.5], pushK(f, 1520, 0.0008), { fov: 46 });
+  // FIX6 (maptest f1585): kamera LAMA (midX+4.5,2.5,14) look z=5,5 — tokoh
+  // di DALAM tapak candi (z=4-7), garis pandang menembus muka selatan.
+  // Kini kamera z=20, look z=11,5 (tokoh di z=11-12, halaman terbuka).
+  return dolly([midX + 4.5, 2.5, 20.0], [midX + 0.5, 1.5, 11.5], pushK(f, 1520, 0.0008), { fov: 46 });
 };
 // --- shot 8: pelabuhan sepi + masjid ---
 // A4: S8a DIPERDEKAT (~5,4 m, kapten ~33%) — dulu 17 m (~14%), probe-p6: 22,2% LEMAH.
 // Kamera mengikuti kapal yang menjauh (departAt 0->1) + look NAIK mengikuti lambaian.
+// FIX6 (maptest f1680 + fix4k): kamera LAMA x=2 — segaris dengan tiang (kapten 99%
+// tertutup tiang; kapten + tiang di (0,sz) yang sama). Kini x=6: kamera dari
+// timur-laut, tiang jadi garis tipis di kiri kapten, bukan menutupinya.
+// FIX6k: x=6 SAJA tidak cukup — kapten di (0,sz) TEPAT DI BELAKANG layar bawah
+// sail2 (DoubleSide). Kapten PINDAH ke (2,2,sz) (cast.ts); look ikut x=2,2.
+// FIX6l (f1680 fix4k2): kapten di x=2,2 BEBAS dari layar+tiang TAPI kini
+// tersembunyi di balik STRUKTUR BATA (dermaga?) di utara kapal — hanya puncak
+// topi emas yang mengintip. Kamera PINDAH KE SELATAN (sz+6): kapten melambai
+// KE kota (selatan) — dari selatan terlihat DEPANnya, struktur bata di utara
+// tidak lagi di antara kamera dan kapten.
 const S8a = (f: number) => {
   const dep = departAt(f / FPS);
   const sz = -72 - dep * 34;
   const u = prog(f, 1650, 1690);
-  return dolly([2, 3.2, sz - 5], [0, 2.8 + 0.5 * u, sz], pushK(f, 1627, 0.0015), { fov: 46 });
+  return dolly([6, 3.2, sz + 6], [2.2, 2.8 + 0.5 * u, sz], pushK(f, 1627, 0.0015), { fov: 46 });
 };
 // A4/A3: S8b DIREFRAME — bukan wide masjid 28 m, tapi medium pedagang yang BERJALAN
 // pergi; kamera MENGIKUTI pedagang ke utara (z = tz + 4,5) sehingga jarak tetap ~5,2 m.
@@ -334,6 +352,34 @@ const S9a = (f: number) => {
   return dolly([0, 1.3, fz + 5], [0, 1.8, fz], pushK(f, 1828, 0.001), { fov: 48 });
 };
 const S9b = (f: number) => dolly([0, 52, 48], [0, 14, 0], pushK(f, 1889, 0.001), { fov: 46 }); // aerial tinggi, peta di langit (look naik supaya peta tidak terpotong)
+// FIX6 (S9b CUT — keputusan parent, maptest f1966/f2000 aerial VOID): aerial
+// HANYA establishing singkat (20f), lalu CUT ke close-up callback: petani
+// close-up — kepala menunduk + shadeEyes TERBACA. Kriteria: "menunduk terbaca,
+// bukan VOID" (f1966). fz dijepit di 54 (petani berhenti jalan 2,5 dtk).
+const S9bClose = (f: number) => {
+  const dt = f / FPS - SHOT_STARTS_S[8];
+  const fz = Math.max(54, 56 - 0.8 * dt); // z petani-1 (berhenti di 54)
+  // FIX6o (f1966/f2000 fix4n): kamera LAMA (-1,2,0,fz+6) look (-1,5,1,5,fz+1)
+  // — 6 m, half-width 1,4 m; kedua petani DI LUAR frame (w91 1,5 m kanan,
+  // w92 2,5 m kiri). Kini (-1,25,2,5,fz+9) look (-1,25,1,5,fz+1): 7-9 m,
+  // petani 2,5 m bersebelahan, keduanya dalam frame (~25-28%H).
+  // FIX6p (f1966 fix4o): bowHead w91 TIDAK TERLIHAT di wide (kepala tegak
+  // padahal probe driver headTilt 9,3 + tilt 12, dan probe-bowhead membuktikan
+  // bodyFront memutar badan 12° + kepala 21,3°) — uji close-up sementara
+  // pada w91 saja: kamera (0,2,0,58) look (0,1,5,54). Bila bow terbaca di
+  // close-up = masalah SKALA wide; bila tidak = rotasi tidak sampai ke render.
+  // FIX6q (f1966 fix4p): close-up MEMBUKTIKAN bow LOLOS (~50%H, kepala
+  // menunduk + wajah duka JELAS) — bow-nya ADA, wide 25%H terlalu kecil
+  // untuk membacanya. Kamera final: medium two-shot 6,5 m (~35-40%H),
+  // (-1,25,2,2,fz+7,5) look (-1,25,1,5,fz+1) — bow + shadeEyes terbaca
+  // tanpa kehilangan two-shot.
+  // FIX6r (f1966/f2000 fix4q): bow w91 TERBACA (kepala menunduk, topi miring)
+  // + shadeEyes w92 TERBACA (tangan di dahi) TAPI w92 TERPOTONG tepi kiri
+  // (setengah badan keluar frame — dia 1,25 m di kiri sumbu di 5,6 m,
+  // half-width 1,27 m). Kamera geser kiri + mundur: (-1,6,2,2,fz+8,5)
+  // look (-1,6,1,5,fz+1) — w92 0,9 m kiri (masuk), w91 1,6 m kanan (masuk).
+  return dolly([-1.6, 2.2, fz + 8.5], [-1.6, 1.5, fz + 1], pushK(f, 1909, 0.001), { fov: 46 });
+};
 // --- shot 10: OUTRO SUNYI, surat tua di bata merah -> crane up ---
 const S10a = (f: number) => dolly([13.8, 3.4, 11.5], [12, 2.2, 8], pushK(f, 2014, 0.002), { fov: 42 }); // surat tua close
 // A4: S10b DIPERDEKAT (~3,6 m, anak ~36%) — dulu 18 m (~13%), probe-p6: 26,5% LEMAH.
@@ -381,7 +427,8 @@ const CAMS: Record<number, Key[]> = {
   ],
   9: [
     { f: 1828, s: S9a },
-    { f: 1889, dur: 100, s: S9b },
+    { f: 1889, dur: 20, s: S9b }, // FIX6 CUT: aerial establishing singkat (20f)
+    { f: 1909, cut: true, s: S9bClose }, // FIX6 CUT: close-up callback petani
   ],
   10: [
     { f: 2014, s: S10a },

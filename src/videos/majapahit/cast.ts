@@ -227,16 +227,26 @@ export const majapahitStage = (id: number, t: number, cam: CamInfo): Stage => {
       // (Commit 5 — SELESAI: kamera digeser ke two-shot Wijaya, prajurit tidak).
       // Kamera S7b ikut worldX driver (story.ts drvXZ w72) + S7a ikut w71.
       put({ i: 71, o: HAYAM_WURUK, okey: "hw" }, -5, 0, 4, { mode: "stand" }, 1, { dx: 1, dz: 0 });
-      put({ i: 72, o: WIJAYA, okey: "wijaya" }, 5, 0, 4, { mode: "stand" }, 1, { dx: -1, dz: 0 });
+      put({ i: 72, o: WIJAYA, okey: "wijaya" }, 5, 0, 11, { mode: "stand" }, 1, { dx: -1, dz: 0 });
       put({ i: 73, o: SOLDIER, okey: "sold" }, -8, 0, 7, { mode: "stand" }, 1, { dx: 0, dz: -1 });
-      put({ i: 74, o: SOLDIER, okey: "sold" }, 8, 0, 7, { mode: "stand" });
+      // FIX6 (maptest f1585): w74 LAMA (8,7) DI SUDUT candi (x=8 muka timur,
+      // z=7 di dalam tapak) — setengah tersembunyi di balik sudut; w72 (5,4)
+      // DI BALIK muka selatan (z=4). Keduanya PINDAH KE SELATAN muka candi
+      // (z=11-12, halaman terbuka) — two-shot S7b tanpa penghalang. w71
+      // TETAP (-5,4): S7a membuktikannya terlihat (f1518). w73 TETAP (-8,7).
+      put({ i: 74, o: SOLDIER, okey: "sold" }, 8, 0, 12, { mode: "stand" });
       break;
     }
     case 8: { // Pelabuhan sepi: kapten MELAMBAI perpisahan + MENOLEH ke kota; pedagang BERJALAN pergi
       // Kapten di geladak kapal terakhir (ikut kapal yang menjauh).
+      // FIX6 (maptest f1680 + fix4k): kapten LAMA di (0,sz) — TEPAT DI
+      // BELAKANG layar bawah sail2 (3,4 m lebar, x -1,7..1,7, y 1,9-4,5) +
+      // tiang (x=0). Kamera x=6 TIDAK menolong (layar DoubleSide, menutup
+      // dari utara maupun selatan). Kini kapten di (2,2,sz) — sisi kanan
+      // geladak, BEBAS dari layar + tiang; kamera S8a look ikut ke x=2,2.
       const dep = departAt(t);
       const capZ = -72 - dep * 34;
-      put({ i: 82, o: CAPTAIN, okey: "captain" }, 0, shipBobAt(t, 1) + 2.2, capZ, { mode: "stand" });
+      put({ i: 82, o: CAPTAIN, okey: "captain" }, 2.2, shipBobAt(t, 1) + 2.2, capZ, { mode: "stand" });
       // Commit 4: pedagang berjalan 4,0 m @ 0,6 (beat) — BUKAN 0,9 m/dtk manual.
       // Commit 5: kamera S8b ikut worldX driver (story.ts drvXZ) — SELESAI.
       put({ i: 81, o: FOLK[1], okey: "f1" }, -6, 0, -20, { mode: "stand" }, 1, { dx: 0, dz: 1 });
@@ -249,7 +259,10 @@ export const majapahitStage = (id: number, t: number, cam: CamInfo): Stage => {
       // S9b aerial. F1 di x=0 (tengah jalur candi) supaya petani + candi searah
       // utara (FIX probe-p6 ronde 3, dipertahankan).
       put({ i: 91, o: FOLK[0], okey: "f0" }, 0, 0, 56, { mode: "stand" }, 1, { dx: 0, dz: -1 });
-      put({ i: 92, o: FOLK[4], okey: "f4" }, -4, 0, 58, { mode: "stand" }, 1, { dx: 0, dz: -1 });
+      // FIX6 (S9b CUT f1966/f2000): w92 LAMA (-4,58) — 4 m dari w91, keduanya
+      // di luar frame close-up (half-width 1,4 m di 6 m). Kini (-2,5,58):
+      // 2,5 m dari w91, keduanya masuk frame S9bClose (half-width 1,6-2,1 m).
+      put({ i: 92, o: FOLK[4], okey: "f4" }, -2.5, 0, 58, { mode: "stand" }, 1, { dx: 0, dz: -1 });
       break;
     }
     case 10: { // Outro SUNYI: anak MELAMBAI perpisahan (lengan naik) + warga membungkuk
