@@ -441,9 +441,9 @@ export class TitanicWorld {
       // (setinggi dada pengintai, di bawah muka — tidak menutupi wajah), x 27,3
       // (di kanan pengintai x 26,7 — tidak tumpang tindih), rotation.y −0,75
       // (menghadap kamera). Gantungan DIHAPUS (plat menempel, bukan digantung).
-      this.plate30m = makeTextPlate("plate30m", ["30 METER"], 1.5, 0.75);
-      this.plate30m.position.set(27.3, 22.0, 0.25);
-      this.plate30m.rotation.y = -0.75;
+      this.plate30m = makeTextPlate("plate30m", ["30 METER"], 1.2, 0.6);
+      this.plate30m.position.set(26.5, 21.3, 1.05);
+      this.plate30m.rotation.y = 0; // P7 FIX3 (vonis parent 15:27): plat di MUKA DEPAN platform (+z, menghadap kamera S1a2), 0,15 m PROUD dari dinding (dinding di z=0,9) — 4 upaya gagal: tiang menutupi (upaya 4, hanya "M"), dinding lengkung menelan (upaya 1-3). Ukuran 1,5→1,2 m. Target: "30 METER" utuh terbaca f71.
       this.ship.bow.add(this.plate30m);
       // P7 FIX1 (R1 verdict §8.1): buih haluan — S3b2 (whip ke ladang es) harus
       // menunjukkan haluan MEMBELAH air, bukan kapal diam. Patch buih putih
@@ -664,14 +664,14 @@ export class TitanicWorld {
       this.pourStream.position.set(-10.50, 0.83, 3.24);
       this.pourStream.rotation.z = 0; // P7 FIX2 (F2-3, revisi probe f1750): stream TEGAK dari mulut jug — puncak y 1,95 + x −10,65 TERBUKTI melayang DI ATAS jug (f1750 firsthand: ujung atas stream ~14%H di atas mulut jug + ~9% lebar di kiri mulut). Turunkan puncak ke 1,65 + geser ke kanan-layar (+0,15 x, −0,06 z). Lihat update().
       this.modelRoom.add(this.pourStream);
-      // H-V3-6: meja samping + gelas es batu (S8b2glass)
+      // H-V3-6: meja samping + gelas es batu (S8b2glass) — P7 FIX3 (vonis parent 15:27): gelas+meja PINDAH ke bawah stream (−10,5, 3,24) agar stream tuang KE gelas (dulu di (−9,5, 3,5), 1 m dari stream — stream berakhir di udara, tak sampai gelas). S8b2glass kamera ikut (story.ts).
       const sideTable = new THREE.Mesh(new THREE.BoxGeometry(1, 0.8, 1), M.wood);
-      sideTable.position.set(-9.5, -0.4, 3.5); this.modelRoom.add(sideTable);
+      sideTable.position.set(-10.5, -0.4, 3.24); this.modelRoom.add(sideTable);
       const glassCup = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.12, 0.3, 12), new THREE.MeshBasicMaterial({ color: "#cfe0ff", transparent: true, opacity: 0.6 }));
-      glassCup.position.set(-9.5, 0.15, 3.5); this.glass.add(glassCup);
+      glassCup.position.set(-10.5, 0.15, 3.24); this.glass.add(glassCup);
       for (const [ix, iz] of [[-0.05, 0], [0.05, 0.04]] as const) {
         const cube = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.09), M.ice);
-        cube.position.set(-9.5 + ix, 0.22, 3.5 + iz); cube.rotation.y = ix * 20; this.glass.add(cube);
+        cube.position.set(-10.5 + ix, 0.22, 3.24 + iz); cube.rotation.y = ix * 20; this.glass.add(cube);
       }
       this.modelRoom.add(this.glass);
       R.add(this.modelRoom);
