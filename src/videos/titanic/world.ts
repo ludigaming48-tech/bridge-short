@@ -57,7 +57,7 @@ const haloTex = () => ctex("sunHalo", 256, 256, (g) => {  const im = g.createIma
  * malam, jadi albedo laut adalah tuas lum terbesar (hemi/sun sudah 2 ronde
  * gagal). Tetap biru malam, bukan biru siang. */
 const seaTex = () => ctex("seaTitanicTex", 256, 256, (g, r) => {
-  g.fillStyle = "#24486e"; g.fillRect(0, 0, 256, 256);
+  g.fillStyle = "#33618c"; g.fillRect(0, 0, 256, 256); // P7 FIX7 (jreng palet): dasar #24486e→#2e587e (iterasi 1) →#33618c (iterasi 2: laut-dalam-teduh f1715/f2340 masih penahan lum — laut 25% frame, lum ~60)
   for (let i = 0; i < 1200; i++) {
     const x = r() * 256, y = r() * 256, s = 1 + r() * 5;
     g.fillStyle = r() < 0.5 ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.05)";
@@ -67,6 +67,13 @@ const seaTex = () => ctex("seaTitanicTex", 256, 256, (g, r) => {
   for (let i = 0; i < 28; i++) {
     const x = r() * 256, y = r() * 256, len = 20 + r() * 50;
     g.beginPath(); g.moveTo(x, y); g.lineTo(x + len, y + (r() - 0.5) * 6); g.stroke();
+  }
+  // P7 FIX7 (jreng palet, colorful): kilau hangat matahari di air — laut
+  // biru-datar menekan colorful; streak hangat menambah sebaran hue (yb).
+  g.strokeStyle = "rgba(255,200,120,0.07)"; g.lineWidth = 1.5;
+  for (let i = 0; i < 10; i++) {
+    const x = r() * 256, y = r() * 256, len = 15 + r() * 30;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + len, y + (r() - 0.5) * 4); g.stroke();
   }
 });
 
@@ -126,7 +133,7 @@ const buildShip = (M: Mats, opts: { funnels: number; len: number; hull: string; 
   const hullMat = lam(`hull${opts.funnels}${len}`, () => ({ color: opts.hull }));
   const deckMat = lam(`deck${opts.funnels}${len}`, () => ({ color: opts.deck }));
   const funnelMat = lam(`funnel${opts.funnels}${len}`, () => ({ color: opts.funnel }));
-  const blackMat = lam(`black${opts.funnels}${len}`, () => ({ color: "#14161c" }));
+  const blackMat = lam(`black${opts.funnels}${len}`, () => ({ color: "#1b1f27" })); // P7 FIX7 (jreng palet): hitam pekat → abu-hitam (puncak cerobong f410, tiang sarang)
   const winMat = new THREE.MeshBasicMaterial({ color: "#ffd98a" });
   const winDark = new THREE.MeshBasicMaterial({ color: "#2a2f3a" });
   const split = 2; // break point, just forward of midship (funnel 3 stays with the bow)
@@ -356,9 +363,9 @@ export class TitanicWorld {
     M.seaNight = lam("seaTitanicNight", () => ({ color: "#081426" }));
     M.ice = lam("iceTitanic", () => ({ color: "#dfeaf2", flatShading: true }));
     M.iceBlue = lam("iceBlueTitanic", () => ({ color: "#a8c8de", flatShading: true }));
-    M.wood = lam("woodTitanic", () => ({ map: stoneHD("woodTitanic", ["#8a6a44", "#7d5f3c", "#96744e", "#745736"], "#5d4526") }));
+    M.wood = lam("woodTitanic", () => ({ map: stoneHD("woodTitanic", ["#9a7a52", "#8d6d46", "#a6845c", "#8a5f43"], "#6d5230") })); // P7 FIX7 (jreng palet): kayu +12% + nada merah (dek S2 f325, meja model f1715)
     M.iron = lam("ironTitanic", () => ({ color: "#3d414c" }));
-    M.dark = lam("darkTitanic", () => ({ color: "#2a2622" }));
+    M.dark = lam("darkTitanic", () => ({ color: "#38322b" })); // P7 FIX7 (jreng palet): plafon/lantai gelap (f940, f1715)
     M.wall = lam("wallTitanic", () => ({ color: "#e8ddc4" }));
     M.quay = lam("quayTitanic", () => ({ map: stoneHD("quayTitanic", ["#9a938a", "#8a837a", "#a89f94", "#7d766d"], "#5d564e") }));
     // P7 FIX1 (R1 verdict §8.2/§8.6): air banjir DULU flat #1e6fb8 polos —
@@ -404,7 +411,7 @@ export class TitanicWorld {
     this.sea.position.y = -0.6; this.sea.receiveShadow = true; R.add(this.sea);
 
     // ---- Titanic (4 funnels, 70 m) + Carpathia (2 funnels, 50 m) ----
-    this.ship = buildShip(M, { funnels: 4, len: 70, hull: "#1c1e24", deck: "#f1efe6", funnel: "#d8a03c", name: "TITANIC" }); // P7 F1 (H10): nama diegetik di lambung haluan
+    this.ship = buildShip(M, { funnels: 4, len: 70, hull: "#282d38", deck: "#f1efe6", funnel: "#d8a03c", name: "TITANIC" }); // P7 F1 (H10): nama diegetik di lambung haluan. P7 FIX7 (jreng palet): lambung #1c1e24→#282d38 (tetap hitam, +~15 lum di piksel lambung f325/f410/f1493)
     // P7 F1 (A5): lantern hanging under the crow's nest, on the mast's far
     // side (z=-0.85) — never between the S1b camera and the lookout's face.
     const nestLantern = kitClone(kit, "lantern", 0.5);
@@ -610,7 +617,7 @@ export class TitanicWorld {
       }
       const ceil = new THREE.Mesh(new THREE.BoxGeometry(10, 0.2, 8), M.dark);
       ceil.position.set(0, 4.7, 0); this.engineRoom.add(ceil);
-      const furnaceMat = lam("furnaceTitanic", () => ({ color: "#3d3a34" }));
+      const furnaceMat = lam("furnaceTitanic", () => ({ color: "#4d4841" })); // P7 FIX7 (jreng palet): tungku f940
       const doorMat = new THREE.MeshBasicMaterial({ color: "#ff7a1a" });
       for (const fx of [-3, 3]) {
         const fur = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 1.5), furnaceMat);
@@ -1084,14 +1091,24 @@ export class TitanicWorld {
     // LIGHTS bersama TIDAK disentuh). lit TIDAK diubah (D2: day P95 237).
     // night + golden TIDAK disentuh (kontrol f71 malam + f500/f2270 golden).
     // BUKTI: probe f325/f410/f940/f1493/f1715 + kontrol f500/f71, ukur jreng.py.
+    // P7 FIX7 (jreng PALET — shade/lift SUDAH HABIS: permukaan LIT (sunTerm≈1)
+    // tidak bergerak, f325 byte-identik fix6. Tuas baru = PALET: lit (pengali
+    // albedo permukaan LIT — multiplikatif, TIDAK gerus P5-95 seperti lift
+    // aditif) + bounce/sat (LOOK, di bawah) + stops langit + albedo (di atas).
+    // KOREKSI atas D2 (lights.ts: "lit tidak diubah, f103 P95 237"): f103 itu
+    // frame KRATATAU di file bersama — bukan Titanic; lit Titanic-ONLY di sini
+    // DIBUKTIKAN probe (P95 + kliping dicek di frame, bukan dari angka).
+    // night + golden + dusk TIDAK disentuh (kontrol f71 + f2270).
+    const litK = light === "day" ? 1.12 : light === "indoor" ? 1.12 : light === "storm" ? 1.17 : 1; // FIX7 lit: day ×1,09→1,12 / indoor ×1,06→1,12 (iterasi 2: f325 117,6→~120, f940 113,8→~120, f1715 112,1→~120) / storm ×1,17 (f1493 sudah 125,1 — JANGAN naikkan)
+    const shadeK = light === "indoor" ? 1.50 : 1.25; // FIX7 shade: indoor ×1,40→1,50 (iterasi 2: air-banjir f940 + laut-teduh f1715 di sisi teduh); day/storm tetap ×1,25 (FIX6)
     const L: LightPreset = light === "night"
       ? { ...LIGHTS.night, hemiI: 1.4, sunI: 6.0, lit: [0.95, 1.0, 1.15], lift: [0.12, 0.13, 0.17], shade: [0.34, 0.38, 0.50] }
       : (light === "day" || light === "indoor" || light === "storm")
         ? {
             ...LIGHTS[light],
             hemiI: LIGHTS[light].hemiI * 1.15, sunI: LIGHTS[light].sunI * 1.10,
-            // lit TIDAK diubah (D2 lights.ts: day P95 237 — menaikkan lit = clip highlight).
-            shade: [LIGHTS[light].shade[0] * 1.25, LIGHTS[light].shade[1] * 1.25, LIGHTS[light].shade[2] * 1.25],
+            lit: [LIGHTS[light].lit[0] * litK, LIGHTS[light].lit[1] * litK, LIGHTS[light].lit[2] * litK],
+            shade: [LIGHTS[light].shade[0] * shadeK, LIGHTS[light].shade[1] * shadeK, LIGHTS[light].shade[2] * shadeK],
             lift: [Math.min(0.6, LIGHTS[light].lift[0] * 1.5), Math.min(0.6, LIGHTS[light].lift[1] * 1.5), Math.min(0.6, LIGHTS[light].lift[2] * 1.5)],
             charShade: Math.min(1, LIGHTS[light].charShade + 0.08),
           }
@@ -1107,7 +1124,15 @@ export class TitanicWorld {
     // checklist #7: per-sub-shot preset (lightAt) drives the rig; the presets
     // carry the hemi/sun colours now (night/storm/dusk/indoor each have their
     // own) — the night flag only gates the dimming multipliers + moon/stars.
-    const K = LOOK[light], sunDir = this.shotSun(`${id}:${light}`, id, s, L);
+    // P7 FIX7 (jreng PALET): bounce + sat titanic-only (day/indoor/storm).
+    // bounce mengangkat sisi teduh yang menghadap lensa (dek abu f410, dinding
+    // f940/f1715); sat menaikkan colorful tanpa menggerakkan lum. night/golden/
+    // dusk TIDAK disentuh (K = LOOK[light] apa adanya).
+    const K = { ...LOOK[light] };
+    if (light === "day") { K.bounce = [0.08, 0.07, 0.05]; K.sat = 1.15; }
+    else if (light === "indoor") { K.bounce = [0.10, 0.08, 0.05]; K.sat = 1.08; }
+    else if (light === "storm") { K.bounce = [0.05, 0.05, 0.06]; K.sat = 1.15; } // FIX7 iterasi 2: storm sat 1,05→1,15 (f1493 colorful 61,6 — dek pucat + langit badai mendominasi, butuh saturasi albedo)
+    const sunDir = this.shotSun(`${id}:${light}`, id, s, L);
     this.hemi.color.set(L.sky); this.hemi.groundColor.set(L.ground);
     this.hemi.intensity = L.hemiI * (night ? 0.45 : 1);
     this.sun.color.set(L.sunCol); this.sun.intensity = L.sunI * (night ? 0.22 : 1);
@@ -1123,7 +1148,13 @@ export class TitanicWorld {
     CHAR.uBodyGrad.value = L.bodyGrad; CHAR.uSideTint.value.set(...L.sideTint);
     // ---- sky, fog, sun/moon disc + halo, stars, clouds ----
     const su = this.skyMat.uniforms;
-    const stops = light === "night" ? ["#16263e", "#1d3557", "#3a6a9c", "#2a4a73", "#0d1828"] : K.sky.c; // P7 FIX2 (F2-4): langit malam lebih terang (horizon #1e3a66→#26507f) — checklist #7: the night preset's stops ARE the old NIGHT_SKY (lights.ts LOOK.night). P7 FIX4 (F2-4): horizon #26507f→#3a6a9c + semua band diangkat ~1,5-2x — langit adalah 40-50% frame malam; shader langit unlit jadi hex ≈ on-screen. Tetap biru malam (bukan biru siang).
+    // P7 FIX7 (jreng PALET): stops siang diangkat (zenit #2a5fb8→#3a70c4 — langit
+    // 45% frame f410, lum top 97→~113) + storm sedikit (segitiga langit f1493).
+    // night TIDAK disentuh (override FIX2/FIX4 dipertahankan).
+    const stops = light === "night" ? ["#16263e", "#1d3557", "#3a6a9c", "#2a4a73", "#0d1828"]
+      : light === "day" ? ["#d8e8fa", "#b8d2f2", "#7cade6", "#5a94dd", "#3a70c4"]
+      : light === "storm" ? ["#060a16", "#0a1226", "#14263f", "#101c30", "#04060c"]
+      : K.sky.c; // P7 FIX2 (F2-4): langit malam lebih terang (horizon #1e3a66→#26507f) — checklist #7: the night preset's stops ARE the old NIGHT_SKY (lights.ts LOOK.night). P7 FIX4 (F2-4): horizon #26507f→#3a6a9c + semua band diangkat ~1,5-2x — langit adalah 40-50% frame malam; shader langit unlit jadi hex ≈ on-screen. Tetap biru malam (bukan biru siang).
     stops.forEach((h, i) => untone(h, su["c" + i].value));
     const e = K.sky.e.map((deg) => THREE.MathUtils.degToRad(deg));
     su.e.value.set(e[1], e[2], e[3], e[4]);
