@@ -517,16 +517,21 @@ export class BandungWorld {
     // 0,44 m. embers7: material near-white #fff3b0 (percikan terpanas = putih)
     // + 48 streak + busur naik s.d. ~1,2 m (dyMax 4,0) agar terbaca dari udara.
     const emberMat7 = new THREE.LineBasicMaterial({ color: new THREE.Color("#fff3b0"), transparent: true, opacity: 1.0, blending: THREE.AdditiveBlending });
-    this.embers6 = new THREE.LineSegments(emberGeo(36), emberMat);
+    // rev6.1 (f1100 re-render ~18 terhitung, target ≥24): embers6 36→54
+    // (tubuh Darma menutup pusat kipas; 18·54/36 ≈ 27 terlihat).
+    this.embers6 = new THREE.LineSegments(emberGeo(54), emberMat);
     this.embers6.frustumCulled = false; R.add(this.embers6);
-    this.embers7 = new THREE.LineSegments(emberGeo(48), emberMat7);
+    // rev6.1 (f1415 re-render ~12-15 terhitung, target ≥24): embers7 48→72.
+    this.embers7 = new THREE.LineSegments(emberGeo(72), emberMat7);
     this.embers7.frustumCulled = false; R.add(this.embers7);
     // KOREKSI stills uji f1580: bara S8 ~15 terhitung (target ≥24) — sepertiga
     // tercuci kilat ledakan (kuning pucat di atas kuning terang = tak kontras).
-    // embers8 36→48 streak (lebih banyak di area gelap: dinding biru + rumput).
-    this.embers8 = new THREE.LineSegments(emberGeo(48), emberMat);
+    // rev6.1: embers8 48→64 + material oranye jenuh #ff8c1a (kontras vs kilat
+    // kuning pucat — bukan sekadar tambah jumlah).
+    const emberMat8 = new THREE.LineBasicMaterial({ color: new THREE.Color("#ff8c1a"), transparent: true, opacity: 1.0, blending: THREE.AdditiveBlending });
+    this.embers8 = new THREE.LineSegments(emberGeo(64), emberMat8);
     this.embers8.frustumCulled = false; R.add(this.embers8);
-    // P8 P25: debris/serpihan ledakan S8 (20 bongkah, balistik dari pintu)
+    // P8 P25: debris/serpihan ledakan S8 (24 bongkah, balistik dari pintu) — rev6.1: 20→24 (f1580 re-render ~9 terlihat, target ≥10).
     // rev6 (R3 gate: ~3-4 terlihat, gelap #2a2018 + 0,28 m + setengah terbang
     // ke utara masuk depot lalu hilang): 0,45 m, #6a4a2a (coklat terang —
     // kontras di dinding biru-abu), arah dz = 37+|sin a|·sp·0,7·age (keluar
@@ -535,7 +540,7 @@ export class BandungWorld {
     // (3 kubus besar di tengah = peti gudang, BUKAN debris; sisanya tersebar/
     // tertutup): jumlah 14→20 + ukuran 0,45→0,55 m agar ≥10 terhitung.
     const debrisMat = new THREE.MeshBasicMaterial({ color: new THREE.Color("#6a4a2a") });
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 24; i++) {
       const d = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), debrisMat);
       d.frustumCulled = false; d.castShadow = true; R.add(d); this.debris.push(d);
     }

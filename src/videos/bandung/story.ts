@@ -274,7 +274,7 @@ const S1b2 = (f: number) => dolly([3.5, 1.2, 0.5], [0.5, 2.0, 5.0], pushK(f, K(1
 // (TRI menunjuk ke selatan, perwira Inggris di seberang — karakter penggerak)
 // -> aerial oblique kembali. Segmen peta tanpa karakter TIDAK PERNAH >4 dtk.
 const S2a = (f: number) => dolly([0, 55, 72], [0, 0, 0], pushK(f, SHOT_STARTS_F[1], 0.0025, 0.006), { fov: 46 }); // rev5 punch f233 = shot start ("Bandung" f305 di dalam burst; "1946." f244-271)
-const S2b = (f: number) => dolly([6, 2.4, 7], whipPan(f, 360, 12, [0, 1.6, 2.5], [8, 1.2, 2]), pushK(f, K(2, 97), 0.0025), { fov: 40, roll: rollWin(f, 340, 364, 386, 410) }); // rev5 roll 4° f340-410; rev6 Tier B: whip-pan ganda f360-372 (look TRI→papan GARIS BATAS baru (8,1,2,2)→TRI, out-and-back whipEase). KOREKSI stills uji f365: target lama y=0,35 (papan datar di tanah) menukikkan kamera ke tanah kosong 75% frame — y=1,2 agar frame tetap tunjukkan jalan + papan + latar. RIFLEMAN melintasi sumbu pandang di f387 (bukan f365 — probe f387).
+const S2b = (f: number) => dolly([6, 2.4, 7], [0, 1.6, 2.5], pushK(f, K(2, 97), 0.0025), { fov: 40, roll: rollWin(f, 340, 364, 386, 410) }); // rev5 roll 4° f340-410; rev6.1: whip-pan ke papan DICABUT — papan datar tak terbaca dari kamera rendah (f365 re-render tetap 75% tanah kosong, 0 karakter); motion S2 dipegang RIFLEMAN crosser (f387 PASS).
 const S2c = (f: number) => dolly([30, 30, 55], [0, 0, 0], pushK(f, K(2, 177), 0.0025, 0.006, 35, punchAtFor("garis")), { fov: 46 }); // rev5 punchAt f440 = "garis" f447 − 7 (ramp = anticipation; burst f440-475 menutup "garis batas." f447-462)
 // shot 3: ultimatum post close-up (British tent at [-14, -14]) — the letter
 // handover, then a cut to the wall clock near midnight

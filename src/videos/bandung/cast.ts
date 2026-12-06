@@ -232,7 +232,7 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
       // bukan duduk diam (QA-P31: aksi sejak detik pertama shot).
       const decided = f >= 763;
       for (let i = 0; i < 4; i++) {
-        const a = (i / 4) * Math.PI * 2 + 0.4;
+        const a = (i / 4) * Math.PI * 2 + 1.185; // rev6.1: offset 0,4→1,185 (+π/4) — kursi i=2 (13,16,15,98) 0,10 m dari garis kamera S4b→peta, 3 m dari lensa = raksasa 78%H menutup S4b (f805 re-render). Putar lingkaran: tak ada kursi di garis pandang (i=0 0,59 m = tepi bingkai).
         const seatX = 14 + Math.sin(a) * 2.2, seatZ = 18 + Math.cos(a) * 2.2;
         if (i === 1) {
           // rev6 Tier B: anggota-1 (TRI[1]) DATANG TERLAMBAT — crosser S4b.
@@ -247,7 +247,7 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
           // terdekat ke lensa 5,8 m (figur 28–40%H, crosser bukan blocker).
           // Tak menghalangi Nasution (14,14,5) / peta (14,17) — dia di x≈16.
           const uIn4 = smooth(clamp01s((f - 740) / 80));
-          put({ i: 41, o: TRI[1], okey: "tri1" }, 16 + (seatX - 16) * uIn4, 0, 22 + (seatZ - 22) * uIn4,
+          put({ i: 41, o: TRI[1], okey: "tri1" }, 16 + (seatX - 16) * uIn4, 0, 20 + (seatZ - 20) * uIn4,
             { mode: f >= 740 && f <= 820 ? "march" : "stand", phase: q(((t * 0.9) % 1), 120), expr: "stern" });
           continue;
         }
@@ -365,7 +365,7 @@ export const bandungStage = (id: number, t: number, cam: CamInfo): Stage => {
       }
       // P8 restudy P3 (checklist butir 5): asap/uap bergelombang dari garis
       // api (fxLines "steam", intensitas 2) — efek menempel sumber (0,3,20).
-      out.fx.push({ key: `steam${q(((t * 0.3) % 1), 30)}`, cw: 400, ch: 400, draw: (p: Pen) => fx(p, "lines", q(((t * 0.3) % 1), 30), 2, "steam"), x: 0, y: 3, z: 20, w: 10, h: 6, soft: true });
+      out.fx.push({ key: `steam${q(((t * 0.3) % 1), 30)}`, cw: 400, ch: 400, draw: (p: Pen) => fx(p, "lines", q(((t * 0.3) % 1), 30), 2, "steam"), x: -14, y: 3, z: 20, w: 10, h: 6, soft: true }); // rev6.1: x 0→-14 — billboard tepat di atas papan "12 KM" (0,1.5,20) menutup teks dari aerial (f1330 2× gagal; kolom asap terbukti BUKAN sumbernya). Tetap di garis api z=20, lepas dari papan (x -19..-9 vs papan -8..8); di S7b 8° off-axis = masih terlihat di kiri.
       break;
     }
     case 8: { // Dayeuhkolot depot: Toha and Ramdan slip in through the DOORWAY —
