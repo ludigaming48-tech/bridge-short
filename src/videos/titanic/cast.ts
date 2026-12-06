@@ -260,16 +260,36 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
         }
       } else if (f < 610) {
         // S3b: pengintai CU — teleskop di mata, memindai; f590 turunkan, f595 tunjuk ladang es
+        // P7 FIX4 (S3b, staging-07 f580/f605): DULU prop teleskop + pointK
+        // dipassing BERSAMAAN — rantai lengan toon.ts (`point || pointK !==
+        // undefined` mendahului `Array.isArray(prop)`) membuat cabang POINT
+        // menang SELALU (pointK=0 pun !== undefined), jadi lengan teleskop
+        // tidak pernah naik ke mata; DAN prop-pass menggambar PALU untuk
+        // "telescope" (cabang else generik). Hasil: pengintai memegang palu,
+        // teropong tidak pernah ada, lengan menunjuk terbaca sebagai
+        // "membunyikan lonceng". Kini DUA FASE YANG TIDAK TUMPANG TINDIH:
+        // f546-594 = teleskop SAJA (tanpa pointK) → lengan + tabung teropong
+        // render; f595-610 = menunjuk SAJA (tanpa prop) → lengan diagonal +
+        // jari, tanpa palu. Gunung es-nya ada di S3b2 (whip f610) + di frame
+        // point-lebar (kamera S3b-point, story.ts) — lihat F2-5 di bawah.
         const [nx, ny, nz] = nestPos(t);
-        const teleK = Math.max(0, 1 - kCurve(f - 590, 4, 5, 3));
-        const pk = kCurve(f - 595, 4, 5, 3);
         const scan = Math.sin(((f - 546) / 44) * Math.PI) * 0.12;
-        const expr3 = pk > 0.5 ? "shock" : "neutral";
-        putAir({ i: 51, o: LOOKOUT, okey: "look" }, nx, ny, nz, {
-          mode: "stand", prop: ["telescope", teleK], point: pk > 0, pointK: pk,
-          headTilt: -0.15 + scan, expr: expr3, look: 0.3 + scan,
-          mouth: mouthFor(t, f, expr3),
-        });
+        if (f < 595) {
+          const teleK = Math.max(0, 1 - kCurve(f - 590, 4, 5, 3));
+          putAir({ i: 51, o: LOOKOUT, okey: "look" }, nx, ny, nz, {
+            mode: "stand", prop: ["telescope", teleK],
+            headTilt: -0.15 + scan, expr: "neutral", look: 0.3 + scan,
+            mouth: mouthFor(t, f, "neutral"),
+          });
+        } else {
+          const pk = kCurve(f - 595, 4, 5, 3);
+          const expr3 = pk > 0.5 ? "shock" : "neutral";
+          putAir({ i: 51, o: LOOKOUT, okey: "look" }, nx, ny, nz, {
+            mode: "stand", point: true, pointK: pk,
+            headTilt: -0.15 + scan, expr: expr3, look: 0.3 + scan,
+            mouth: mouthFor(t, f, expr3),
+          });
+        }
       }
       // S3b2 (f610-677): ladang es — tanpa orang (kamera whip ke es)
       break;
@@ -372,10 +392,15 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
     case 6: { // sekoci 2 (S6a) -> dek + davit (S6b)
       const [px, pz] = boat2(t);
       if (f < 1220) {
-        // S6a: pendayung (profile row) + penimba (timba, siklus 45f) + anak duduk
+        // S6a: pendayung (profile row) + penimba (timba, siklus 45f) + anak di haluan
         // P7 FIX1 (R1 verdict §8.9): penyintas DULU di y=0,15 — bersembunyi di
         // balik bibir sekoci (gunwale) dari kamera S6a. Naik ke y=0,5 (duduk di
         // bangku/thwart, badan atas + dayung/ember terbaca di atas bibir).
+        // P7 FIX4 (F2-10): klaim FIX1 TERBANTAH staging-07 f1175 — anak DUDUK
+        // (mode "sit", skala 0,72) tetap tersembunyi: hanya kepala mengintip,
+        // 0/3 aksi terbaca. Kini anak BERDIRI di haluan + tangan menaungi mata
+        // (shield, menatap kapal yang tenggelam) — aksi primer yang terbaca
+        // di atas gunwale dari kamera side-on baru (story.ts S6a).
         const [rx, rz] = boatAxis(px, pz, 0);
         const [bx2, bz2] = boatAxis(px, pz, -1.2); // penimba di buritan
         const [kx, kz] = boatAxis(px, pz, 1.2); // anak di haluan
@@ -387,7 +412,7 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
           mode: "stand", reach: true, reachK: scoop, headTilt: 0.2, expr: "nervous",
         });
         putAir({ i: 73, o: KID, okey: "kid" }, kx, 0.5, kz, {
-          mode: "sit", expr: "sad", headTilt: 0.15,
+          mode: "stand", shield: true, shieldK: 1, expr: "sad", headTilt: 0.15,
         }, 0.72);
       } else {
         // S6b: kru tarik tali davit (haul siklus 50f) + penumpang naik sekoci
@@ -412,10 +437,14 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
       if (f < 1363) {
         // S7a: pendayung + penyintas menoleh ke kapal (kapal menjulang di latar)
         // P7 FIX1: y 0,15->0,5 (sama seperti S6a — di atas bibir sekoci).
+        // P7 FIX4 (F2-10): penyintas DULU hanya berdiri + menoleh (tanpa aksi)
+        // dan kamera lama menembus sekoci sehingga sekoci 2 di luar frame
+        // (f1335: sekoci KOSONG). Kini penyintas menaungi mata (shield, menatap
+        // kapal) — aksi primer yang terbaca dari kamera center-behind baru.
         const [rx, rz] = boatAxis(px, pz, 0);
         const [sx, sz] = boatAxis(px, pz, -1.2);
         putSide({ i: 71, o: FOLK[5], okey: "f5" }, rx, 0.5, rz, { mode: "row", pose: ((f - 1308) / 40) % 1, expr: "nervous" }, 1, false);
-        putAir({ i: 72, o: FOLK[2], okey: "f2" }, sx, 0.5, sz, { mode: "stand", expr: "nervous", look: -0.5, headTilt: -0.1 });
+        putAir({ i: 72, o: FOLK[2], okey: "f2" }, sx, 0.5, sz, { mode: "stand", shield: true, shieldK: 1, expr: "nervous", look: -0.5, headTilt: -0.1 });
       } else if (f < 1418) {
         // S7a2: penyintas menunjuk KAPAL (mirror: menunjuk ke kiri layar)
         const [sx, sz] = boatAxis(px, pz, -1.2);

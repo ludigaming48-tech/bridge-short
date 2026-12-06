@@ -986,7 +986,14 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
         p.band(Rh([[hx, hy + 12 * u], [hx, hy - 40 * u]]), "#8a5a34", 5 * u, 1.5 * u, "round");
         p.poly(Rh([[hx - 22 * u, hy - 52 * u], [hx - 2 * u, hy - 58 * u], [hx + 20 * u, hy - 50 * u], [hx + 24 * u, hy - 42 * u], [hx + 2 * u, hy - 44 * u], [hx - 18 * u, hy - 42 * u]]), "#7d848c", 2.2 * u);
         p.dot(hx, hy, 5.5 * u);
-      } else {
+      } else if (prop[0] === "hammer") {
+        // P7 FIX4 (S3b, staging-07 f580/f605): cabang `else` generik di sini
+        // DULU menggambar PALU untuk SEMUA array-prop bukan rope/lever/pick —
+        // termasuk "telescope". Akibatnya pengintai S3b (prop teleskop +
+        // pointK) memegang PALU abu-abu, bukan teropong, dan lengan menunjuk
+        // terbaca sebagai "membunyikan lonceng dengan palu". Teropong HANYA
+        // digambar di after-head pass (telescopeHand); di sini ia tidak
+        // digambar sama sekali. Palu hanya untuk prop "hammer" yang sesungguhnya.
         const ang = rad(-70 + 105 * clamp(prop[1], 0, 1));
         const Rh = (pts: P2[]) => rotPts(pts, ang, hx, hy);
         p.band(Rh([[hx, hy + 12 * u], [hx, hy - 44 * u]]), "#8a5a34", 5 * u, 1.5 * u, "round");

@@ -50,16 +50,20 @@ const haloTex = () => ctex("sunHalo", 256, 256, (g) => {  const im = g.createIma
 
 /** P0-4 (PANDUAN-MIRIP-REFERENSI §3.4): tekstur laut — permukaan besar jangan
  * flat color. Noise halus (±4-5% lightness) + guratan ombak samar di atas warna
- * dasar laut (#0e2f52); diulang 24×24 di atas bidang 800×800 (tiap tile ~33 m,
- * guratan ~1-2 m). Tetap gelap — laut malam, bukan laut siang. */
+ * dasar laut; diulang 24×24 di atas bidang 800×800 (tiap tile ~33 m,
+ * guratan ~1-2 m).
+ * P7 FIX4 (F2-4, staging-07: lum malam 35-81 vs bar 120 — PALET, bukan lampu):
+ * dasar #0e2f52→#24486e + streak/noise dikuatkan — laut adalah 40-60% frame
+ * malam, jadi albedo laut adalah tuas lum terbesar (hemi/sun sudah 2 ronde
+ * gagal). Tetap biru malam, bukan biru siang. */
 const seaTex = () => ctex("seaTitanicTex", 256, 256, (g, r) => {
-  g.fillStyle = "#0e2f52"; g.fillRect(0, 0, 256, 256);
+  g.fillStyle = "#24486e"; g.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 1200; i++) {
     const x = r() * 256, y = r() * 256, s = 1 + r() * 5;
-    g.fillStyle = r() < 0.5 ? "rgba(255,255,255,0.035)" : "rgba(0,0,0,0.05)";
+    g.fillStyle = r() < 0.5 ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.05)";
     g.fillRect(x, y, s, s);
   }
-  g.strokeStyle = "rgba(180,210,240,0.05)"; g.lineWidth = 1.5;
+  g.strokeStyle = "rgba(180,210,240,0.10)"; g.lineWidth = 1.5;
   for (let i = 0; i < 28; i++) {
     const x = r() * 256, y = r() * 256, len = 20 + r() * 50;
     g.beginPath(); g.moveTo(x, y); g.lineTo(x + len, y + (r() - 0.5) * 6); g.stroke();
@@ -441,9 +445,20 @@ export class TitanicWorld {
       // (setinggi dada pengintai, di bawah muka — tidak menutupi wajah), x 27,3
       // (di kanan pengintai x 26,7 — tidak tumpang tindih), rotation.y −0,75
       // (menghadap kamera). Gantungan DIHAPUS (plat menempel, bukan digantung).
-      this.plate30m = makeTextPlate("plate30m", ["30 METER"], 1.2, 0.6);
-      this.plate30m.position.set(26.5, 21.3, 1.05);
-      this.plate30m.rotation.y = 0; // P7 FIX3 (vonis parent 15:27): plat di MUKA DEPAN platform (+z, menghadap kamera S1a2), 0,15 m PROUD dari dinding (dinding di z=0,9) — 4 upaya gagal: tiang menutupi (upaya 4, hanya "M"), dinding lengkung menelan (upaya 1-3). Ukuran 1,5→1,2 m. Target: "30 METER" utuh terbaca f71.
+      // P7 FIX3 (vonis parent 15:27): plat PINDAH ke MUKA DEPAN platform
+      // (+z, 0,15 m proud dari dinding z=0,9), 1,2 m — 5 percobaan MENTOK:
+      // cam-probe (story.ts terkompilasi ulang, FIX4) membuktikan plat FIX3
+      // 30,5° di luar sumbu kamera f71 (ndc 1,31/−1,17 — di bawah-kanan frame,
+      // hanya selip krem yang terlihat). BUKAN soal aim — platnya di luar frustum.
+      // P7 FIX4 (F2-11): plat KEMBALI KE TIANG, tapi 0,25 m PROUD ke depan
+      // (+z, di depan tiang — tiang tidak lagi menutupi seperti upaya 4) +
+      // ukuran 1,2→0,6 m (kamera f71 hanya 2-3,5 m dari sarang; plat 1,2 m
+      // memenuhi frame) + pusat x 26,85 (margin kanan, probe: sudut kanan
+      // px ~1000, bukan 1079) + rotation.y −0,35 (menghadap kamera S1a2).
+      // Target: "30 METER" utuh terbaca f71 (bukti = still render, bukan probe).
+      this.plate30m = makeTextPlate("plate30m", ["30 METER"], 0.6, 0.3);
+      this.plate30m.position.set(26.85, 22.4, 0.25);
+      this.plate30m.rotation.y = -0.35;
       this.ship.bow.add(this.plate30m);
       // P7 FIX1 (R1 verdict §8.1): buih haluan — S3b2 (whip ke ladang es) harus
       // menunjukkan haluan MEMBELAH air, bukan kapal diam. Patch buih putih
@@ -1056,8 +1071,14 @@ export class TitanicWorld {
     // Fix1 (hemi 0,9/sun 4,5 → efektif 0,405/0,99) hanya +9 lum (staging f26
     // 21,2 / f720 32,5). Kini hemi 1,4/sun 6,0 (efektif 0,63/1,32) + lift/shade
     // toon diangkat agar muka/bangunan terbaca sebagai biru-bulan, bukan hitam.
+    // P7 FIX4 (F2-4, staging-07: lum 5/25 — hemi/sun TIDAK sampai ke piksel,
+    // 2 ronde gagal): JANGAN naikkan hemi/sun lagi. Tuasnya PALET: langit
+    // (stops, di bawah) + laut (seaTex #24486e) + grade toon (lit/shade/lift)
+    // + kabut + awan + bulan. Target: lum malam 35-81 → 70-110 (mendekati
+    // 120; malam murni tidak akan 120 tanpa jadi siang — bar 10/25 dipikul
+    // bersama shot siang/indoor/fajar).
     const L: LightPreset = light === "night"
-      ? { ...LIGHTS.night, hemiI: 1.4, sunI: 6.0, lift: [0.07, 0.08, 0.12], shade: [0.26, 0.30, 0.42] }
+      ? { ...LIGHTS.night, hemiI: 1.4, sunI: 6.0, lit: [0.95, 1.0, 1.15], lift: [0.12, 0.13, 0.17], shade: [0.34, 0.38, 0.50] }
       : LIGHTS[light];
     const night = s.night;
     // ---- camera ----
@@ -1086,12 +1107,12 @@ export class TitanicWorld {
     CHAR.uBodyGrad.value = L.bodyGrad; CHAR.uSideTint.value.set(...L.sideTint);
     // ---- sky, fog, sun/moon disc + halo, stars, clouds ----
     const su = this.skyMat.uniforms;
-    const stops = light === "night" ? ["#0d152e", "#12203d", "#26507f", "#1e3455", "#080d1e"] : K.sky.c; // P7 FIX2 (F2-4): langit malam lebih terang (horizon #1e3a66→#26507f) — checklist #7: the night preset's stops ARE the old NIGHT_SKY (lights.ts LOOK.night)
+    const stops = light === "night" ? ["#16263e", "#1d3557", "#3a6a9c", "#2a4a73", "#0d1828"] : K.sky.c; // P7 FIX2 (F2-4): langit malam lebih terang (horizon #1e3a66→#26507f) — checklist #7: the night preset's stops ARE the old NIGHT_SKY (lights.ts LOOK.night). P7 FIX4 (F2-4): horizon #26507f→#3a6a9c + semua band diangkat ~1,5-2x — langit adalah 40-50% frame malam; shader langit unlit jadi hex ≈ on-screen. Tetap biru malam (bukan biru siang).
     stops.forEach((h, i) => untone(h, su["c" + i].value));
     const e = K.sky.e.map((deg) => THREE.MathUtils.degToRad(deg));
     su.e.value.set(e[1], e[2], e[3], e[4]);
     this.sky.position.copy(cam.position);
-    if (night) { untone(light === "storm" ? "#0a101c" : light === "dusk" ? "#241a30" : id === 9 ? "#050a14" : "#0e162e", this.fog.color); this.fog.near = light === "storm" ? 25 : 40; this.fog.far = light === "storm" ? 220 : id === 9 ? 160 : 380; } // P7 FIX2 (F2-4): kabut malam #0a1226→#0e162e (lebih terang)
+    if (night) { untone(light === "storm" ? "#0a101c" : light === "dusk" ? "#241a30" : id === 9 ? "#050a14" : "#1a2c48", this.fog.color); this.fog.near = light === "storm" ? 25 : 40; this.fog.far = light === "storm" ? 220 : id === 9 ? 160 : 380; } // P7 FIX2 (F2-4): kabut malam #0a1226→#0e162e (lebih terang). P7 FIX4: #0e162e→#1a2c48 — kabut mengangkat laut/kapal jauh.
     else { untone(L.fog, this.fog.color); this.fog.near = L.fogNear; this.fog.far = L.fogFar; }
     scene.fog = this.fog; scene.background = null;
     const showSun = light === "golden";
@@ -1107,7 +1128,7 @@ export class TitanicWorld {
     if (this.moonDisc.visible) {
       const md = new THREE.Vector3(-0.45, 0.62, -0.64).normalize();
       this.moonDisc.position.copy(cam.position).addScaledVector(md, 900);
-      this.moonDisc.scale.setScalar(2 * 900 * Math.tan(THREE.MathUtils.degToRad(3.4))); // P7 FIX2 (F2-4): 2,6°→3,4°
+      this.moonDisc.scale.setScalar(2 * 900 * Math.tan(THREE.MathUtils.degToRad(5.0))); // P7 FIX2 (F2-4): 2,6°→3,4°. P7 FIX4: 3,4°→5,0° — bulan lebih besar = titik terang diegetik di shot laut lebar.
     }
     if (this.stars.visible) this.stars.position.copy(cam.position);
     const cloudT = t * 1.5;
@@ -1118,7 +1139,8 @@ export class TitanicWorld {
       // night dims the clouds (P7 FIX1: 0.16->0.28 — at 0.16 the clouds were
       // near-invisible, leaving the night sky a flat black void in jreng)
       // P7 FIX2 (F2-4): 0,28→0,4 (awan malam lebih terbaca)
-      const g = night ? 0.4 : 1.1;
+      // P7 FIX4 (F2-4): 0,4→0,7 — awan adalah bercak terang di langit malam.
+      const g = night ? 0.7 : 1.1;
       mat.color.setRGB(g, g * 0.97, g * 1.05);
       const a = (i / 9) * Math.PI * 2 + 0.3, d = 620 + (i % 3) * 60;
       m.position.set(Math.cos(a) * d + cloudT * 8 - 160, 120 + (i % 4) * 38, Math.sin(a) * d);
@@ -1190,8 +1212,13 @@ export class TitanicWorld {
     if (this.bell) {
       // H-V3-2: lonceng berayun saat ditarik (S4a, f687+) — ayun tumbuh ikut
       // tarikan, meredam 80f setelah S4a berakhir
+      // P7 FIX4 (motion, Hukum ke-4): redam LAMA 80f MEMBUNUH gerak S4a2 —
+      // lonceng berhenti tepat saat shot teriak dimulai (proyeksi S4a2 4,5).
+      // Lonceng berat terus berayun ber menit-menit; redam kini ke lantai 0,4
+      // (ayun ~0,12 rad bertahan lewat S4a2) — lonceng tetap bergerak
+      // sepanjang shot teriak, bukan diam setelah 5f tarikan.
       const pull = id === 4 ? clamp01((f - 687) / 12) : 0;
-      const decay = id === 4 && f >= 760 ? Math.max(0, 1 - (f - 760) / 80) : id === 4 ? 1 : 0;
+      const decay = id === 4 && f >= 760 ? Math.max(0.4, 1 - (f - 760) / 200) : id === 4 ? 1 : 0;
       this.bell.rotation.x = 0.3 * pull * decay * Math.sin((f - 687) * 0.21);
     }
     // H-V3-8: sekoci davit turun (id 6, S6b f1220-1308) + tali memanjang mengikutinya
