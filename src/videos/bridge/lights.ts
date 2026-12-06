@@ -27,7 +27,19 @@ export const LIGHTS: Record<"day" | "golden", LightPreset> = {
     // di sRGB — kabut biru MENDOMINASI karena lerengnya sendiri gelap. Kabut
     // netral memindahkan B−R ke ~0 tanpa mengubah faktor fog (70/700 tetap).
     // top/hor tidak diubah (tidak dipakai world Krakatau; hanya fog yang dibaca).
-    lit: [1.25, 1.20, 1.12], shade: [0.26, 0.23, 0.20], lift: [0.04, 0.035, 0.025], lambert: 0.35, sideK: 0.84, term: 0.2,
+    // FIX6 (jreng maptest 0/53: lum 8/25, lum_mean 84-115 vs bar 120):
+    // shade [0,26,0,23,0,20]->[0,36,0,32,0,28] + lift [0,04,0,035,0,025]->
+    // [0,07,0,06,0,045] — permukaan TEDUH (dinding bata = mayoritas frame)
+    // + area tergelap DINAIKKAN. `dim` TIDAK menyentuh dunia (hanya hemi/sun
+    // untuk kartu karakter; TONE.uShadeCol/uShadeLift dari preset langsung —
+    // pelajaran #8: naikkan hemi/sun saja TIDAK sampai ke piksel dunia).
+    // `lit` TIDAK diubah (f103 P95 sudah 237 — menaikkan lit akan clip).
+    // FIX6b (ukur p6-fix5-jreng): lum_mean NAIK +12..+20 (84->100, 90->102,
+    // 92->113 — lift SAMPAI ke piksel) TAPI lum_std TURUN (53->47) + P5-P95
+    // TURUN (155->137) + sat TURUN — bayangan naik = kontras MENYEMPIT.
+    // Kini SEIMBANG: lit 1,25->1,45 (terang NAIK, P95 melebar) + shade
+    // 0,36->0,31 + lift 0,07->0,05 (bayangan tidak terlalu naik).
+    lit: [1.45, 1.38, 1.28], shade: [0.31, 0.28, 0.24], lift: [0.05, 0.045, 0.035], lambert: 0.35, sideK: 0.84, term: 0.2,
     charTint: [1.0, 0.94, 0.92], charShade: 0.82, charGrad: 0.09, bodyGrad: 0.24, sideTint: [0.94, 0.91, 0.86],
     blob: [0.62, 0.58, 0.58], actorShadow: false,
     top: "#3e7fd2", hor: "#b8d0ec", skyCurve: [0.0, 0.5, 0.6], fog: "#c9cec9", fogNear: 25, fogFar: 300, sunDisc: "#000000",
