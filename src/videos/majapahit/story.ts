@@ -202,6 +202,14 @@ const S2b = (f: number) => {
   const u = prog(f, 354, 474);
   return dolly([8, 14, 40], [0, 2, -55 - 25 * u], pushK(f, 354, 0.0015), { fov: 50 });
 };
+// FIX7 (re-maptest f410 aerial ~3-4%H): aerial S2b HANYA establishing armada
+// (f354-403, 50f), lalu CUT ke close-up GM yang masuk (walkProud t=5,51,
+// basis (2,12) jalan -z). S2c mengikuti GM (drvXZ) 5 m dari selatan —
+// jalan terbaca ~35%H di f430 (bukan bintik aerial).
+const S2c = (f: number) => {
+  const p = drvXZ(31, 2, f, 2, 12, 0, -1);
+  return dolly([p.x, 2.2, p.z + 5], [p.x, 1.2, p.z], pushK(f, 404, 0.0015), { fov: 44 });
+};
 // --- shot 3: sumpah di halaman istana (Fase 1 #6 SWAP: dulu S2) ---
 // S3a: medium-wide halaman istana + Gajah Mada (~15%, bukan speck 6%).
 // FIX probe-p6: dulu [11,6.5,30] (GM 6,1% — terlalu kecil untuk dibaca sebagai tokoh).
@@ -270,6 +278,14 @@ const S5a = (f: number) => {
 const S5b = (f: number) => dolly([0, 8, 58], [0, 24, 0], pushK(f, 1127, 0.0015), { fov: 48 }); // peta menyala di langit (pusat y=34, di atas candi)
 // --- shot 6: Trowulan ---
 const S6a = (f: number) => dolly([-30, 15, 84], [0, 11, 0], pushK(f, 1232, 0.0015), { fov: 46 });
+// FIX7 (re-maptest f1240 aerial ~2-3%H): wide S6a HANYA establishing kota
+// (f1232-1279), lalu CUT ke follow-shot utusan yang masuk (walk 5,8 m
+// t=0, basis (1,5,18) arah (-0,22,-0,98)). S6a2 mengikuti utusan (drvXZ)
+// 5 m dari selatan — jalan terbaca ~35%H di f1300 (bukan bintik aerial).
+const S6a2 = (f: number) => {
+  const p = drvXZ(61, 6, f, 1.5, 18, -0.22, -0.98);
+  return dolly([p.x, 2.2, p.z + 5], [p.x, 1.2, p.z], pushK(f, 1280, 0.0015), { fov: 44 });
+};
 // FIX7 (re-maptest f1340): kamera DITARIK ke selatan penuh (0,18,5) — kamera
 // lama (1,8,15,5) di tenggara, SEJAJAR garis HW–utusan: HW 67%H menutupi
 // utusan di belakangnya, surat (tangan utusan) tampak di sisi HW. Dari selatan
@@ -294,9 +310,14 @@ const S6b = (f: number) => {
 // + look y 1,8 -> 1,2. Bukti before: f1518 kaki TERPOTONG (py 2070) — HW
 // mendekat (worldX 1,30) + look terlalu tinggi. Kandidat: lookY 1,2 MENANG
 // (f1440 33,8%H + f1518 43,6%H, kaki IN bermargin; 1,5: kaki 1840, mepet tepi).
+// FIX7 (re-maptest f1440 VOID TOTAL): staging HW di (x,-5,4) + kamera z=8,5
+// — push-in S7a MENYEBERANG muka candi z=8 di f1466; sesudah itu kamera di
+// DALAM base1 (backface-culled) → frame cokelat polos. HW PINDAH ke z=9
+// (di DEPAN muka candi) + kamera ke z=13 + look z 4→9 — kamera selalu di
+// selatan muka candi (z≥9), HW di antara kamera dan candi.
 const S7a = (f: number) => {
-  const x71 = drvXZ(71, 7, f, -5, 4, 1, 0).x; // HW basis (-5,4), dx=+1 ke takhta
-  return dolly([-2, 2.0, 8.5], [x71, 1.2, 4], pushK(f, 1407, 0.002), { fov: 44 });
+  const x71 = drvXZ(71, 7, f, -5, 9, 1, 0).x; // HW basis (-5,9), dx=+1 ke takhta
+  return dolly([-2, 2.0, 13], [x71, 1.2, 9], pushK(f, 1407, 0.002), { fov: 44 });
 };
 // A4/A3: S7b DIREFRAME — two-shot kubu Wijaya (Commit 5, kandidat C3f).
 // w72 (x=5-worldX, z=4) + w74 (8,7): kamera diagonal dari tenggara, look =
@@ -418,6 +439,7 @@ const CAMS: Record<number, Key[]> = {
   2: [
     { f: 234, s: S2a },
     { f: 354, cut: true, s: S2b },
+    { f: 404, cut: true, s: S2c }, // FIX7: GM walk close-up (f410 aerial)
   ],
   3: [
     { f: 474, s: S3a },
@@ -435,6 +457,7 @@ const CAMS: Record<number, Key[]> = {
   ],
   6: [
     { f: 1232, s: S6a },
+    { f: 1280, cut: true, s: S6a2 }, // FIX7: utusan walk follow (f1240 aerial)
     { f: 1319, cut: true, s: S6b },
   ],
   7: [
@@ -447,8 +470,8 @@ const CAMS: Record<number, Key[]> = {
   ],
   9: [
     { f: 1828, s: S9a },
-    { f: 1889, dur: 20, s: S9b }, // FIX6 CUT: aerial establishing singkat (20f)
-    { f: 1909, cut: true, s: S9bClose }, // FIX6 CUT: close-up callback petani
+    { f: 1889, dur: 10, s: S9b }, // FIX6 CUT: aerial establishing singkat (10f)
+    { f: 1899, cut: true, s: S9bClose }, // FIX7 CUT: 1909->1899, gasp peak f1915 di dalam close-up
   ],
   10: [
     { f: 2014, s: S10a },

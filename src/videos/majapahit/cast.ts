@@ -233,7 +233,7 @@ export const majapahitStage = (id: number, t: number, cam: CamInfo): Stage => {
       // -6,5 rencana beat-plan) — geser x + geser kamera S7b adalah PASANGAN
       // (Commit 5 — SELESAI: kamera digeser ke two-shot Wijaya, prajurit tidak).
       // Kamera S7b ikut worldX driver (story.ts drvXZ w72) + S7a ikut w71.
-      put({ i: 71, o: HAYAM_WURUK, okey: "hw" }, -5, 0, 4, { mode: "stand" }, 1, { dx: 1, dz: 0 });
+      put({ i: 71, o: HAYAM_WURUK, okey: "hw" }, -5, 0, 9, { mode: "stand" }, 1, { dx: 1, dz: 0 });
       put({ i: 72, o: WIJAYA, okey: "wijaya" }, 5, 0, 11, { mode: "stand" }, 1, { dx: -1, dz: 0 });
       put({ i: 73, o: SOLDIER, okey: "sold" }, -8, 0, 7, { mode: "stand" }, 1, { dx: 0, dz: -1 });
       // FIX6 (maptest f1585): w74 LAMA (8,7) DI SUDUT candi (x=8 muka timur,
