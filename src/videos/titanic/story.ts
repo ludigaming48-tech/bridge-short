@@ -300,7 +300,19 @@ const S2b = (f: number) => {
 }; // ORBIT penumpang melambai di dermaga (≥1 orbit/video, #3); radius 9,5 m -> grup waver + anak + cerobong + asap satu frame
 // shot 3 (v3): radio room (keep v2, pushK -> lantai) -> ice field -> WHIP to lookout CU
 const S3a = (f: number) => orbit([-0.3, 1.6, -1.7], 5.61, 1.37, 1.54, 459, 546, 0.4, 52)(f); // P7 FIX4 (motion, Hukum ke-4): ORBIT 10° — proyeksi S3a 7,7/0% bigchange: operator mengetuk + utusan berlari hanya 15f dari 87f, sisanya diam + push-in. Orbit menggeser dinding/meja radio terus (ruang kecil — sweep dibatasi 10° agar kamera tidak menembus dinding). Radius/sudut = posisi kamera lama (0,8,2,0,3,8).
-const S3b = (f: number) => dolly([25.4, 22.5, 1.6], [26.7, 22.7, -0.5], pushK(f, 546, 0.0025), { fov: 42 }); // P7 FIX2 (F2-1): ORBIT — f580 kepala 26,5%H, tiang OUT 16,6°, lonceng 21,1%H (probe). Lengan menunjuk baru aktif f595 (pointK kCurve f−595) — probe f580 muka/tiang + f605 lengan.
+const S3b = (f: number) => {
+  const s = dolly([25.4, 22.5, 1.6], [26.7, 22.7, -0.5], pushK(f, 546, 0.0025), { fov: 42 });
+  // P7 FIX5 (T3, revisi probe f605): tarik 0,5 m TIDAK CUKUP — tangan masih
+  // di tepi tiang (x~900, jari tak terbaca). Tarik 0,75 m: kepala ~34%H->~25%H
+  // (tetap CU), tangan bergeser ~70 px dari tiang, jari masuk frame penuh.
+  const w = smooth((f - 595) / 5);
+  if (w > 0) {
+    const dx = s.pos[0] - s.look[0], dy = s.pos[1] - s.look[1], dz = s.pos[2] - s.look[2];
+    const n = Math.hypot(dx, dy, dz) || 1;
+    s.pos = [s.pos[0] + (dx / n) * 0.75 * w, s.pos[1] + (dy / n) * 0.75 * w, s.pos[2] + (dz / n) * 0.75 * w];
+  }
+  return s;
+}; // P7 FIX2 (F2-1): ORBIT — f580 kepala 26,5%H, tiang OUT 16,6°, lonceng 21,1%H (probe). Lengan menunjuk baru aktif f595 (pointK kCurve f−595) — probe f580 muka/tiang + f605 lengan.
 // P7 FIX4 (S3b/F2-5): S3bPoint (kamera medium (28,30,6), fov 55) DICOBA lalu
 // DIHAPUS — probe f605 membuktikan pengintai hanya 7%H (gunung es 15 m
 // mendominasi frame; dari ketinggian, platform menutupi kaki pengintai).

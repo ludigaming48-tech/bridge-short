@@ -1231,18 +1231,22 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
     p.band([lerp2(B0, B1, 0.6), B1], "#8d949c", 2.4 * u, 1.2 * u, "round");
   }
   if (mode === "row") {
-    // D9: the paddle — D8's 1.35*aLen shaft put the blade OFF the card at the
-    // catch (x>600) and below the gunwale at the finish, so the blade NEVER
-    // showed. Shorter shaft (1.0*aLen) + a higher arc (10-70°) keeps the WIDE
-    // blade (12x20u, light wood) in-frame and above the gunwale through the
-    // whole stroke, dipping at the water beside the boat.
+    // P7 FIX5 (T2, revisi probe f1156 — dayung 0 px di 2 render + akar):
+    // dayung TIDAK PERNAH terbaca BUKAN karena tipis — pendayung DUDUK
+    // (kepala ~2,0 m di y=0,7): bahu + gagang (~1,5 m) di BAWAH gunwale
+    // (~1,7 m), jadi dayung selalu tertutup lambung. Perbaikan: pendayung
+    // naik ke y=1,1 (cast.ts — duduk di thwart; gagang ~1,8 m, di atas
+    // gunwale) + busur dayung 10-70° -> 10-40° (bilah tidak terlalu
+    // menukik ke bawah gunwale di akhir kayuhan) + gagang 7u kayu terang +
+    // bilah 18x28u + shaft 1,15*aLen (perbesaran dari revisi sebelumnya,
+    // dipertahankan — dayung kini di atas gunwale, jadi ukurannya terbaca).
     const g: P2 = [S[0] + 0.55 * aLen, S[1] + 0.42 * HH];
-    const a = rad(10 + 60 * pose);
-    const L = 1.0 * aLen, d: P2 = [Math.cos(a), Math.sin(a)];
+    const a = rad(10 + 30 * pose);
+    const L = 1.15 * aLen, d: P2 = [Math.cos(a), Math.sin(a)];
     const tip: P2 = [g[0] + d[0] * L * 0.7, g[1] + d[1] * L * 0.7];
     const tail: P2 = [g[0] - d[0] * L * 0.3, g[1] - d[1] * L * 0.3];
-    p.band([tail, tip], "#a8804a", 5 * u, 1.5 * u, "round");
-    p.ell(tip[0], tip[1], 12 * u, 20 * u, "#c8a06a", 2 * u);
+    p.band([tail, tip], "#c8a06a", 7 * u, 1.5 * u, "round");
+    p.ell(tip[0], tip[1], 18 * u, 28 * u, "#c8a06a", 2 * u);
   }
   p.stroke(curve(near[0], near[1], near[2]), 5.2 * u, armCol); p.dot(near[2][0], near[2][1], 5.5 * u);
   // ---- head ----

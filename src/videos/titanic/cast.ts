@@ -401,17 +401,41 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
         // 0/3 aksi terbaca. Kini anak BERDIRI di haluan + tangan menaungi mata
         // (shield, menatap kapal yang tenggelam) — aksi primer yang terbaca
         // di atas gunwale dari kamera side-on baru (story.ts S6a).
+        // P7 FIX5 (T1, D1 TERBUKTI probe f1175/f1185): anak di haluan +1,2/y=0,5
+        // TIDAK PERNAH kelihatan — bukan bug render (anak TERBUKTI render di
+        // f410 S2b) melainkan posisi: haluan naik + y rendah = tertutup
+        // gunwale. Pindah ke TENGAH +0,5/y=0,9 (berdiri di bangku) — anak
+        // TERBUKTI kelihatan f1175/f1185 (topi merah + jaket oranye + shield).
+        // P7 FIX5 (T2, KOREKSI — perkiraan awal y=0,7 SALAH, terbukti sha256
+        // f1156 byte-identik di 2 render): pendayung DUDUK (mode row =
+        // seated) — di y=0,7 kepala hanya ~2,0 m, bahu ~1,6 m, gagang ~1,5 m,
+        // SEMUANYA di bawah gunwale (~1,7 m) — dayung selalu tertutup
+        // lambung. y 0,7 -> 1,1 (duduk di thwart; kepala ~2,4 m, bahu
+        // ~1,9 m, gagang ~1,8 m — dayung di atas gunwale, terbukti f1156).
         const [rx, rz] = boatAxis(px, pz, 0);
         const [bx2, bz2] = boatAxis(px, pz, -1.2); // penimba di buritan
-        const [kx, kz] = boatAxis(px, pz, 1.2); // anak di haluan
-        putSide({ i: 71, o: FOLK[5], okey: "f5" }, rx, 0.5, rz, {
+        const [kx, kz] = boatAxis(px, pz, 0.5); // P7 FIX5: haluan +1,2 -> tengah +0,5 (D1 terbukti)
+        // P7 FIX5 (T2, revisi probe f1156 — dayung 0 px di 2 render):
+        // pendayung DUDUK (mode row = seated, kepala ~2,0 m di y=0,7) —
+        // bahu (~1,6 m) + gagang dayung (~1,5 m) di BAWAH gunwale (~1,7 m),
+        // jadi dayung SELALU tertutup lambung. y 0,7 -> 1,1 (duduk di bangku
+        // dayung/thwart, ~0,6 m di bawah gunwale — realistis untuk sekoci):
+        // kepala ~2,4 m, bahu ~1,9 m, gagang ~1,8 m — dayung di atas gunwale.
+        putSide({ i: 71, o: FOLK[5], okey: "f5" }, rx, 1.1, rz, {
           mode: "row", pose: ((f - 1133) / 45) % 1, expr: "nervous",
         }, 1, false);
         const scoop = 0.5 + 0.5 * Math.sin((2 * Math.PI * (f - 1133)) / 45); // timba: turun-angkat 45f/siklus
+        // P7 FIX5 (T2): penimba DULU reach (tangan ke BAWAH-depan, ke ember di
+        // lantai sekoci) — di bawah gunwale = tersembunyi, lengan terbaca
+        // menggantung (D1 f1185, scoop 0,92). Kini angkat wadah KE ATAS
+        // gunwale: prop "jug" + liftK = tangan naik dari pinggang ke atas
+        // kepala + wadah miring 70° (menuang) — mekanisme SAMA dengan tuang
+        // perwira S8a (terbukti f1750 LOLOS). Ember 3D di lantai dibiarkan
+        // (tak kelihatan, tak mengganggu); wadah yang terbaca = jug di tangan.
         putAir({ i: 72, o: FOLK[2], okey: "f2" }, bx2, 0.5, bz2, {
-          mode: "stand", reach: true, reachK: scoop, headTilt: 0.2, expr: "nervous",
+          mode: "stand", prop: "jug", jugK: 3, liftK: scoop, headTilt: 0.2, expr: "nervous",
         });
-        putAir({ i: 73, o: KID, okey: "kid" }, kx, 0.5, kz, {
+        putAir({ i: 73, o: KID, okey: "kid" }, kx, 0.9, kz, { // P7 FIX5: y 0,5 -> 0,9 (berdiri di bangku, di atas gunwale)
           mode: "stand", shield: true, shieldK: 1, expr: "sad", headTilt: 0.15,
         }, 0.72);
       } else {
@@ -443,8 +467,15 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
         // kapal) — aksi primer yang terbaca dari kamera center-behind baru.
         const [rx, rz] = boatAxis(px, pz, 0);
         const [sx, sz] = boatAxis(px, pz, -1.2);
-        putSide({ i: 71, o: FOLK[5], okey: "f5" }, rx, 0.5, rz, { mode: "row", pose: ((f - 1308) / 40) % 1, expr: "nervous" }, 1, false);
+        // P7 FIX5 (T1): S7a DULU tanpa anak sama sekali — padahal anak ADA di
+        // sekoci yang sama di S6a (f1175/f1185 terbukti). Anak ditambahkan di
+        // tengah +0,5/y=0,9 (posisi D1 yang terbukti) + shield menatap kapal.
+        // P7 FIX5 (T2): pendayung y 0,5->1,1 (sama seperti S6a — duduk di
+        // thwart, dayung di atas gunwale, terbukti f1156).
+        const [kx, kz] = boatAxis(px, pz, 0.5);
+        putSide({ i: 71, o: FOLK[5], okey: "f5" }, rx, 1.1, rz, { mode: "row", pose: ((f - 1308) / 40) % 1, expr: "nervous" }, 1, false);
         putAir({ i: 72, o: FOLK[2], okey: "f2" }, sx, 0.5, sz, { mode: "stand", shield: true, shieldK: 1, expr: "nervous", look: -0.5, headTilt: -0.1 });
+        putAir({ i: 73, o: KID, okey: "kid" }, kx, 0.9, kz, { mode: "stand", shield: true, shieldK: 1, expr: "sad", look: -0.5, headTilt: -0.1 }, 0.72);
       } else if (f < 1418) {
         // S7a2: penyintas menunjuk KAPAL (mirror: menunjuk ke kiri layar)
         const [sx, sz] = boatAxis(px, pz, -1.2);
@@ -454,16 +485,16 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
           expr: pk > 0.5 ? "sad" : "shock",
         }, 1, true);
         const [rx, rz] = boatAxis(px, pz, 0);
-        putSide({ i: 71, o: FOLK[5], okey: "f5" }, rx, 0.5, rz, { mode: "row", pose: ((f - 1363) / 40) % 1, expr: "nervous" }, 1, false);
+        putSide({ i: 71, o: FOLK[5], okey: "f5" }, rx, 1.1, rz, { mode: "row", pose: ((f - 1363) / 40) % 1, expr: "nervous" }, 1, false);
       } else if (f < 1530) {
         // S7b: PATAH — penunjuk foreground + pendayung + tangan ke wajah; debris + flash + shock + smear + splash
         const [rx, rz] = boatAxis(px, pz, 0);
         const [sx, sz] = boatAxis(px, pz, -1.2);
-        const [hx, hz] = boatAxis(px, pz, 1.2);
-        putSide({ i: 71, o: FOLK[5], okey: "f5" }, rx, 0.5, rz, { mode: "row", pose: ((f - 1418) / 30) % 1, expr: "shock" }, 1, false);
+        const [hx, hz] = boatAxis(px, pz, -0.6); // P7 FIX5 (T1, revisi probe f1493): tengah +0,5 KELUAR frame kanan (kamera S7b membidik kapal, -x/-z — haluan +x di tepi kanan). Anak pindah ke -0,6 (antara pendayung 0 dan penunjuk -1,2, di tengah frame).
+        putSide({ i: 71, o: FOLK[5], okey: "f5" }, rx, 1.1, rz, { mode: "row", pose: ((f - 1418) / 30) % 1, expr: "shock" }, 1, false);
         putAir({ i: 72, o: FOLK[2], okey: "f2" }, sx, 0.5, sz, { mode: "stand", point: true, pointK: 1, headTilt: -0.1, expr: "shock" }, 1, true);
         const sk = smooth((f - 1450) / 40);
-        putAir({ i: 73, o: KID, okey: "kid" }, hx, 0.5, hz, { mode: "stand", shield: true, shieldK: 1, headTilt: -0.2, expr: sk > 0.5 ? "sad" : "shock" }, 0.72);
+        putAir({ i: 73, o: KID, okey: "kid" }, hx, 0.9, hz, { mode: "stand", shield: true, shieldK: 1, headTilt: -0.2, expr: sk > 0.5 ? "sad" : "shock" }, 0.72);
         // efek #5: debris 3 (patahan kapal) + flash 3 (cahaya di titik patah) + smear (patahan)
         // P7 FIX1 (R1 verdict §8.9): shock7 (cincin kuning mengembang) DIHAPUS
         // — terbaca sebagai bulan/cincin ambigu, bukan gelombang kejut. Yang
@@ -496,11 +527,15 @@ export const titanicStage = (id: number, t: number, cam: CamInfo): Stage => {
         // P7 FIX1: y 0,15->0,5 (di atas bibir sekoci, sama seperti S6a/S7a).
         const [rx, rz] = boatAxis(px, pz, 0);
         const [sx, sz] = boatAxis(px, pz, -1.2);
-        const [hx, hz] = boatAxis(px, pz, 1.2);
+        const [hx, hz] = boatAxis(px, pz, 0.5); // P7 FIX5 (T1): haluan +1,2 -> tengah +0,5 (posisi D1 yang terbukti)
         const scoop = 0.5 + 0.5 * Math.sin((2 * Math.PI * (f - 1530)) / 45);
-        putAir({ i: 72, o: FOLK[2], okey: "f2" }, sx, 0.5, sz, { mode: "stand", reach: true, reachK: scoop, headTilt: 0.2, expr: "sad" });
+        // P7 FIX5 (T2): penimba reach->jug+liftK (sama seperti S6a — tangan
+        // naik ke atas gunwale + wadah miring menuang, bukan reach ke bawah
+        // yang tersembunyi). Anak DULU "sit" di haluan (tersembunyi) — kini
+        // BERDIRI + shield di tengah +0,5/y=0,9 (posisi D1 yang terbukti).
+        putAir({ i: 72, o: FOLK[2], okey: "f2" }, sx, 0.5, sz, { mode: "stand", prop: "jug", jugK: 3, liftK: scoop, headTilt: 0.2, expr: "sad" });
         putAir({ i: 71, o: FOLK[5], okey: "f5" }, rx, 0.5, rz, { mode: "sit", expr: "sad", headTilt: 0.25 });
-        putAir({ i: 73, o: KID, okey: "kid" }, hx, 0.5, hz, { mode: "sit", expr: "sad", headTilt: 0.2 }, 0.72);
+        putAir({ i: 73, o: KID, okey: "kid" }, hx, 0.9, hz, { mode: "stand", shield: true, shieldK: 1, expr: "sad", headTilt: 0.2 }, 0.72);
       } else {
         // S7c2: REACTION SHOT — wajah muram CU (sad, ~40% H)
         const [sx, sz] = boatAxis(px, pz, -1.2);
