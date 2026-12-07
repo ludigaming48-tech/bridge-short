@@ -395,7 +395,10 @@ const S8b = (f: number) => {
 // frame kiri (ndc x=-1,65); kini petani + candi searah utara (sudut ke candi 5,1°).
 const S9a = (f: number) => {
   const fz = 56 - 0.8 * (f / FPS - SHOT_STARTS_S[8]); // z petani-1 (lihat cast.ts S9)
-  return dolly([0, 1.3, fz + 5], [0, 1.8, fz], pushK(f, 1828, 0.001), { fov: 48 });
+  // FIX11 (B1 S9 bigchange 29% <35, video re-maptest-2): pushK 0,001->0,002 —
+  // dolly-in 2x lebih cepat (pola FIX8-D S10 motion 10,6->12). BUKAN reframe
+  // (jalur/sudut kamera sama); probe jalan f1880 tetap di S9a.
+  return dolly([0, 1.3, fz + 5], [0, 1.8, fz], pushK(f, 1828, 0.002), { fov: 48 });
 };
 const S9b = (f: number) => dolly([0, 24, 64], [0, 10, 0], pushK(f, 1889, 0.001), { fov: 46 }); // FIX9a (f1892): aerial OBLIK rendah (dulu 52 m tegak lurus — cobble gelap top-down 85%): 24 m + 64 m selatan, miring 12° — langit ~24% atas + candi bermandikan matahari + sawah; peta di langit tetap di porsi atas (look y 10)
 // FIX6 (S9b CUT — keputusan parent, maptest f1966/f2000 aerial VOID): aerial
@@ -430,7 +433,10 @@ const S9bClose = (f: number) => {
   // di TENGAH pasangan (w92 -2,5 / w91 0 -> tengah -1,25), bukan di w92.
   // Kamera (-1,25,2,2,fz+9,5) look (-1,25,1,5,fz+1): pasangan terpusat +
   // 1 m mundur untuk margin; bow w91 + shadeEyes w92 keduanya dalam frame.
-  return dolly([-1.25, 2.2, fz + 9.5], [-1.25, 1.5, fz + 1], pushK(f, 1909, 0.001), { fov: 46 });
+  // FIX11 (B1 S9 bigchange 29% <35): pushK 0,001->0,003 — dolly-in 3x lebih
+  // cepat di two-shot (pola FIX8-D); jarak 8,6 m -> ~6,5 m di f2000, subjek
+  // ~35%H (tetap dalam frame, margin FIX6r terjaga). BUKAN reframe.
+  return dolly([-1.25, 2.2, fz + 9.5], [-1.25, 1.5, fz + 1], pushK(f, 1909, 0.003), { fov: 46 });
 };
 // --- shot 10: OUTRO SUNYI, surat tua di bata merah -> crane up ---
 const S10a = (f: number) => dolly([13.2, 2.6, 11.0], [11, 0.8, 9], pushK(f, 2014, 0.003), { fov: 42 }); // surat tua di tanah + anak (FIX7: kamera dekat 2,6 m, anak ~26%H) — FIX8 #6 (B1 S10 motion 10,6->12): pushK 0,002->0,003 (dolly-in lebih kuat = motion naik) — FIX9b: REVERT reframe FIX9a (mundur 4,5 m): firsthand f2064 = semak (12,8) RAKSASA di tepi kanan + anak mengecil 26%->12%H + surat tak terlihat + langit TETAP tak masuk (dinding 26 m, kamera 4 m darinya) — S10a bukan shot langit, colorful f2064 diterima LEMAH ronde ini

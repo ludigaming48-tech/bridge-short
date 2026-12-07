@@ -155,8 +155,15 @@ export class GradeEffect extends Effect {
 //   day: mid knot .60 for median Y' ~.57, darks pressed (.1 -> .085), a hint of violet in shadows.
 //   golden: stronger S (darks .1 -> .09, mids .5 -> .54), blue-violet shadow tint, orange highlight tint, heavier vignette.
 export const GRADE_DAY2: GradeParams = {
-  ky: [0, 0.1, 0.28, 0.6, 0.835, 0.945, 1],
-  sat: [1.0, 1.05, 1.0],
+  // FIX11 (B2 pencahayaan/grade, 7 Des): kurva sedikit LEBIH CURAM (bayangan
+  // 0,1->0,09, mid 0,6->0,62, high 0,835->0,85) = spread + std naik, lum_mean
+  // ikut naik; sat mid 1,05->1,18 (colorful +). Vignette TETAP (sudut gelap
+  // menolong P5-P95).
+  // FIX11b (P1: lum hanya +3): mid 0,62->0,68 + high 0,85->0,88, bayangan
+  // TETAP dijepit di 0,09 — naikkan mid/high saja supaya P5 tidak naik
+  // (spread tidak menyempit) sementara lum_mean +5-8.
+  ky: [0, 0.09, 0.28, 0.68, 0.88, 0.96, 1],
+  sat: [1.05, 1.18, 1.05],
   // D2-bis (QA C B6/B7 f1796: lereng kerucut day B−R +27, hue 210°): tintS
   // lama [0.01,0.002] SENGAJA "a hint of violet in shadows" (komentar refit
   // round-2) — itu pendorong biru ke-2 sesudah fog biru. Diubah ke [-0.01,0.002]
@@ -167,8 +174,11 @@ export const GRADE_DAY2: GradeParams = {
   vig: [0.12, 0.45],
 };
 export const GRADE_GOLDEN2: GradeParams = {
-  ky: [0, 0.09, 0.245, 0.54, 0.8, 0.93, 1],
-  sat: [1.0, 1.12, 1.15],
+  // FIX11: sama seperti day — curamkan sedikit (mid 0,54->0,57, high
+  // 0,8->0,82); sat mid 1,12->1,25 (colorful +). Tint F-01 TETAP.
+  // FIX11b: mid 0,57->0,63, high 0,82->0,85 (bayangan dijepit 0,08).
+  ky: [0, 0.08, 0.25, 0.63, 0.85, 0.95, 1],
+  sat: [1.05, 1.25, 1.2],
   // F-01 exact (rulebook §3.2 / draft F-01): tintS [-0.01, 0.004] pulls blue
   // out of the shadows, tintM [-0.006, 0.002] warms the mids.
   tintS: [-0.01, 0.004], tintM: [-0.006, 0.002], tintH: [-0.012, 0.006],

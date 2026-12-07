@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { staticFile } from "remotion";
 import { V, lam, Kit, kitClone } from "../bridge/build";
-import { ctex, stoneHD, cobbleHD, grassHD, cloudHD } from "../bridge/paint";
+import { ctex, stoneHD, cobbleHD, grassHD, cloudHD, sailHD } from "../bridge/paint";
 import { LIGHTS, LOOK, LightPreset } from "../bridge/lights";
 import { TONE, CHAR, untone } from "../bridge/shade";
 import { NOINK, noInkFallback } from "../bridge/ink";
@@ -180,6 +180,8 @@ export class MajapahitWorld {
     M.red = lam("redMaja", () => ({ color: "#a02828" }));
     M.dark = lam("darkMaja", () => ({ color: "#2a2622" }));
     M.sail = lam("sailMaja", () => ({ color: "#f1e6c8", side: THREE.DoubleSide }));
+    // FIX11 (keeper FIX10): layar bergaris merah — material BARU, karung pasar tetap M.sail polos.
+    M.sailStripe = lam("sailStripeMaja", () => ({ map: sailHD(), side: THREE.DoubleSide }));
     M.water = lam("waterMaja", () => ({ color: "#4a7a8c" }));
     M.paddy = lam("paddyMaja", () => ({ color: "#5d8a3a" }));
     M.paddyWater = lam("paddyWaterMaja", () => ({ color: "#6a9a7a" }));
@@ -235,9 +237,9 @@ export class MajapahitWorld {
       }
       const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 9.5, 8), M.woodDark);
       mast.position.y = 5.6; mast.castShadow = true; ship.add(mast);
-      const sail = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 4.6), M.sail);
+      const sail = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 4.6), M.sailStripe);
       sail.position.set(0, 6.4, 0); sail.castShadow = true; ship.add(sail);
-      const sail2 = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.6), M.sail);
+      const sail2 = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.6), M.sailStripe);
       sail2.position.set(0, 3.2, 0); ship.add(sail2);
       const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.9), M.red);
       flag.position.set(0.8, 10.4, 0); ship.add(flag);

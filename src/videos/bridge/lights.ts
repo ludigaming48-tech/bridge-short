@@ -39,7 +39,12 @@ export const LIGHTS: Record<"day" | "golden", LightPreset> = {
     // TURUN (155->137) + sat TURUN — bayangan naik = kontras MENYEMPIT.
     // Kini SEIMBANG: lit 1,25->1,45 (terang NAIK, P95 melebar) + shade
     // 0,36->0,31 + lift 0,07->0,05 (bayangan tidak terlalu naik).
-    lit: [1.45, 1.38, 1.28], shade: [0.31, 0.28, 0.24], lift: [0.05, 0.045, 0.035], lambert: 0.35, sideK: 0.84, term: 0.2,
+    // FIX11b (P1: colorful +14 TERBUKTI, lum hanya +3 — lit +10% tidak cukup
+    // untuk dinding bata sisi-teduh): shade 0,31->0,335 (+8%, moderat — naik
+    // penuh +16% berisiko sempitkan spread seperti FIX6b; spread f258 186
+    // hanya punya headroom 6). Dibarengi kurva grade v2 (mid naik, bayangan
+    // dijepit) supaya P5 tidak ikut naik.
+    lit: [1.68, 1.59, 1.47], shade: [0.335, 0.30, 0.26], lift: [0.05, 0.045, 0.035], lambert: 0.35, sideK: 0.84, term: 0.2,
     charTint: [1.0, 0.94, 0.92], charShade: 0.82, charGrad: 0.09, bodyGrad: 0.24, sideTint: [0.94, 0.91, 0.86],
     blob: [0.62, 0.58, 0.58], actorShadow: false,
     top: "#3e7fd2", hor: "#b8d0ec", skyCurve: [0.0, 0.5, 0.6], fog: "#c9cec9", fogNear: 25, fogFar: 300, sunDisc: "#000000",
@@ -73,7 +78,11 @@ export const LIGHTS: Record<"day" | "golden", LightPreset> = {
     // (Δalbedo rockHD ~60 x 0.30 ≈ 18/255, vs r2 14, v1 3,5). Lift TETAP
     // rendah (lantai tetap dalam). Bila koordinator mau F-01 murni, revert
     // shade ke [0.32,0.22,0.20] + lift ke [0.10,0.07,0.05].
-    lit: [1.9, 0.86, 0.30], shade: [0.30, 0.21, 0.19], lift: [0.05, 0.035, 0.025], lambert: 0.35, sideK: 0.82, term: 0.07,
+    // FIX11 (B2 pencahayaan/grade, 7 Des): shade 0,30->0,34 — di backlight
+    // (az 6°) shade adalah SATU-SATUNYA pengali sisi kamera (D2 r3); sisi
+    // teduh naik +13% → lum_mean S9/S10 naik. lit TETAP (sisi jauh, nyaris
+    // tak terlihat kamera); hue hangat dipertahankan (B/R 0,62 ≤ 0,65).
+    lit: [1.9, 0.86, 0.30], shade: [0.34, 0.24, 0.21], lift: [0.05, 0.035, 0.025], lambert: 0.35, sideK: 0.82, term: 0.07,
     charTint: [1.0, 0.78, 0.56], charShade: 0.80, charGrad: 0.12, bodyGrad: 0.28, sideTint: [0.96, 0.83, 0.68],
     blob: [0.78, 0.70, 0.60], actorShadow: true,
     top: "#6a4f8c", hor: "#ffd08a", skyCurve: [0.05, 0.6, 1.0], fog: "#efb489", fogNear: 50, fogFar: 380, sunDisc: "#ffcf9e",
@@ -100,7 +109,7 @@ export const LOOK: Record<"day" | "golden", WorldLook> = {
     water: { near: "#22a7b6", mid: "#167fb2", far: "#1a5596", crest: "#7ddfe8", trough: "#0e4a80", glint: "#ffffff", shade: [0.5, 0.56, 0.72] },
     cloud: { lit: "#fbf8f1", mid: "#d8def2", shade: "#aab4dd" }, // D2: underside lebih dalam (dulu #c3cbe9, nyaris seputih mid)
     bounce: [0, 0, 0],
-    sat: 1.08,
+    sat: 1.18, // FIX11: saturasi albedo dunia 1,08->1,18 (colorful + langsung, tanpa sentuh luminansi)
   },
   golden: {
     // sunset, not dusk: #ffd08a horizon, peach/orange through ~10 deg, warm rose at 20, muted warm mauve only near the top
@@ -111,6 +120,6 @@ export const LOOK: Record<"day" | "golden", WorldLook> = {
     water: { near: "#1e3a6e", mid: "#355f96", far: "#d4a48e", crest: "#d9a088", trough: "#16294f", glint: "#ffe2b0", shade: [0.42, 0.46, 0.72] },
     cloud: { lit: "#ffd2a8", mid: "#f2a08f", shade: "#b08a70" }, // D5b: shade #a98fc4 -> #b08a70 — fringe ungu awan (lihat CLOUD_GOLD paint.ts)
     bounce: [0.05, 0.025, 0.01], // D2: bounce golden 0.10->0.05 — bounce mengangkat sisi teduh yang menghadap lensa (kerucut f584) ke midtone; hue hangat dipertahankan
-    sat: 1.1,
+    sat: 1.2, // FIX11: 1,1->1,2 (colorful + langsung)
   },
 };

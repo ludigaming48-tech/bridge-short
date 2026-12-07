@@ -414,6 +414,28 @@ export const stoneHD = (key = "stoneHD", cols = ["#ddd0bf", "#d3c5b3", "#e5d9c9"
   return t;
 };
 
+/** Layar jong Majapahit (FIX10 B2 tekstur, dibawa ke FIX11 sebagai keeper):
+ *  kain beige #f1e6c8 + 3 garis horizontal merah #a02828. Layar polos mengisi
+ *  ~45% frame f774/f860 (colorful 46,6/55,5) — garis merah memberi hue kedua
+ *  yang luas. FIX10: f860 +16,5 = FLIP (55,5→72,0); f774 +9,2 (tetap GAGAL).
+ *  Garis di zona atas/tengah layar (v 0.69-0.78 dan 0.37-0.45) — di atas kepala
+ *  pelaut; simetris horizontal, aman untuk DoubleSide. */
+export const sailHD = () => ctex("sailHD", 1024, 1024, (g, r) => {
+  const S = 1024;
+  g.fillStyle = "#f1e6c8"; g.fillRect(0, 0, S, S);
+  for (let x = 64; x < S; x += 128) { g.fillStyle = "rgba(120,100,60,0.08)"; g.fillRect(x, 0, 2, S); } // jahitan kain vertikal
+  for (const y0 of [150, 470, 780]) { // 3 garis merah, tebal ~13% tinggi layar
+    g.fillStyle = "#a02828"; g.fillRect(0, y0, S, 130);
+    g.fillStyle = "rgba(255,240,210,0.22)"; g.fillRect(0, y0, S, 5);
+    g.fillStyle = "rgba(60,20,10,0.28)"; g.fillRect(0, y0 + 124, S, 6);
+  }
+  for (let i = 0; i < 300; i++) { // bintik kain halus
+    g.fillStyle = r() < 0.5 ? "rgba(120,100,60,0.05)" : "rgba(255,250,235,0.06)";
+    g.beginPath(); g.arc(U(r, 0, S), U(r, 0, S), U(r, 1, 2.5), 0, TAU); g.fill();
+  }
+  g.fillStyle = "rgba(90,70,40,0.10)"; g.fillRect(0, S - 26, S, 26); // hem bawah
+});
+
 /** Cobbled quay: granite setts in staggered courses, 1024 px = 4 m (256 texels/m; setts 0.19-0.28 x 0.167 m).
  *  Replaces the polka-dot ellipses (ours: regular grid, dark rims, L* std 20): low tone spread, sand-coloured
  *  joints, a soft top-left light and bottom-right shade per sett, no outline ring. */
