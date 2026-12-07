@@ -44,6 +44,13 @@ export const LIGHTS: Record<"day" | "golden", LightPreset> = {
     // penuh +16% berisiko sempitkan spread seperti FIX6b; spread f258 186
     // hanya punya headroom 6). Dibarengi kurva grade v2 (mid naik, bayangan
     // dijepit) supaya P5 tidak ikut naik.
+    // FIX11c DIBATALKAN (probe P4, 7 Des ~12:17): shade +4% lagi (0,335->
+    // 0,348) hanya +0,6-0,7 lum — f258 118,6->119,3 + f516 119,2->119,8,
+    // KEDUANYA tetap <120; spread TIDAK jatuh (f688 185->185) tapi flip
+    // juga tidak terjadi. Tuas shade JENUH di albedo bata gelap (shade x
+    // albedo gelap = gain absolut kecil). KEMBALI ke 0,335 (= build v2 yang
+    // diukur P3 penuh). Sisa tuas untuk f258/f516 = per-shot (albedo bata /
+    // grade per-shot) — FIX12, bukan ronde ini.
     lit: [1.68, 1.59, 1.47], shade: [0.335, 0.30, 0.26], lift: [0.05, 0.045, 0.035], lambert: 0.35, sideK: 0.84, term: 0.2,
     charTint: [1.0, 0.94, 0.92], charShade: 0.82, charGrad: 0.09, bodyGrad: 0.24, sideTint: [0.94, 0.91, 0.86],
     blob: [0.62, 0.58, 0.58], actorShadow: false,
